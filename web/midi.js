@@ -61,7 +61,7 @@ function readMidi(bytes){
    if(pitch>127||velocity>127)bad()
    if(kind===12)programs[channel]=pitch
    if(kind!==8&&kind!==9)continue
-   if(channel===9){if(kind===9&&velocity)drums++;continue}
+   if(channel===9&&kind===9&&velocity)drums++
    const key=channel*128+pitch
    if(active.has(key)){active.get(key).end=tick;active.delete(key)}
    if(kind===9&&velocity){
@@ -75,11 +75,13 @@ function readMidi(bytes){
   for(const part of channels.values()){
    part.name=name||'Track '+track
    if(channels.size>1)part.name+=' · Ch '+(part.channel+1)
-   part.guitar=(part.program>=24&&part.program<=31)||/guitar|gtr|guitare/i.test(name)
+   part.percussion=part.channel===9
+   part.order=track
+   part.guitar=!part.percussion&&((part.program>=24&&part.program<=31)||/guitar|gtr|guitare/i.test(name))
    parts.push(part)
   }
  }
- if(!parts.length)throw Error(drums?'Only percussion was found. Choose a file with pitched notes.':'No MIDI notes found.')
+ if(!parts.length)throw Error('No MIDI notes found.')
  parts.sort((a,b)=>Number(b.guitar)-Number(a.guitar)||b.notes.length-a.notes.length)
  tempos.sort((a,b)=>a.tick-b.tick);meters.sort((a,b)=>a.tick-b.tick)
  const us=tempos.find(x=>x.tick===0)?.us||500000
@@ -109,15 +111,10 @@ function midiFingering(notes,position,held,at){
  return best.filter(Boolean).sort((a,b)=>a.cost-b.cost)[0].frets
 }
 
-function midiToTab(midi,partIndex,shift=0){
- const {ppq,meter}=midi
- const part=midi.parts[partIndex]
- const preserveStrings=part?.exact&&!shift
- const notes=partIndex===-1?midi.parts.flatMap(p=>p.notes):midi.parts[partIndex].notes
- if(notes.length>40000)throw Error('Select a smaller part with up to 40,000 notes.')
+function scoreGrid(midi,notes){
+ const {meter,ppq}=midi
  let beats=meter.num*4/meter.den,signature=meter.num+'/'+meter.den
  const warnings=[]
- if(part?.skipped)warnings.push(part.skipped+' muted or unsupported notes skipped.')
  if(beats<1||beats>12||!Number.isInteger(2*beats)){
   beats=4;signature='4/4';warnings.push('Unusual time signature displayed in 4/4.')
  }
@@ -131,11 +128,24 @@ function midiToTab(midi,partIndex,shift=0){
  let groups=Math.ceil(width/8)
  while(width%groups)groups++
  const columns=width/groups
+ return {signature,bpm,div,width,groups,columns,warnings}
+}
+
+function midiToTab(midi,partIndex,shift=0,grid=null){
+ const {ppq}=midi
+ const part=midi.parts[partIndex]
+ const preserveStrings=part?.exact&&!shift
+ const notes=partIndex===-1?midi.parts.filter(p=>!p.percussion).flatMap(p=>p.notes):midi.parts[partIndex].notes
+ if(notes.length>40000)throw Error('Select a smaller part with up to 40,000 notes.')
+ const {signature,bpm,div,width,groups,columns,warnings:common}=grid||scoreGrid(midi,notes)
+ const warnings=common.slice()
+ const rows=preserveStrings?part.strings.length:6
+ if(part?.skipped)warnings.push(part.skipped+' muted or unsupported notes skipped.')
  const blocks=new Map()
  let excluded=0,rounded=0,last=0
  for(const n of notes){
   const pitch=n.pitch+shift
-  if(preserveStrings?n.f>24:pitch<40||pitch>88){excluded++;continue}
+  if(preserveStrings?n.f>36:pitch<40||pitch>88){excluded++;continue}
   const exact=n.tick/ppq*div,slot=Math.round(exact)
   if(Math.abs(exact-slot)>.055)rounded++
   const end=n.end>n.tick?slot+(n.end-n.tick)*div/ppq:slot+1
@@ -146,8 +156,8 @@ function midiToTab(midi,partIndex,shift=0){
  if(!blocks.size)throw Error('No notes fit frets 0–24. Try another part or change the octave.')
  const measures=Math.ceil(last/width)
  if(measures>256||measures*width>4096)throw Error('Choose a shorter part with up to 256 bars and 4,096 steps.')
- const bars=Array.from({length:measures*groups},()=>blank(columns))
- const held=Array(6).fill(0),dynamics={}
+ const bars=Array.from({length:measures*groups},()=>blank(columns,rows))
+ const held=Array(rows).fill(0),dynamics={}
  let position=3,kept=0
  for(const at of [...blocks.keys()].sort((a,b)=>a-b)){
   const chord=blocks.get(at).sort((a,b)=>b.pitch-a.pitch)
@@ -159,7 +169,7 @@ function midiToTab(midi,partIndex,shift=0){
   for(const {s,f,note} of fingers){
    bars[Math.floor(at/columns)][s][at%columns]=f
    held[s]=note.end
-   dynamics[at*6+s]=[Math.round((note.end-at)*1000)/1000,note.velocity]
+   dynamics[at*rows+s]=[Math.round((note.end-at)*1000)/1000,note.velocity]
    kept++
   }
  }
@@ -171,4 +181,51 @@ function midiToTab(midi,partIndex,shift=0){
  if(preserveStrings){song.tuning=part.strings;song.capo=part.capo}
  if(midi.gp)song.guitarPro=true
  return {song,measures,kept,warnings}
+}
+
+// Both file readers feed one shared time grid. Never transpose a backing track
+// just to make its notes fit the guitar. Non-tab parts keep their full pitches.
+function instrumentName(part){
+ if(part.percussion)return 'Drum kit'
+ const p=part.program??25
+ if(p>=24&&p<=39)return ['Nylon guitar','Steel guitar','Jazz guitar','Clean guitar','Muted guitar','Overdrive','Distortion','Harmonics',
+  'Acoustic bass','Finger bass','Picked bass','Fretless bass','Slap bass','Slap bass','Synth bass','Synth bass'][p-24]
+ return ['Piano','Mallets','Organ','Guitar','Bass','Strings','Ensemble','Brass','Reeds','Flute','Synth lead','Synth pad','Synth effects','World','Percussion','Effects'][p>>3]||'Keys'
+}
+function arrangement(midi,source=midi.parts){
+ const parts=source.slice().sort((a,b)=>a.order-b.order)
+ const notes=parts.flatMap(p=>p.notes)
+ if(notes.length>100000||parts.length>96)throw Error('Choose a smaller score or import one part.')
+ const grid=scoreGrid(midi,notes)
+ const {bpm,signature,columns,groups,width,div,warnings}=grid
+ let last=0,rounded=0
+ const slot=n=>Math.round(n.tick*div/midi.ppq)
+ const duration=n=>n.end>n.tick?Math.max(.001,Math.round((n.end-n.tick)*div/midi.ppq*1000)/1000):1
+ for(const n of notes){
+  const at=slot(n)
+  if(Math.abs(n.tick*div/midi.ppq-at)>.055)rounded++
+  last=Math.max(last,at+1,Math.ceil(at+duration(n)))
+ }
+ const measures=Math.ceil(last/width)
+ if(!measures||measures>256||measures*width>4096)throw Error('Choose a shorter song or import one part (up to 256 bars and 4,096 steps).')
+ if(rounded)warnings.push('Timing rounded to the nearest sixteenth note.')
+ const skipped=parts.reduce((sum,p)=>sum+(p.skipped||0),0)
+ if(skipped)warnings.push(skipped+' muted or unsupported notes skipped.')
+ const tracks=parts.map(part=>{
+  const instrument=instrumentName(part)
+  const track={name:part.name,instrument,program:part.program,percussion:part.percussion,volume:85,mute:false,solo:false}
+  if((part.exact||part.guitar)&&part.notes.length<=40000&&part.notes.some(n=>part.exact?n.f<=36:n.pitch>=40&&n.pitch<=88)){
+   const tab=midiToTab({...midi,parts:[part]},0,0,grid)
+   if(tab.kept===part.notes.length){
+    const {bars,dynamics,tuning,capo}=tab.song
+    return {...track,bars,dynamics,tuning,capo}
+   }
+  }
+  const events={}
+  for(const n of part.notes)(events[slot(n)]??=[]).push([n.pitch,duration(n),n.velocity])
+  return {...track,events}
+ })
+ let selected=tracks.findIndex((t,i)=>t.bars&&parts[i].guitar)
+ if(selected<0)selected=Math.max(0,tracks.findIndex(t=>t.bars))
+ return {song:{tracks,selected,bpm,signature,columns,groups,div,blocks:measures*groups},measures,kept:notes.length,warnings}
 }

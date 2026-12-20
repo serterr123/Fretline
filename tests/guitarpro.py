@@ -37,7 +37,7 @@ with sync_playwright() as pw:
   print(path.name,page.locator('#body').inner_text()[:230],flush=True)
   assert page.locator('#importTab').count() and page.is_enabled('#importTab')
  load(folder/'drop.gp')
- assert page.locator('#part option').count()==2
+ assert page.locator('#part option').count()==3
  page.select_option('#part','1')
  assert 'Capo 2' in page.inner_text('#midiInfo')
  page.select_option('#part','0')

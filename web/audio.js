@@ -1,5 +1,5 @@
 // A plucked string with a short pick transient, a decaying harmonic series and a small room.
-let context, output, reverb, compressor, voices=[], soundBank=new Map()
+let context, output, reverb, compressor, soundBank=new Map()
 function unlock(){
  if(!context){
   context=new (window.AudioContext||window.webkitAudioContext)()
@@ -17,8 +17,8 @@ function unlock(){
  }
  if(context.state==='suspended')context.resume()
 }
-function sound(s,fret){
- const pitch=(song.tuning||tuning)[s]+(song.capo||0)+fret
+function sound(s,fret,track=activeTrack()){
+ const pitch=(track.tuning||tuning)[s]+(track.capo||0)+fret
  const key=s+'-'+pitch
  if(soundBank.has(key))return soundBank.get(key)
  const fundamental=440*Math.pow(2,(pitch-69)/12)
@@ -58,12 +58,99 @@ function damp(v,t){
  v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.009)
  try{v.p.stop(t+.06)}catch{}
 }
-function silence(){if(context)voices.forEach(v=>damp(v,context.currentTime));voices=[]}
-function pluck(s,f,t,duration=null,velocity=100){
+let channels=[]
+const tracks=()=>song.tracks||[song]
+const activeTrack=()=>tracks()[song.selected||0]
+function audible(track,solo){
+ return !track.mute&&(!solo||track.solo)
+}
+function mix(){
+ const all=tracks(),solo=all.some(t=>t.solo)
+ channels.forEach((ch,i)=>{
+  const t=all[i],level=audible(t,solo)?(t.volume??100)/100:0
+  ch.bus.gain.setTargetAtTime(level,context.currentTime,.005)
+ })
+}
+function silence(){
+ for(const ch of channels){
+  ch.bus.disconnect()
+  for(const node of ch.sources)try{node.stop()}catch{}
+ }
+ channels=[]
+}
+function connectTracks(){
+ channels=tracks().map(()=>{
+  const bus=context.createGain()
+  bus.gain.value=0;bus.connect(output);bus.connect(reverb)
+  return {bus,voices:[],sources:new Set()}
+ })
+ mix()
+}
+function route(ch,p,g){
+ p.connect(g);g.connect(ch.bus)
+ ch.sources.add(p)
+ p.onended=()=>{ch.sources.delete(p);p.disconnect();g.disconnect()}
+}
+function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null){
+ if(!ch){connectTracks();ch=channels[song.selected||0]}
  const p=context.createBufferSource(),g=context.createGain()
- p.buffer=sound(s,f);p.connect(g);g.connect(output);g.connect(reverb)
- damp(voices[s],t);voices[s]={p,g}
+ p.buffer=sound(s,f,track);route(ch,p,g)
+ damp(ch.voices[s],t);ch.voices[s]={p,g}
  g.gain.setValueAtTime(Math.sqrt(velocity/100),t)
  p.start(t)
- if(duration!==null)damp(voices[s],t+Math.max(.035,duration))
+ if(duration!==null)damp(ch.voices[s],t+Math.max(.035,duration))
+}
+function drumBuffer(pitch){
+ const key='kit'+pitch
+ if(soundBank.has(key))return soundBank.get(key)
+ const kick=pitch===35||pitch===36,snare=[37,38,39,40].includes(pitch)
+ const tom=[41,43,45,47,48,50].includes(pitch),hat=[42,44,46].includes(pitch)
+ const span=kick ? .42 : snare ? .26 : tom ? .36 : hat&&pitch!==46 ? .10 : .70
+ const sr=context.sampleRate,buffer=context.createBuffer(1,Math.floor(sr*span),sr),a=buffer.getChannelData(0)
+ let prev=0
+ for(let i=0;i<a.length;i++){
+  const t=i/sr,n=Math.random()*2-1
+  const tone=Math.sin(2*Math.PI*((kick?53:snare?185:85+(pitch-41)*12)*t+.8*(1-Math.exp(-90*t))))
+  a[i]=(kick ? .86*tone : tom ? .56*tone : snare ? .23*tone+.46*n : .19*(n-prev))*Math.exp(-6*t/span)
+  prev=n
+ }
+ if(soundBank.size>=80)soundBank.delete(soundBank.keys().next().value)
+ soundBank.set(key,buffer)
+ return buffer
+}
+function playPitch(track,ch,pitch,t,duration,velocity){
+ const g=context.createGain(),v=velocity/127
+ if(track.percussion){
+  const hit=context.createBufferSource()
+  hit.buffer=drumBuffer(pitch);route(ch,hit,g);g.gain.value=v;hit.start(t);return
+ }
+ const osc=context.createOscillator(),prog=track.program??0
+ const bass=prog>=32&&prog<40,keys=prog<16,soft=prog>=40&&prog<56
+ osc.type=bass||keys?'triangle':soft?'sine':prog>=28&&prog<=31?'sawtooth':'triangle'
+ osc.frequency.value=440*2**((pitch-69)/12)
+ const peak=Math.max(.001,v*(bass ? .48 : soft ? .27 : .22)),attack=Math.min(duration/2,soft ? .05 : .009)
+ g.gain.setValueAtTime(0,t)
+ g.gain.linearRampToValueAtTime(peak,t+attack)
+ g.gain.exponentialRampToValueAtTime(peak*(keys ? .18 : .72),t+duration)
+ g.gain.exponentialRampToValueAtTime(.0001,t+duration+.08)
+ route(ch,osc,g);osc.start(t);osc.stop(t+duration+.1)
+}
+function playStep(track,ch,i,when){
+ if(track.events){
+  for(const [pitch,duration,velocity] of track.events[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity)
+  return
+ }
+ const bar=track.bars[Math.floor(i/gridWidth())]
+ if(!bar)return
+ let spread=0
+ for(let s=bar.length-1;s>=0;s--){
+  const fret=bar[s][i%gridWidth()]
+  if(fret===null)continue
+  const details=track.dynamics?.[i*bar.length+s],duration=details?details[0]*step():null
+  const prog=track.program??25
+  if(prog<24||prog>=28&&prog!==31)
+   playPitch(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+fret,when+spread,Math.max(.04,duration??step()),details?.[1]??100)
+  else pluck(s,fret,when+spread,duration,details?.[1],track,ch)
+  spread+=details?0:.009
+ }
 }

@@ -31,6 +31,8 @@ with sync_playwright() as pw:
   picker.value.set_files(folder/'Fretline-demo.mid')
   p.wait_for_selector('#importTab')
   p.screenshot(path=str(folder/f'MIDI-{w}.png'))
+  assert '3 tracks' in p.inner_text('#midiInfo')
+  p.select_option('#part','0')
   assert '22 notes' in p.inner_text('#midiInfo')
   p.select_option('#part','1')
   assert p.is_disabled('#importTab')

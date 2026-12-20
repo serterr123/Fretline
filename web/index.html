@@ -24,6 +24,15 @@
  </div>
  <div class="help"><i data-i="cursor"></i><span id="hint">Select a string to enter a fret. Notes in the same column play together.</span></div>
 </main>
+<aside id="mixer" aria-label="Instrument mixer">
+ <div class="mixWrap">
+  <div class="mixHead">
+   <button id="toggleMix" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg>Tracks <span id="trackCount"></span><i data-i="down"></i></button>
+   <span id="focusName"></span><button id="clearMix">Reset mix</button>
+  </div>
+  <div id="trackList" hidden></div>
+ </div>
+</aside>
 <dialog id="modal"><div id="body"></div></dialog>
 <div id="pad" hidden></div>
 <div role="status" id="notice"></div>

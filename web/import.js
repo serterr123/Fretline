@@ -48,12 +48,14 @@ function scorePreview(midi,title){
  '<p id="err" role="alert"></p><button class="primary wide" id="importTab">Import as new tab</button></form><button id="chooseAgain">Choose another file</button>')
  const part=$('#part'),octave=$('#octave'),info=$('#midiInfo'),submit=$('#importTab')
  $('#midiTitle').value=title||midi.parts[0].name.slice(0,64)
+ const multi=midi.parts.length>1
+ if(multi)part.add(new Option('All instruments · '+midi.parts.length+' tracks','all'))
  midi.parts.forEach((p,i)=>{
-  const label=p.name+' · '+p.notes.length+(p.notes.length===1?' note':' notes')+(!midi.gp&&p.guitar&&!/guitar|gtr/i.test(p.name)?' · Guitar':'')
+  const label=p.name+' · '+instrumentName(p)+' · '+p.notes.length+(p.notes.length===1?' note':' notes')
   part.add(new Option(label,i))
  })
- if(midi.parts.length>1&&!midi.gp)part.add(new Option('All pitched parts',-1))
- else if(!midi.gp)$('#parts').hidden=true
+ if(!midi.gp&&midi.parts.filter(p=>!p.percussion).length>1)part.add(new Option('Combine pitched parts on one guitar',-1))
+ if(!multi&&!midi.gp)$('#parts').hidden=true
  if(midi.gp){
   const credit=document.createElement('p')
   credit.className='credit';credit.textContent='Guitar Pro reader · ♪ alphaTab.net'
@@ -63,19 +65,32 @@ function scorePreview(midi,title){
  function update(){
   preview=null;info.textContent='';submit.disabled=true;$('#err').textContent=''
   try{
-   if(midi.gp){
-    const fixed=midi.parts[+part.value].exact
-    octave.hidden=$('#pitchLabel').hidden=fixed
-    if(fixed)octave.value='0'
-    $('.importHelp').textContent=(fixed?'Keeps the written strings and frets. ':'This part will be arranged for six strings in standard tuning. ')+
-      'Repeats play once. Effects are simplified.'
-   }
-   preview=midiToTab(midi,+part.value,+octave.value)
+   const all=part.value==='all',chosen=midi.parts[+part.value]
+   const nativePart=chosen?.percussion||midi.gp&&chosen&&!chosen.exact||!multi&&!midi.gp&&!chosen.notes.some(n=>n.pitch>=40&&n.pitch<=88)
+   const fixed=all||nativePart||chosen?.exact
+   octave.hidden=$('#pitchLabel').hidden=!!fixed
+   if(fixed)octave.value='0'
+   $('.importHelp').textContent=(all?'Play all tracks together. Tap a track to view it, or use Mute and Solo in the bottom panel.':
+     nativePart?'This track plays its original pitches. Tap a beat to seek.':
+     chosen?.exact?'Keeps the written strings and frets.':'Fretline suggests positions for standard tuning. You can edit any fret after import.')+
+     (midi.gp?' Repeats play once. Effects are simplified.':'')
+   preview=all?arrangement(midi):nativePart?arrangement(midi,[chosen]):midiToTab(midi,+part.value,+octave.value)
    const {song:t,kept,measures:n,warnings}=preview
+   if(chosen&&!t.tracks){
+    t.trackName=chosen.name
+    if(midi.gp){t.instrument=instrumentName(chosen);t.program=chosen.program}
+   }
    const line=document.createElement('b')
    line.textContent=kept+(kept===1?' note':' notes')+' · '+n+(n===1?' bar':' bars')+' · '+t.bpm+' BPM'
-   if(midi.gp)info.append(tuningName(t),document.createElement('br'))
-   info.append(line,t.signature+' · '+({2:'Eighth notes',3:'Triplets',4:'Sixteenth notes'})[t.div]+(midi.drums?' · Drums excluded':''))
+   if(all){
+    const summary=document.createElement('strong')
+    summary.textContent=t.tracks.length+' tracks'
+    const names=document.createElement('div')
+    names.className='importTracks'
+    names.textContent=t.tracks.map(track=>track.name).join(' · ')
+    info.append(summary,names)
+   }else if(midi.gp&&!nativePart)info.append(tuningName(t),document.createElement('br'))
+   info.append(line,t.signature+' · '+({2:'Eighth notes',3:'Triplets',4:'Sixteenth notes'})[t.div]+(midi.drums&&!all&&!chosen?.percussion?' · Drums excluded':''))
    if(warnings.length){
     const note=document.createElement('p');note.textContent=warnings.join(' ');info.append(note)
    }
@@ -90,7 +105,14 @@ function scorePreview(midi,title){
   const name=$('#midiTitle').value.trim()
   if(!name){$('#err').textContent='Enter a tab name.';return}
   if(!preview)return
-  library.songs.unshift({...preview.song,name});selectSong(0)
+  const imported={...preview.song,name}
+  try{
+   localStorage.setItem(key,JSON.stringify({...library,active:0,songs:[imported,...library.songs]}))
+  }catch{
+   $('#err').textContent='Not enough local storage. Choose a smaller file or one instrument.'
+   return
+  }
+  library.songs.unshift(imported);selectSong(0)
  }
  update()
 }

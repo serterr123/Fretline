@@ -1,5 +1,5 @@
 const strings=['e','B','G','D','A','E']
-const blank=(count=8)=>Array.from({length:6},()=>Array(count).fill(null))
+const blank=(count=8,rows=6)=>Array.from({length:rows},()=>Array(count).fill(null))
 function demo(){
  const chords=['022000','320003','x32010','xx0232','022000','320033','x32010','022000']
  const picking=['01234543','01234532','12345432','23454343','01234543','01234543','12345432','01234---']
