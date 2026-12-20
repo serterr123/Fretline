@@ -1,4 +1,6 @@
-# Fretline 0.3
+# Fretline
+
+[Download the latest Android APK](https://github.com/serterr123/Fretline/releases/latest) under **Assets**. If you already have Fretline, open the APK and choose **Update**. Leave the app installed to keep your tabs.
 
 Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. MIDI import uses the system file picker.
 
@@ -18,7 +20,7 @@ The display uses eighths, triplets or sixteenths based on note starts. For reada
 
 ## Android updates
 
-Install 0.3 over the previous APK. Keep your existing installation and its data. Under **My tabs → App updates**, enter the public GitHub release repository as owner/repository if the build has no preset source. Use **Check now** to check immediately. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
+From version 0.3.1, official APKs come with the update source included. In 0.3, open **My tabs → App updates**, enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
 
 When you choose Update, Fretline downloads the APK to its private cache and verifies its size, GitHub checksum, package name, higher version code and matching signing certificate. Android handles installation and asks for confirmation. On first use it may ask you to allow Fretline as an install source. Saved tabs and MIDI files are never sent to GitHub. See RELEASES.md for setup and limitations.
 

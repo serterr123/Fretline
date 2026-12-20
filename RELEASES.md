@@ -1,8 +1,14 @@
 # Fretline release setup
 
-This source package includes the updater and the GitHub Actions workflow. Publishing is inactive until a repository, signing secrets and release destination are configured. The local 0.3 installer has no preset GitHub address. The browser build has no installer or update checks.
+## Publish from the signing machine
 
-## One-time setup
+The official Android release channel is [serterr123/Fretline](https://github.com/serterr123/Fretline/releases). The browser build has no installer or update checks.
+
+Push the reviewed code to main. On the machine with the original signing key, set KEY_DIR to its private directory outside the checkout. With GitHub CLI authenticated and the build tools installed, run `bash publish.sh` from a clean checkout. This checks the remote commit, runs the tests, chooses the next version, builds and signs the app, publishes the APK and checks its digest. Only the signed installer is attached to the release. A code push alone does not publish an APK in this mode.
+
+## Optional GitHub Actions setup
+
+Use only one publishing method at a time. When switching to Actions, make sure the workflow run number exceeds the last published 0.3 patch number. The job stays disabled until RELEASE_REPO is set.
 
 1. Decide what can be public. The updater reads public APK releases. For private source, use a private code repository and a separate public releases repository containing an initial README commit. For public source, one public repository can do both jobs. Use a standard hosted runner, keep paid usage disabled and check available Actions minutes for private repositories.
 2. Keep the original Android signing key and password secure. Never commit them, share them in chat, or use a new key for an upgrade. Signing is pinned to the original Fretline certificate. Uploading signing secrets to GitHub requires the owner's approval.
