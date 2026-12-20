@@ -89,12 +89,12 @@ p{font-size:14px;color:var(--soft);line-height:1.5;margin:10px 0}
 .item small{display:block;color:var(--soft);font-size:13px;font-weight:500;margin-top:4px}
 .item .current{color:var(--accent)}
 #err{color:#ab3020}
-#pad{position:fixed;z-index:8;width:min(360px,96%);padding:13px 15px}
-#pad .row{padding:0 2px 9px}
+#pad{position:fixed;z-index:8;width:min(360px,96%);padding:9px 12px 12px}
+#pad .row{padding:0 0 6px 3px;gap:6px;font-size:14px}
 #pad .square{height:32px}
-.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.keys button{height:42px;font-size:18px;background:#f2f3f9;padding:0}
-.keys button:hover{background:#e4e0ff}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.keys button{height:33px;font-size:15px;background:#f2f3f9;padding:0}
+.keys button:not(.pressed):hover{background:#e4e0ff}
 .keys .pressed{color:white;background:var(--accent)}
 .keys .alt{font-size:13px;color:var(--accent);background:#f0efff}
 #notice{position:fixed;z-index:9;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:10px;padding:10px 17px;max-width:95vw;width:max-content;font-size:14px}
@@ -189,10 +189,10 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 @media(max-height:470px){#trackList{max-height:43px}}
 .importTracks{max-height:70px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
 
-#zoomControl,.pmTools,#rangeHint:not([hidden]){display:flex;align-items:center;gap:6px}
+#zoomControl,#rangeHint:not([hidden]){display:flex;align-items:center;gap:6px}
 #zoomControl{margin:8px 6px}
 #zoomControl strong{margin-right:auto;font-size:14px;font-weight:650}
-#zoomControl button,.pmTools button{background:#f0efff;color:#493bce;font-weight:680}
+#zoomControl button{background:#f0efff;color:#493bce;font-weight:680}
 #zoomControl button{width:39px;height:40px;padding:0}
 #zoomControl #zoomValue{width:58px;font-size:14px;font-variant-numeric:tabular-nums}
 .score{touch-action:pan-y}
@@ -207,10 +207,33 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 .pmRun b{position:absolute;left:0;top:-9px;transform:translateX(-50%);background:white;line-height:16px;padding:0 2px;font-size:12px;letter-spacing:-.4px;font-weight:850}
 .palmNote span{box-shadow:inset 0 -2px #8e81ec}
 .rangeFrom{background:#ebe9ff;outline:2px solid var(--accent)}
-.pmTools{margin-top:9px}
-.pmTools button{flex:1;font-size:14px;padding:0 5px}
-.pmTools button[aria-pressed=true]{color:white;background:var(--accent)}
 #pad{max-height:calc(100dvh - 12px);overflow-y:auto}
 #rangeHint{position:absolute;inset:0;z-index:2;background:#efedff;padding:0 12px;font-size:14px;font-weight:600}
 #rangeHint strong{color:white;background:#5547ed;border-radius:6px;padding:4px 6px;margin-right:3px}
 #cancelRange{margin-left:auto;color:#473ab7}
+
+#pad [data-key=range]{margin-left:auto;background:#f0efff;color:#493bce;font-size:13px;height:31px}
+.padOptions,.techniques{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px;align-items:center}
+.padOptions{grid-template-columns:50px repeat(3,minmax(0,1fr))}
+.padOptions.lengths{grid-template-columns:50px repeat(6,minmax(0,1fr));border-top:1px solid var(--edge);padding-top:8px}
+.padOptions b{font-size:13px;color:var(--soft);padding-left:3px}
+.padOptions button,.techniques button{font-size:13px;background:#f0efff;color:#493bce;padding:0 1px;height:34px;border-radius:8px}
+.lengths button{font-size:12px;letter-spacing:-.3px}
+#pad [aria-pressed=true]{background:var(--accent);color:white}
+@media(max-width:345px){
+ #pad{padding:7px 8px 10px}
+ .lengths button{font-size:11px}
+ .techniques button{font-size:12px}
+}
+.line:has(.articulation){--height:36px}
+.cell .articulation{width:max-content;height:11px;position:absolute;top:-3px;left:50%;transform:translateX(-50%);z-index:2;background:white;border-radius:4px;color:#4030ae;font:bold 10px/11px DM,sans-serif;letter-spacing:-.3px;padding:0 1px;pointer-events:none}
+.line:has(.articulation) .cell span{line-height:22px;transform:translateY(2px)}
+.rhythmLane{position:absolute;top:100%;width:100%;line-height:12px;font-size:10px;text-align:center;color:#5141bf;pointer-events:none}
+.rhythmLane>*{position:absolute;font-style:normal;font-weight:700}
+.rhythmLane .triplet{top:-3px;display:flex;align-items:center;gap:3px;padding:0 3px}
+.triplet:before,.triplet:after{content:'';flex:1;height:4px;border-bottom:1px solid}
+.triplet:before{border-left:1px solid}
+.triplet:after{border-right:1px solid}
+.line:has(.rhythmLane){padding-bottom:9px}
+.line:has(.triplet) .rhythmLane em{top:9px}
+.line:has(.triplet):has(.rhythmLane em){padding-bottom:18px}

@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Pinch the sheet to zoom from 50% to 150%, or use Sheet zoom in the pick menu. Tap a note for Palm mute or choose PM range and tap the last note. PM markings and damped playback also work on new Guitar Pro imports. Open the APK and choose Update to keep your tabs. Leave your existing app installed." --latest
+            --notes "Tap the pick logo for App updates. The compact fret editor adds hammer-ons, pull-offs, tapping, staccato, accents, note lengths and beat divisions including triplets. Palm mutes sound stronger. Import the original Guitar Pro score again to pick up newly supported effects. Choose Update and keep the existing app installed to preserve saved tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

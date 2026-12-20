@@ -141,12 +141,25 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  const warnings=common.slice()
  const rows=preserveStrings?part.strings.length:6
  if(part?.skipped)warnings.push(part.skipped+' muted or unsupported notes skipped.')
+ // On a mixed straight/triplet score, use three of the four physical
+ // slots in the beat. Only subdivide when every onset in that beat fits.
+ const grids={}
+ if(div===4&&columns%4===0){
+  const conflicting=new Set()
+  for(const n of notes){
+   const beat=Math.floor(n.tick/ppq),offset=n.tick/ppq-beat
+   if(n.triplet)grids[beat*4]=3
+   if(Math.abs(offset*3-Math.round(offset*3))>.055)conflicting.add(beat*4)
+  }
+  for(const k of conflicting)delete grids[k]
+ }
  const blocks=new Map()
  let excluded=0,rounded=0,last=0
  for(const n of notes){
   const pitch=n.pitch+shift
   if(preserveStrings?n.f>36:pitch<40||pitch>88){excluded++;continue}
-  const exact=n.tick/ppq*div,slot=Math.round(exact)
+  const start=Math.floor(n.tick/ppq)*div
+  const exact=start+(n.tick/ppq*div-start)*(grids[start]||div)/div,slot=Math.round(exact)
   if(Math.abs(exact-slot)>.055)rounded++
   const end=n.end>n.tick?slot+(n.end-n.tick)*div/ppq:slot+1
   last=Math.max(last,slot+1,Math.ceil(end-1e-6))
@@ -157,7 +170,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  const measures=Math.ceil(last/width)
  if(measures>256||measures*width>4096)throw Error('Choose a shorter part with up to 256 bars and 4,096 steps.')
  const bars=Array.from({length:measures*groups},()=>blank(columns,rows))
- const held=Array(rows).fill(0),dynamics={},palm={}
+ const held=Array(rows).fill(0),dynamics={},palm={},fx={}
  let position=3,kept=0
  for(const at of [...blocks.keys()].sort((a,b)=>a-b)){
   const chord=blocks.get(at).sort((a,b)=>b.pitch-a.pitch)
@@ -170,6 +183,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
    bars[Math.floor(at/columns)][s][at%columns]=f
    held[s]=note.end
    if(note.pm)palm[at*rows+s]=true
+   if(note.fx)fx[at*rows+s]=note.fx
    dynamics[at*rows+s]=[Math.round((note.end-at)*1000)/1000,note.velocity]
    kept++
   }
@@ -180,6 +194,8 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  if(rounded)warnings.push('Timing rounded to the nearest sixteenth note.')
  const song={bars,bpm,signature,groups,columns,div,dynamics}
  if(Object.keys(palm).length)song.palm=palm
+ if(Object.keys(fx).length)song.fx=fx
+ if(Object.keys(grids).length)song.grids=grids
  if(preserveStrings){song.tuning=part.strings;song.capo=part.capo}
  if(midi.gp)song.guitarPro=true
  return {song,measures,kept,warnings}
@@ -205,8 +221,8 @@ function arrangement(midi,source=midi.parts){
  const duration=n=>n.end>n.tick?Math.max(.001,Math.round((n.end-n.tick)*div/midi.ppq*1000)/1000):1
  for(const n of notes){
   const at=slot(n)
-  if(Math.abs(n.tick*div/midi.ppq-at)>.055)rounded++
-  last=Math.max(last,at+1,Math.ceil(at+duration(n)))
+  if(!n.triplet&&Math.abs(n.tick*div/midi.ppq-at)>.055)rounded++
+  last=Math.max(last,at+1,n.triplet?Math.ceil(n.end*div/midi.ppq):Math.ceil(at+duration(n)))
  }
  const measures=Math.ceil(last/width)
  if(!measures||measures>256||measures*width>4096)throw Error('Choose a shorter song or import one part (up to 256 bars and 4,096 steps).')
@@ -219,14 +235,15 @@ function arrangement(midi,source=midi.parts){
   if((part.exact||part.guitar)&&part.notes.length<=40000&&part.notes.some(n=>part.exact?n.f<=36:n.pitch>=40&&n.pitch<=88)){
    const tab=midiToTab({...midi,parts:[part]},0,0,grid)
    if(tab.kept===part.notes.length){
-    const {bars,dynamics,tuning,capo,palm}=tab.song
-    return {...track,bars,dynamics,tuning,capo,palm}
+    const {bars,dynamics,tuning,capo,palm,fx,grids}=tab.song
+    return {...track,bars,dynamics,tuning,capo,palm,fx,grids}
    }
   }
   const events={}
   for(const n of part.notes){
    const event=[n.pitch,duration(n),n.velocity]
-   if(n.pm)event.push(true)
+   if(n.pm||n.fx)event.push(!!n.pm)
+   if(n.fx)event.push(n.fx)
    ;(events[slot(n)]??=[]).push(event)
   }
   return part.exact?{...track,events,tuning:part.strings,capo:part.capo}:{...track,events}
@@ -275,15 +292,16 @@ function ensureTab(score,track){
    const fret=pitch-capo-open[best]
    used.add(best);held.set(best,at+duration)
    if(fret)hand=fret
-   placed.push([at,best,fret,duration,velocity,note[3]])
+   placed.push([at,best,fret,duration,velocity,note[3],note[4]])
   }
  }
  const order=open.map((_,i)=>i).sort((a,b)=>open[b]-open[a])
  const bars=[],dynamics={}
- for(const [at,index,fret,duration,velocity,pm] of placed){
+ for(const [at,index,fret,duration,velocity,pm,fx] of placed){
   const b=Math.floor(at/width),s=order.indexOf(index)
   while(bars.length<=b)bars.push(blank(width,open.length))
   bars[b][s][at%width]=fret
+  if(fx)(track.fx??={})[at*open.length+s]=fx
   if(pm)(track.palm??={})[at*open.length+s]=true
   dynamics[at*open.length+s]=[duration,velocity]
  }

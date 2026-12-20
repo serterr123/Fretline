@@ -4,9 +4,9 @@
 
 Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. Import uses the system file picker.
 
-Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Playback speed and Track sound. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
+Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Playback speed, Track sound and Android App updates. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
 
-Each bar has eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses offline General MIDI samples. Tap a track name, then the pick logo, to choose a different sound for that track. Choose Original to return to the imported instrument.
+New bars start with eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses offline General MIDI samples. Tap a track name, then the pick logo, to choose a different sound for that track. Choose Original to return to the imported instrument.
 
 My tabs stores changes in the current browser profile or Android app data. Moving the HTML file, clearing site data, private browsing or uninstalling the app may remove access to saved tabs. There is no cloud account or sync.
 
@@ -19,6 +19,17 @@ Pinch the sheet with two fingers or open **Pick logo → Sheet zoom** and tap **
 - **PM** above the tab marks the start of palm muting. A dashed line shows how far it continues within each bar. Underlines identify the affected strings in a chord. Playback keeps the pick attack and quickly dampens the high frequencies and sustain.
 
 Guitar Pro imports now read palm-mute markings. For songs imported before 0.3.5, import the original file again as a new tab to recover the markings. You can also add them manually to existing tabs and MIDI imports.
+
+## Note techniques and rhythm
+
+Tap a string. For a new note, choose any options first, then tap a fret. For an existing note, tap an option to apply it and hear a preview. Tap an active technique again to clear it.
+
+- Mark the **destination** note on the same string with **Hammer-on** (H) for a higher fret or **Pull-off** (P) for a lower fret. These soften the attack. **Tapping** (T) gives the note a bright, percussive attack. Choose one of these three at a time.
+- **Staccato** (•) cuts the note short. **Accent** (>) adds emphasis. Both can combine with palm muting and a playing technique.
+- **Length** sets how long the note rings, from a whole note to a sixteenth. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Sample length, damping and the end of playback can also limit sustain.
+- **Beat** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three or **16ths** for four, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
+
+New Guitar Pro imports read these techniques and common eighth-note triplets. Reimport older scores to recover effects that earlier versions did not store. Playing techniques use processed samples. Complex tuplets, simultaneous rhythms within a part and some split beats are simplified.
 
 ## Import MIDI or Guitar Pro
 
@@ -40,7 +51,7 @@ The display uses eighths, triplets or sixteenths based on note starts. For reada
 
 ## Android updates
 
-From version 0.3.1, official APKs come with the update source included. Open **Pick logo → My tabs → App updates** (in earlier versions, **My tabs → App updates**), enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
+From version 0.3.1, official APKs come with the update source included. Open **Pick logo → App updates** (in 0.3.4 and 0.3.5, **Pick logo → My tabs → App updates**), enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
 
 When you choose Update, Fretline downloads the APK to its private cache and verifies its size, GitHub checksum, package name, higher version code and matching signing certificate. Android handles installation and asks for confirmation. On first use it may ask you to allow Fretline as an install source. Saved tabs and imported files are never sent to GitHub. See RELEASES.md for setup and limitations.
 
@@ -61,6 +72,8 @@ Run `python3 tests/guitarpro.py` after building the HTML for the generated two-p
 Run `python3 tests/mixer.py` after the HTML build and MIDI tests to verify multitrack audio, selection, editing and persistence. It generates an original four-track Guitar Pro practice file in build/band.gp.
 
 Run `python3 tests/palm.py` after the HTML build to test zoom, Guitar Pro PM import, editing, persistence and damped playback. It generates build/palm.gp and a four-second comparison in build/palm.wav.
+
+Run `python3 tests/techniques.py` to test editing, note timing, Guitar Pro effects, layout, undo and playback. It generates build/techniques.gp.
 
 ## Instrument sounds
 

@@ -70,7 +70,7 @@ function headline(){
  timing(cursor)
 }
 function showCursor(n,follow=false){
- const index=Math.min(length()-1,n)
+ const index=Math.min(length()-.00001,n)
  const bar=score.querySelector('[data-bar="'+Math.floor(index/gridWidth())+'"]')
  if(!bar)return
  const previous=score.querySelector('.active')
@@ -81,8 +81,10 @@ function showCursor(n,follow=false){
  }
  bar.classList.add('active')
  const grid=bar.querySelector('.grid'),mark=document.createElement('div')
- mark.className='cursor';mark.style.left=index%gridWidth()*100/gridWidth()+'%';grid.append(mark)
- grid.querySelectorAll('[data-col="'+(index%gridWidth())+'"]').forEach(c=>c.classList.add('here'))
+ const pos=index%gridWidth()
+ const slot=beatSlots(activeTrack(),+bar.dataset.bar).filter(x=>x.at<=pos+.00001).at(-1)
+ mark.className='cursor';mark.style.left=slot.at*100/gridWidth()+'%';mark.style.width=slot.span*100/gridWidth()+'%';grid.append(mark)
+ grid.querySelectorAll('[data-col="'+slot.c+'"]').forEach(c=>c.classList.add('here'))
  if(follow){
   const pos=bar.getBoundingClientRect()
   if(pos.bottom>innerHeight-$('#mixer').offsetHeight-8||pos.top<$('.player').offsetHeight)
@@ -106,16 +108,21 @@ function draw(refreshMixer=true,keepRange=false){
  let html=''
  for(let b=0;b<blockCount(song);b++){
   const bar=track.events?null:track.bars[b]||blank(gridWidth(),rows())
+  const slots=beatSlots(track,b)
+  const layout=slots.map(({span})=>'minmax(0,'+span+'fr)').join(' ')
+  const density=gridWidth()/Math.min(...slots.map(x=>x.span))
   if(b%n===0)html+='<div class="line"><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
-  html+='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div>'+palmLane(track,bar,b)+'<div class="grid">'
+  html+='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
   if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
   for(let k=1;k<gridWidth();k++)if((b*gridWidth()+k)%(song.div||2)===0)html+='<div class="beat" style="left:'+k*100/gridWidth()+'%"></div>'
   if(track.events)html+=eventCells(track,b)
-  else bar.forEach((row,s)=>row.forEach((f,c)=>{
-   const muted=f!=null&&track.palm?.[palmKey(b,c,s)]
-   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-string="'+s+'" aria-label="Bar '+barLabel(b)+', step '+(c+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+'">'+(f==null?'':'<span>'+f+'</span>')+'</button>'
+  else bar.forEach((row,s)=>slots.forEach(({c,at},j)=>{
+   const id=noteId(b,c,s),f=row[c],fx=track.fx?.[id]
+   const muted=f!=null&&track.palm?.[id]
+   const label='Bar '+barLabel(b)+', step '+(j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx):'')
+   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+f+'</span>'+noteMark(fx))+'</button>'
   }))
-  html+='</div></div>'
+  html+='</div>'+rhythmLane(track,b,slots,bar)+'</div>'
   if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
  }
  score.innerHTML=html;headline();showCursor(cursor)
@@ -126,38 +133,58 @@ function closePad(){
  score.querySelector('.chosen')?.classList.remove('chosen')
 }
 function remember(){
- historyStack.push({bars:JSON.stringify(activeTrack().bars),dynamics:JSON.stringify(activeTrack().dynamics||{}),palm:JSON.stringify(activeTrack().palm||{}),cursor,blocks:song.blocks})
+ const track=activeTrack()
+ const {bars,dynamics,palm,fx,grids}=track
+ historyStack.push({data:JSON.stringify({bars,dynamics,palm,fx,grids}),cursor,blocks:song.blocks})
  if(historyStack.length>40)historyStack.shift()
 }
 function place(fret){
  if(!selection)return
- const {s,c,b}=selection
- const track=activeTrack(),id=palmKey(b,c,s)
+ const {s,c,b,span}=selection
+ const track=activeTrack(),id=noteId(b,c,s)
  const muted=fret!==null&&selection.pm
+ const fx=fret!==null&&Object.keys(selection.fx).length?selection.fx:undefined
  const changed=(track.bars[b]?.[s][c]??null)!==fret
- if(changed||muted!==!!track.palm?.[id]){
+ if(changed||muted!==!!track.palm?.[id]||JSON.stringify(fx)!==JSON.stringify(track.fx?.[id])){
   remember()
   while(track.bars.length<=b)track.bars.push(blank(gridWidth(),rows()))
   track.bars[b][s][c]=fret
   if(changed&&track.dynamics)delete track.dynamics[id]
+  if(fx)(track.fx??={})[id]=fx
+  else if(track.fx)delete track.fx[id]
   setPalm(track,id,muted)
   edited=true;save()
  }
  closePad();draw()
- if(fret!==null){unlock();silence();pluck(s,fret,context.currentTime,null,100,track,null,muted)}
+ if(fret!==null){
+  unlock();silence()
+  perform(track,null,b,c,s,fret,context.currentTime,span)
+ }
 }
-function openPad(b,s,c,upper=false,pm=!!activeTrack().palm?.[palmKey(b,c,s)]){
+function openPad(b,s,c,upper=false,draft=null){
  stop();closePad()
- cursor=b*gridWidth()+c;showCursor(cursor);timing(cursor)
- selection={b,s,c,pm}
+ const track=activeTrack(),id=noteId(b,c,s)
+ const slot=beatSlots(track,b).find(x=>x.c===c)
+ cursor=b*gridWidth()+Math.floor(slot.at);showCursor(b*gridWidth()+slot.at);timing(cursor)
+ const pm=draft?.pm??!!track.palm?.[id]
+ const fx={...(draft?.fx??track.fx?.[id])}
+ selection={b,s,c,pm,fx,at:slot.at,span:slot.span}
  const cell=score.querySelector('[data-bar="'+b+'"] [data-string="'+s+'"][data-col="'+c+'"]')
- const cur=activeTrack().bars[b]?.[s][c]
+ const cur=track.bars[b]?.[s][c]
  cell.classList.add('chosen')
  const start=upper?12:0
- let body='<div class="row"><strong>Fret · '+stringNames(activeTrack())[s]+' string</strong><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
+ const choice=(key,label,on)=>'<button data-key="'+key+'" aria-pressed="'+on+'">'+label+'</button>'
+ let body='<div class="row"><strong>Fret · '+stringNames(track)[s]+' string</strong><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
  for(let i=start;i<=start+12;i++)body+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
- pad.innerHTML=body+'<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
- pad.insertAdjacentHTML('beforeend','<div class="pmTools"><button data-key="palm" aria-pressed="'+pm+'">'+(pm?'✓ Palm mute':'Palm mute')+'</button><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button></div>')
+ body+='<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
+ body+='<div class="padOptions lengths" role="group" aria-label="Note length"><b>Length</b>'+lengths.map(n=>choice('len'+n,lengthLabel(n),n===(fx.len||0))).join('')+'</div>'
+ if(slot.whole)body+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Beat</b>'+['8ths','Triplet','16ths'].map((name,i)=>choice('beat'+(i+2),name,slot.count===i+2)).join('')+'</div>'
+ body+='<div class="techniques" role="group" aria-label="Note techniques">'
+ for(const key of ['H','P','T','palm','short','accent']){
+  const on=key==='palm'?pm:key.length===1?fx.kind===key:!!fx[key]
+  body+=choice(key,techniques[key]||'Palm mute',on)
+ }
+ pad.innerHTML=body+'</div>'
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
  const a=cell.getBoundingClientRect(),width=pad.offsetWidth,h=pad.offsetHeight
@@ -169,7 +196,7 @@ score.onclick=e=>{
  if(!bar)return
  const b=+bar.dataset.bar
  if(rangeStart!==null){
-  if(cell)finishRange(b*gridWidth()+Number(cell.dataset.col))
+  if(cell)finishRange(b*gridWidth()+Number(cell.dataset.at))
   return
  }
  if(e.target.closest('.number')){jump(b*gridWidth());return}
@@ -183,12 +210,22 @@ score.onclick=e=>{
 pad.onclick=e=>{
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
- if(k==='more')openPad(selection.b,selection.s,selection.c,pad.dataset.upper!=='yes',selection.pm)
- else if(k==='palm'){
-  const {s,b,c}=selection,cur=activeTrack().bars[b]?.[s][c]
-  selection.pm=!selection.pm
+ const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
+ if(k==='more')openPad(b,s,c,pad.dataset.upper!=='yes',selection)
+ else if(k.startsWith('beat'))changeBeat(+k.slice(4))
+ else if(k==='palm'||techniques[k]||k.startsWith('len')){
+  if(k==='palm')selection.pm=!selection.pm
+  else if(k.startsWith('len')){
+   const len=+k.slice(3)
+   if(len)fx.len=len
+   else delete fx.len
+  }else if(k.length===1){
+   if(fx.kind===k)delete fx.kind
+   else fx.kind=k
+  }else if(fx[k])delete fx[k]
+  else fx[k]=true
   if(cur!=null)place(cur)
-  else openPad(b,s,c,pad.dataset.upper==='yes',selection.pm)
+  else openPad(b,s,c,pad.dataset.upper==='yes',selection)
  }
  else if(k==='range')beginRange()
  else if(k==='close')closePad()
@@ -202,7 +239,8 @@ $('#undo').onclick=()=>{
  stop();closePad()
  const old=historyStack.pop()
  if(song.tracks)song.blocks=old.blocks
- activeTrack().bars=JSON.parse(old.bars);activeTrack().dynamics=JSON.parse(old.dynamics);activeTrack().palm=JSON.parse(old.palm);cursor=Math.min(old.cursor,length()-1);save();draw()
+ Object.assign(activeTrack(),{dynamics:{},palm:{},fx:{},grids:{}},JSON.parse(old.data))
+ cursor=Math.min(old.cursor,length()-1);save();draw()
 }
 $('#add').onclick=()=>{
  stop();closePad();remember();edited=true;cursor=length()
@@ -236,11 +274,14 @@ function tick(){
  if(t>=length()){
   stop();cursor=0;timing(0);showCursor(0);return
  }
- const n=Math.floor(t)
- if(playingStep!==n){
-  playingStep=cursor=n;showCursor(n,n%gridWidth()===0)
+ const n=Math.floor(t),base=song.div||2,beat=Math.floor(t/base)*base
+ const count=activeTrack().grids?.[beat]||base
+ const phase=beat+Math.floor((t-beat)*count/base)*base/count
+ if(playingStep!==phase){
+  playingStep=phase
+  showCursor(t,phase%gridWidth()===0)
  }
- timing(t)
+ cursor=n;timing(t)
  frame=requestAnimationFrame(tick)
 }
 async function start(){
@@ -329,15 +370,16 @@ menu.addEventListener('click',e=>{
 },true)
 $('#new').onclick=()=>writeTitle(true)
 $('#rename').onclick=()=>writeTitle(false)
+if(location.origin==='https://appassets.androidplatform.net'){
+ const updates=document.createElement('a')
+ updates.className='appUpdates'
+ updates.href='https://appassets.androidplatform.net/updates'
+ updates.innerHTML=icon('import')+'App updates'
+ $('#menu .actions').append(updates)
+ updates.onclick=()=>menu.close()
+}
 $('#library').onclick=()=>{
  dialog('My tabs','<p>Changes are saved on this device.</p><div id="list"></div>')
- if(location.origin==='https://appassets.androidplatform.net'){
-  const updates=document.createElement('a')
-  updates.className='appUpdates'
-  updates.href='https://appassets.androidplatform.net/updates'
-  updates.innerHTML=icon('import')+'App updates'
-  $('#list').before(updates)
- }
  library.songs.forEach((t,i)=>{
   const row=document.createElement('div');row.className='row item'
   row.innerHTML='<button class="'+(song===t?'current':'')+'">'+icon('note')+'<span></span></button><button aria-label="Delete tab" class="square">'+icon('trash')+'</button>'

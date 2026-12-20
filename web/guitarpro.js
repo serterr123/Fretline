@@ -26,7 +26,16 @@ function readGuitarPro(bytes){
      const pitch=n.realValueWithoutHarmonic
      if(!Number.isInteger(pitch)||pitch<0||pitch>127){skipped++;continue}
      const note={pitch,tick,end,s:strings.length-n.string,f:n.fret,velocity:Math.min(127,Math.max(25,25+beat.dynamics*12))}
-     if(n.isPalmMute&&!percussion)note.pm=true
+     if(!percussion){
+      if(n.isPalmMute)note.pm=true
+      const fx={}
+      if(beat.tap||n.isLeftHandTapped)fx.kind='T'
+      else if(n.hammerPullOrigin)fx.kind=n.fret>n.hammerPullOrigin.fret?'H':'P'
+      if(n.isStaccato)fx.short=true
+      if(n.accentuated===1||n.accentuated===2)fx.accent=true
+      if(Object.keys(fx).length)note.fx=fx
+      if(beat.tupletNumerator===3&&beat.tupletDenominator===2&&beat.duration===8)note.triplet=true
+     }
      notes.push(note)
      if(n.tieDestination)ties.set(n,note)
     }

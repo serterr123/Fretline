@@ -100,10 +100,8 @@ with sync_playwright() as pw:
    await prepareSounds()
    connectTracks()
    const track=activeTrack()
-   for(let i=0;i<8;i++){
-    const t=i*.25
-    pluck(5,[0,0,0,5,0,0,3,2][i],t,.22,95,track,channels[0],false)
-    pluck(5,[0,0,0,5,0,0,3,2][i],t+2,.22,95,track,channels[0],true)
+   for(let i=0;i<16;i++){
+    pluck(5,[0,0,0,5,0,0,3,2][i%8],i*.25,.22,95,track,channels[0],i>=8)
    }
    const data=(await context.startRendering()).getChannelData(0)
    let pcm=''
@@ -121,6 +119,9 @@ with sync_playwright() as pw:
  samples=array.array('h',raw)
  def energy(at):
   return sum(v*v for v in samples[round(32000*at):round(32000*(at+.035))])
- assert energy(2.01)>0 and energy(.17)>0 and energy(2.17)<energy(.17)*.02
+ for i in range(8):
+  t=i*.25
+  assert energy(2+t+.03)>0 and energy(t+.17)>0
+  assert energy(2+t+.17)<energy(t+.17)*.02
  print('Damped sustain verified')
  br.close()
