@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Bold section headings, a live section name and bar number, and tap-to-jump navigation. Read markers from Guitar Pro and MIDI. In Edit, use Sections → Load from file to add missing headings to a saved tab without replacing your edits. Update in place to keep your tabs." --latest
+            --notes "Tap the tab in View to seek. Follow the highlighted measure and toggle Dark mode from the pick menu. In Edit, use the sliders beside a track to change tuning or sound. Connect a read-only tab folder or export all tracks to MIDI from the pick menu. Update in place to keep your tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

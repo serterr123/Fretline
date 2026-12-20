@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  page.reload()
  def viewing():
   assert page.locator('#viewMode').get_attribute('aria-pressed')=='true'
-  assert page.locator('.cell:enabled').count()==0
+  assert page.locator('.trackOptions').first.is_hidden()
   assert page.is_hidden('#add') and page.is_hidden('#undo') and page.is_hidden('#pad')
  def tap_fret():
   box=page.locator('[data-bar="0"] [data-string="1"][data-col="1"]').bounding_box()
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
  assert page.locator('.pitchMark').nth(2).locator('[stroke-dasharray]').count()==1
  page.screenshot(path=str(folder/'view.png'))
  tap_fret()
- assert page.evaluate('cursor===0 && selection===null && pad.hidden')
+ assert page.evaluate('cursor===1 && selection===null && pad.hidden')
  # Swipe from inside a fret without opening the number pad.
  cdp=page.context.new_cdp_session(page)
  for i in range(13):
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
   page.wait_for_timeout(24)
  cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
  page.wait_for_timeout(750)
- assert page.evaluate('scrollY>120&&cursor===0&&pad.hidden')
+ assert page.evaluate('scrollY>120&&cursor===1&&pad.hidden')
  page.evaluate('window.scrollTo(0,0)')
  page.tap('#editMode')
  page.locator('.pitchMark').first.tap()

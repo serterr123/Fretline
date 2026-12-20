@@ -64,12 +64,19 @@ function readMidi(bytes){
    if(kind!==8&&kind!==9)continue
    if(channel===9&&kind===9&&velocity)drums++
    const key=channel*128+pitch
-   if(active.has(key)){active.get(key).end=tick;active.delete(key)}
+   let group=active.get(key)
    if(kind===9&&velocity){
+    if(!group||group[0].tick!==tick){
+     if(group)for(const held of group)held.end=tick
+     active.set(key,group=[])
+    }
     if(!channels.has(channel))channels.set(channel,{track,channel,program:programs[channel],notes:[]})
     const part=channels.get(channel)
     const note={pitch,tick,velocity}
-    part.notes.push(note);active.set(key,note)
+    part.notes.push(note);group.push(note)
+   }else if(group){
+    group.pop().end=tick
+    if(!group.length)active.delete(key)
    }
   }
   pos=limit;limit=bytes.length

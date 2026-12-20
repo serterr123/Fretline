@@ -4,11 +4,11 @@
 
 Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. Import uses the system file picker.
 
-**View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tapping frets leaves playback alone. Choose **Edit** beside Tracks to enter notes, change techniques, add bars or undo. Return to **View** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
+**View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tap a fret or an empty string position in View to move there. Playing continues from the tapped spot. When paused, tap Play to start there. A soft yellow highlight follows the whole current measure, even when it spans multiple rows. Choose **Edit** beside Tracks to enter notes, change techniques, add bars or undo. Return to **View** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
 
-Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Playback speed, Track sound and Android App updates. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Select **Edit** and tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
+Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Playback speed, Dark mode, Connect folder, Export MIDI and Android App updates. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Select **Edit** and tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
 
-New bars start with eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses offline General MIDI samples. Tap a track name, then the pick logo, to choose a different sound for that track. Choose Original to return to the imported instrument.
+New bars start with eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses offline General MIDI samples. Dark mode is saved on this device.
 
 My tabs stores changes in the current browser profile or Android app data. Moving the HTML file, clearing site data, private browsing or uninstalling the app may remove access to saved tabs. There is no cloud account or sync.
 
@@ -60,6 +60,7 @@ Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave *
 
 - Press **Play** to hear the tracks together. Tap a track name to display its part without changing playback position. Every pitched part uses an editable fret grid, including older multitrack imports. Where the source has no playable fingering, the app estimates string positions and may add strings to fit the pitch range. Notes that cannot fit a 12-string grid remain in playback. Drums keep their beat grid.
 - **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
+- Each row shows the track name and sound on one line. In **Edit**, open **Tracks** and tap the small sliders button beside a name. Choose a General MIDI sound or restore **Original**. Choose a tuning preset or set each string, then **Apply to track**. String 1 is at the top. Retuning keeps the frets and changes the sounding pitches. Drums offer Standard, Bright and Warm with a pitch adjustment.
 - The colored strips show bars that have note starts. Tap a strip to jump to a bar. Scroll the panel for more tracks. Tap **Tracks** to collapse or reopen it. Each song saves its mix on this device.
 
 **Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves are omitted. Fretted dead notes appear as ×. For simple repeats, the sheet shows one editable copy of each bar and playback follows the repeat count. The time slider includes all passes. Jumping to a written bar selects its first pass. The import preview lists the repeated bars or warns when complex repeats play once. Nested repeats, alternate endings and changes of meter are outside this feature.
@@ -103,6 +104,16 @@ Run `python3 tests/techniques.py` to test editing, note timing, Guitar Pro effec
 Run `python3 tools/gp5_study.py` with PyGuitarPro 0.11 installed, then `python3 tests/precision.py` after the MIDI tests and HTML build. This checks GP5 techniques, dense beats and MIDI timing.
 
 Run `python3 tests/repeats.py` after building to test repeat counts, seeking, drum triplets, slides and bends in a generated score.
+
+## Connected folder and MIDI export
+
+- Open **Pick logo → Connect folder → Choose folder**. On Android, select a personal tab folder in the system picker and grant access. Fretline remembers read access to that tree. Use **Tab folder** to browse subfolders, search the current list and import a copy. Use **Disconnect** to release the permission. Previously imported tabs remain in My tabs. Providers must support Android folder access. The browser version keeps the selection only until reload.
+- Edits stay in the local library. Fretline leaves your originals alone. Folder access is read-only and does not synchronize changes. Each directory can list up to 5,000 tabs and folders on Android.
+- Choose **Pick logo → Export MIDI → Save MIDI file** to create a separate .mid file. Android asks where to save it. The standalone browser downloads it.
+- Type 1 MIDI at 960 ticks per quarter note includes all tracks, even muted ones, with tempo, meter, section markers, programs, levels and played repetitions. Tremolos and trills become notes. Slides, bends and vibrato use pitch wheels on isolated notes only, since a wheel affects an entire MIDI channel. Drum tone and drum tuning are playback settings. Players that ignore MIDI port events may share sounds across parts in large scores.
+- MIDI cannot restore exact string positions, fret numbers or technique markings. Keep the original Guitar Pro file and the editable tab. GP5.2 export is not included.
+
+Run `python3 tests/mobile_tools.py` after the HTML build and `tests/sections.py` for the touch controls, folder interface with a simulated Android provider, and MIDI export. See [practice feature research](PRACTICE-FEATURES.md) for further ideas.
 
 ## Instrument sounds
 

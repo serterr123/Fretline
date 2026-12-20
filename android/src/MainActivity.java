@@ -15,6 +15,7 @@ import java.io.*;
 public final class MainActivity extends Activity {
     private WebView web;
     private Updates updates;
+    private TabFiles files;
     private static final int SCORE_FILE=23;
     private ValueCallback<Uri[]> pending;
     private void completePicker(Uri uri) {
@@ -24,7 +25,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode!=SCORE_FILE)return;
+        if(requestCode!=SCORE_FILE){files.result(requestCode,resultCode,data);return;}
         Uri uri=resultCode==RESULT_OK && data!=null ? data.getData() : null;
         completePicker(uri!=null && "content".equals(uri.getScheme()) ? uri : null);
     }
@@ -56,7 +57,9 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        // Only the numbered, packaged audio presets are exposed to the offline page.
+        files=new TabFiles(this,web);
+        web.addJavascriptInterface(files,"FretlineFiles");
+        // Numbered, packaged audio presets for the offline page.
         web.addJavascriptInterface(new Object(){
             @JavascriptInterface public String preset(int id){
                 if(id<0||id>128)return "";
@@ -111,5 +114,5 @@ public final class MainActivity extends Activity {
         updates.pause();web.onPause();super.onPause();
     }
     @Override protected void onResume(){super.onResume();web.onResume();updates.resume();}
-    @Override protected void onDestroy(){updates.destroy();completePicker(null);web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){files.destroy();updates.destroy();completePicker(null);web.destroy();super.onDestroy();}
 }

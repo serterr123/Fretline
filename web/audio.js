@@ -79,9 +79,16 @@ function silence(){
  channels=[]
 }
 function connectTracks(){
- channels=tracks().map(()=>{
+ channels=tracks().map(track=>{
   const bus=context.createGain()
-  bus.gain.value=0;bus.connect(output);bus.connect(reverb)
+  bus.gain.value=0
+  let out=bus
+  if(track.percussion&&track.kitTone){
+   out=context.createBiquadFilter();out.type='highshelf';out.frequency.value=2400
+   out.gain.value=track.kitTone==='Bright'?6:-8
+   bus.connect(out)
+  }
+  out.connect(output);out.connect(reverb)
   return {bus,voices:[],sources:new Set()}
  })
  mix()
@@ -216,7 +223,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const [keys,span]=gmInfo[program]
  const index=keys.reduce((best,k,i)=>Math.abs(pitch-k)<Math.abs(pitch-keys[best])?i:best,0)
  const source=context.createBufferSource(),g=context.createGain()
- const rate=track.percussion?1:2**((pitch-keys[index])/12)
+ const rate=2**((track.percussion?(track.kitPitch||0):pitch-keys[index])/12)
  source.playbackRate.value=rate
  route(ch,source,g,pm,t,fx)
  // Choke notes on the same string, and open hats when a closed hat follows.
@@ -366,7 +373,8 @@ function perform(track,ch,b,c,s,fret,when,span){
   const kind=(target>fret||target===fret&&fx?.target<fret)?'H':'P'
   let effect=trill?{...fx,kind}:fx
   if(fx?.repeat&&(fx.bend||fx.arm))effect={...effect,repeatOffset:delay,repeatDuration:duration}
-  pluck(s,target,when+delay,hold,velocity,track,ch,track.palm?.[id],effect)
+  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+target,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s)
+  else pluck(s,target,when+delay,hold,velocity,track,ch,track.palm?.[id],effect)
  })
  if(fx?.legato&&ch?.voices?.[s])ch.voices[s].legatoEnd=when+duration
 }
@@ -377,27 +385,29 @@ function playEvent(track,ch,event,when){
  const other=fx?.alternate??(open==null?pitch:open+(track.capo||0)+fx?.target)
  strokes(fx,Math.max(.001,lengthSteps*step()),(i,delay,hold)=>{
   const trill=i>0&&fx.repeat==='trill'
-  playPitch(track,ch,trill&&i%2?other:pitch,time+delay,hold,velocity,pm,fx)
+  if(ch?.emit)ch.emit(trill&&i%2?other:pitch,time+delay,hold,velocity,pm,fx)
+  else playPitch(track,ch,trill&&i%2?other:pitch,time+delay,hold,velocity,pm,fx)
  })
 }
-function playStep(track,ch,i,when){
+function playStep(track,ch,i,when,skip=0){
  if(track.events){
-  for(const event of track.events[i]||[])playEvent(track,ch,event,when)
+  for(const event of track.events[i]||[])if(!skip||(event[5]||0)>=skip-.00001)playEvent(track,ch,event,when)
   return
  }
- for(const event of track.extra?.[i]||[])playEvent(track,ch,event,when)
+ for(const event of track.extra?.[i]||[])if(!skip||(event[5]||0)>=skip-.00001)playEvent(track,ch,event,when)
  const b=Math.floor(i/gridWidth()),bar=track.bars[b]
  if(!bar)return
  const col=i%gridWidth()
  const slots=track.grids?beatSlots(track,b).filter(x=>Math.floor(x.at)===col):[{c:col,at:col,span:1}]
  for(const {c,at,span} of slots){
+  if(at-col<skip-.00001)continue
   let spread=0
   for(let s=bar.length-1;s>=0;s--){
    const fret=bar[s][c]
    if(fret==null)continue
    const dyn=track.dynamics?.[noteId(b,c,s,bar.length)]
    perform(track,ch,b,c,s,fret,when+(at-col+(dyn?.[2]||0))*step()+(dyn?0:spread),span)
-   if(!dyn)spread+=Math.min(.009,span*step()/(2*bar.length))
+   if(!dyn&&!ch?.emit)spread+=Math.min(.009,span*step()/(2*bar.length))
   }
  }
 }

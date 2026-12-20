@@ -1,6 +1,9 @@
 'use strict'
 const $=q=>document.querySelector(q)
 const paths={
+ moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',
+ folder:'M3 19V5h7l2 3h9v11H3Z',
+ export:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
  restore:'M3 4v6h6M3 10a9 9 0 1 1 2 8',
  import:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  library:'M4 4v16M9 4v16M14 5l5 15',
@@ -43,7 +46,7 @@ const step=()=>60/(song.bpm*(song.div||2))
 function timing(n,elapsed=writtenAt(elapsedStep)===n?elapsedStep:firstPass(n)){
  const total=playLength()
  updateSection(n)
- elapsedStep=Math.floor(elapsed)
+ elapsedStep=elapsed
  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',Math.min(100,n*100/length())+'%')
  seek.max=total;seek.value=elapsed
  seek.style.setProperty('--progress',100*elapsed/total+'%')
@@ -64,20 +67,19 @@ function tuningName(t){
 let editing=false
 function modeControls(){
  const events=!!activeTrack().events
- $('#tabMode').hidden=events
+ document.body.classList.toggle('editing',editing)
  $('#viewMode').setAttribute('aria-pressed',!editing)
  $('#editMode').setAttribute('aria-pressed',editing)
  $('.below').hidden=events||!editing
  $('#add').disabled=events||!editing
  $('#undo').disabled=events||!editing||!historyStack.length
  $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
-  editing?'Select a string to enter a fret. Notes in the same column play together.':'Scroll to read. Choose Edit to change notes.'
+  editing?'Select a string to enter a fret. Notes in the same column play together.':'Tap the tab to seek. Choose Edit to change notes.'
 }
 function setEditing(on){
  if(editing===on)return
  closePad();cancelRange()
  editing=on
- for(const cell of score.querySelectorAll('.cell'))cell.disabled=!editing
  sectionHeaders();modeControls()
 }
 $('#viewMode').onclick=()=>setEditing(false)
@@ -94,7 +96,16 @@ function headline(){
  $('#bpm').textContent=song.bpm
  timing(cursor)
 }
+let litMeasure=-1
+function highlightMeasure(number){
+ if(number===litMeasure)return
+ for(const bar of score.querySelectorAll('.sounding'))bar.classList.remove('sounding')
+ if(number>=0)for(let k=0;k<groups();k++)
+  score.querySelector('[data-bar="'+(number*groups()+k)+'"]')?.classList.add('sounding')
+ litMeasure=number
+}
 function showCursor(n,follow=false){
+ highlightMeasure(playing?measureAt(n):-1)
  const index=Math.min(length()-.00001,n)
  const bar=score.querySelector('[data-bar="'+Math.floor(index/gridWidth())+'"]')
  if(!bar)return
@@ -151,12 +162,12 @@ function draw(refreshMixer=true,keepRange=false){
    const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
    const muted=f!=null&&track.palm?.[id]
    const label='Bar '+barLabel(b)+', step '+(j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
-   html+='<button '+(editing?'':'disabled ')+'class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
+   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
   }))
   html+='</div>'+rhythmLane(track,b,slots,bar)+'</div>'
   if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
  }
- score.innerHTML=html;sectionHeaders();headline();showCursor(cursor)
+ litMeasure=-1;score.innerHTML=html;sectionHeaders();headline();showCursor(cursor)
  if(rangeStart!==null)markRangeStart()
 }
 function closePad(){
@@ -246,6 +257,7 @@ score.onclick=e=>{
  if(e.target.closest('.number')){jump(b*gridWidth());return}
  const stepButton=e.target.closest('.eventStep')
  if(stepButton){jump(b*gridWidth()+Number(stepButton.dataset.col));return}
+ if(cell&&!editing){jump(b*gridWidth()+Number(cell.dataset.at));return}
  if(cell&&editing){
   const s=+cell.dataset.string,c=+cell.dataset.col
   openPad(b,s,c,activeTrack().bars[b]?.[s][c]>12)
@@ -305,12 +317,13 @@ $('#add').onclick=()=>{
 }
 function stop(){
  loadId++
+ highlightMeasure(-1)
  playing=false;clearInterval(clock);cancelAnimationFrame(frame);silence()
  $('#play').innerHTML=icon('play')+'Play'
 }
 function jump(n){
  edited=false;const was=playing;stop();closePad()
- cursor=Math.min(n,length()-1);timing(cursor,firstPass(cursor));showCursor(cursor)
+ cursor=Math.min(n,length()-.00001);timing(cursor,firstPass(cursor));showCursor(cursor)
  if(was)start()
 }
 function schedule(){
@@ -318,8 +331,9 @@ function schedule(){
  const now=context.currentTime
  while(scheduled<playLength()&&origin+scheduled*step()<now+.18){
   const when=origin+scheduled*step(),i=writtenAt(scheduled++)
-  if(when<now-.12)continue
-  tracks().forEach((track,index)=>playStep(track,channels[index],i,Math.max(when,now)))
+  const skip=Math.max(0,scheduledStart-(scheduled-1))
+  if(when+skip*step()<now-.12)continue
+  tracks().forEach((track,index)=>playStep(track,channels[index],i,Math.max(when,now-skip*step()),skip))
  }
 }
 function tick(){
@@ -337,14 +351,14 @@ function tick(){
   playingStep=phase
   showCursor(t,phase%gridWidth()===0)
  }
- cursor=n;timing(t,elapsed)
+ cursor=n;timing(t,Math.floor(elapsed))
  frame=requestAnimationFrame(tick)
 }
 async function start(){
  cancelRange();closePad();unlock();silence()
  if(!tracks().some(t=>t.events||t.bars.some(bar=>bar.some(row=>row.some(v=>v!=null))))){message('Select a string and enter a fret to start.');return}
  if(edited||cursor>=length()){cursor=0;elapsedStep=0}
- if(writtenAt(elapsedStep)!==cursor)elapsedStep=firstPass(cursor)
+ if(Math.abs(writtenAt(elapsedStep)-cursor)>.00001)elapsedStep=firstPass(cursor)
  edited=false
  const id=++loadId
  playing=true
@@ -352,7 +366,7 @@ async function start(){
  await prepareSounds()
  if(loadId!==id||!playing)return
  connectTracks()
- playingStep=-1;scheduledStart=scheduled=elapsedStep
+ playingStep=-1;scheduledStart=elapsedStep;scheduled=Math.floor(elapsedStep)
  origin=context.currentTime+.035-elapsedStep*step()
  showCursor(cursor,true)
  schedule();clock=setInterval(schedule,35);frame=requestAnimationFrame(tick)
@@ -400,26 +414,19 @@ function writeTitle(create){
  }
 }
 const menu=$('#menu')
-const toneChoices=[24,25,26,27,28,29,30,31,32,33,34,35,38,0,16,40,48,56,73]
-$('#logo').onclick=()=>{
- closePad()
- const track=activeTrack(),tone=$('#tone')
- $('#toneControl').hidden=!!track.percussion
- $('#toneControl label').textContent='Track sound · '+(song.tracks?track.name:track.trackName||'Guitar')
- tone.replaceChildren(new Option('Original · '+instrumentName(track),''))
- for(const program of toneChoices)tone.add(new Option(instrumentName({program}),program))
- tone.value=track.tone??''
- menu.showModal()
+function setTheme(dark){
+ document.documentElement.classList.toggle('dark',dark)
+ $('#theme').setAttribute('aria-checked',dark)
+ $('meta[name=theme-color]').content=dark?'#141620':'#f6f7fb'
+ window.FretlineFiles?.theme?.(dark)
 }
-$('#tone').onchange=e=>{
- const wasPlaying=playing
- stop()
- const t=activeTrack()
- if(e.target.value==='')delete t.tone
- else t.tone=Number(e.target.value)
- save();renderMixer();prepareSounds()
- if(wasPlaying)start()
+try{setTheme(localStorage.getItem('fretline-dark')==='yes')}catch{}
+$('#theme').onclick=()=>{
+ const next=!document.documentElement.classList.contains('dark')
+ setTheme(next)
+ try{localStorage.setItem('fretline-dark',next?'yes':'no')}catch{}
 }
+$('#logo').onclick=()=>{closePad();menu.showModal();menu.scrollTop=0}
 $('#closeMenu').onclick=()=>menu.close()
 menu.addEventListener('click',e=>{
  if(e.target.closest('.actions button'))menu.close()

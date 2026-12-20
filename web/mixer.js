@@ -55,16 +55,21 @@ function renderMixer(){
   const row=document.createElement('div')
   row.className='trackRow'
   row.style.setProperty('--color',trackColors[i%trackColors.length])
-  const name=song.tracks?track.name:track.trackName||'Guitar'
+  const name=trackName(track)
   row.innerHTML='<button class="pickTrack"><b></b><span><strong></strong><small></small></span></button>'+
+   '<button class="trackOptions">'+icon('tuning')+'</button>'+
    '<button class="mute" title="Mute">M</button><button class="solo" title="Solo">S</button>'+
    '<input type="range" min="0" max="100" step="1">'+
    '<button class="overview">'+activity(track)+'</button>'
   const pick=row.querySelector('.pickTrack')
   pick.querySelector('b').textContent=i+1
   pick.querySelector('strong').textContent=name
-  pick.querySelector('small').textContent=track.tone!=null?instrumentName({program:track.tone}):track.instrument||instrumentName(track)
-  pick.title=name
+  const sound=shortSound(track)
+  pick.querySelector('small').textContent=' - '+sound
+  pick.title=name+' - '+sound
+  const options=row.querySelector('.trackOptions')
+  options.setAttribute('aria-label','Tuning and sound for '+name)
+  options.onclick=()=>trackSettings(track)
   pick.onclick=()=>{
    if(!song.tracks||activeTrack()===track)return
    closePad()
@@ -108,4 +113,103 @@ function initMixer(){
   refreshMix();save()
  }
  new ResizeObserver(mixHeight).observe($('#mixer'))
+}
+
+// General MIDI program numbers index the same banks as the offline player.
+const programNames=[
+ 'Grand piano','Bright piano','Electric grand','Honky-tonk','Electric piano 1','Electric piano 2','Harpsichord','Clavinet',
+ 'Celesta','Glockenspiel','Music box','Vibraphone','Marimba','Xylophone','Tubular bells','Dulcimer',
+ 'Drawbar organ','Percussive organ','Rock organ','Church organ','Reed organ','Accordion','Harmonica','Tango accordion',
+ 'Nylon guitar','Steel guitar','Jazz guitar','Clean guitar','Muted guitar','Overdrive','Distortion','Harmonics',
+ 'Acoustic bass','Finger bass','Picked bass','Fretless bass','Slap bass 1','Slap bass 2','Synth bass 1','Synth bass 2',
+ 'Violin','Viola','Cello','Contrabass','Tremolo strings','Pizzicato','Harp','Timpani',
+ 'Strings 1','Strings 2','Synth strings 1','Synth strings 2','Choir','Voice oohs','Synth voice','Orchestra hit',
+ 'Trumpet','Trombone','Tuba','Muted trumpet','French horn','Brass section','Synth brass 1','Synth brass 2',
+ 'Soprano sax','Alto sax','Tenor sax','Baritone sax','Oboe','English horn','Bassoon','Clarinet',
+ 'Piccolo','Flute','Recorder','Pan flute','Blown bottle','Shakuhachi','Whistle','Ocarina',
+ 'Square lead','Saw lead','Calliope','Chiff','Charang','Voice lead','Fifths','Bass + lead',
+ 'New age','Warm pad','Polysynth','Choir pad','Bowed pad','Metallic','Halo','Sweep',
+ 'Rain','Soundtrack','Crystal','Atmosphere','Brightness','Goblins','Echoes','Sci-fi',
+ 'Sitar','Banjo','Shamisen','Koto','Kalimba','Bagpipe','Fiddle','Shanai',
+ 'Tinkle bell','Agogo','Steel drums','Woodblock','Taiko drum','Melodic tom','Synth drum','Reverse cymbal',
+ 'Fret noise','Breath noise','Seashore','Bird tweet','Telephone','Helicopter','Applause','Gunshot'
+]
+const trackName=t=>song.tracks?t.name:t.trackName||'Guitar'
+const shortSound=t=>t.percussion?(t.kitTone||'Drum kit'):programNames[programOf(t)]
+const pitchName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1)
+function trackSettings(track){
+ if(!editing)return
+ const kit=track.percussion
+ // For old pitch-event tracks build an editable copy only when saving.
+ const draft=track.events&&!kit?{...track}:track
+ if(draft!==track)ensureTab(song,draft)
+ dialog('Track settings','<form id="trackForm"><div class="trackTitle"></div><label for="tone">Sound</label><select id="tone"></select>'+
+  (kit?'<label for="kitPitch">Drum pitch</label><select id="kitPitch"></select>':
+   '<label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Changing tuning keeps the frets and changes the pitches.</p><div id="stringsEditor"></div>')+
+  '<p id="err" role="alert"></p><button class="primary wide">Apply to track</button></form>')
+ $('.trackTitle').textContent=trackName(track)
+ const tone=$('#tone')
+ let fields=[]
+ if(kit){
+  for(const name of ['','Bright','Warm'])tone.add(new Option(name||'Standard kit',name))
+  tone.value=track.kitTone||''
+  for(let n=-12;n<=12;n++)$('#kitPitch').add(new Option((n>0?'+':'')+n+' semitones',n))
+  $('#kitPitch').value=track.kitPitch||0
+ }else{
+  tone.add(new Option('Original · '+programNames[track.program??25],''))
+  programNames.forEach((name,i)=>tone.add(new Option(name,i)))
+  tone.value=track.tone??''
+  const original=draft.originalTuning||draft.tuning||tuning
+  const presets={'Original':original}
+  const lowBass=programOf(track)>=32&&programOf(track)<=39||original[0]<50
+  const standard=lowBass?[43,38,33,28,23,18]:[64,59,55,50,45,40,35,30,25]
+  if(lowBass&&original.length===6)standard.splice(0,6,48,43,38,33,28,23)
+  if(original.length>=4&&original.length<=standard.length){
+   const base=standard.slice(0,original.length)
+   presets['Standard']=base
+   presets['Half step down']=base.map(n=>n-1)
+   presets['Whole step down']=base.map(n=>n-2)
+   for(const shift of [0,2]){
+    const dropped=base.map(n=>n-shift)
+    dropped[dropped.length-1]-=2
+    presets['Drop '+pitchName(dropped.at(-1)).replace(/-?\d+$/,'')]=dropped
+   }
+  }
+  const preset=$('#tunePreset')
+  for(const name of Object.keys(presets))preset.add(new Option(name,name))
+  preset.add(new Option('Custom','custom'))
+  const current=draft.tuning||tuning
+  preset.value=Object.keys(presets).find(k=>presets[k].join()===current.join())||'custom'
+  current.forEach((value,i)=>{
+   const label=document.createElement('label')
+   label.textContent='String '+(i+1)
+   const select=document.createElement('select')
+   for(let p=0;p<=127;p++)select.add(new Option(pitchName(p),p))
+   select.value=value
+   select.onchange=()=>preset.value='custom'
+   fields.push(select);label.append(select);$('#stringsEditor').append(label)
+  })
+  preset.onchange=()=>{if(preset.value!=='custom')fields.forEach((field,i)=>field.value=presets[preset.value][i])}
+ }
+ $('#trackForm').onsubmit=e=>{
+  e.preventDefault()
+  if(!editing)return
+  if(kit){
+   track.kitTone=tone.value;track.kitPitch=+$('#kitPitch').value
+  }else{
+   const next=fields.map(f=>+f.value)
+   for(const bar of draft.bars)for(let s=0;s<next.length;s++){
+    if(bar[s].some(f=>f!=null&&next[s]+(draft.capo||0)+f>127)){
+     $('#err').textContent='String '+(s+1)+' would play above MIDI note 127. Use a lower tuning.'
+     return
+    }
+   }
+   if(draft!==track){Object.assign(track,draft);delete track.events}
+   track.originalTuning??=(track.tuning||tuning).slice()
+   track.tuning=next
+   if(tone.value==='')delete track.tone
+   else track.tone=+tone.value
+  }
+  modal.close();save();draw()
+ }
 }
