@@ -27,8 +27,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          bash verify-apk.sh "$tools" release/Fretline.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
+          bash -x verify-apk.sh "$tools" release/Fretline.apk
       - name: Publish the signed APK and verify the download digest
         shell: bash
         env:

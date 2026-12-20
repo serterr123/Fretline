@@ -8,7 +8,7 @@ test "$signer" = "a97178fa0b5c3397584370e85ea5cc02087700dae80f6edb3e9292fb5e19a8
 test "$(unzip -p "$apk" assets/release-repo.txt)" = "serterr123/Fretline"
 python3 build.py
 unzip -p "$apk" assets/Fretline.html | cmp - build/Fretline.html
-"$tools/aapt" dump badging "$apk" > build/package.txt
+"$tools/aapt2" dump badging "$apk" > build/package.txt
 pattern="^package: name='app[.]fretline[.]tabs' versionCode='([1-9][0-9]{0,8})' versionName='0[.]3[.]([1-9][0-9]{0,8})'"
 [[ $(head -1 build/package.txt) =~ $pattern ]]
 code=${BASH_REMATCH[1]}
