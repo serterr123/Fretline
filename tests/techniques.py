@@ -45,16 +45,19 @@ with sync_playwright() as pw:
  assert len(notes)==17
  assert notes[2][3]<=.095 and notes[4][4]>notes[3][4]
  for j,x in enumerate(notes[8:11]):assert abs(x[2]-(16+j*4/3))<1e-6
+ page.tap('#editMode')
  cell(0,2).tap();key('len4')
  assert abs(times()[1][3]-60/110)<.001
  cell(0,2).tap();key('accent')
  page.reload()
  assert page.evaluate('activeTrack().fx[13].accent&&activeTrack().fx[13].kind==="H"&&activeTrack().fx[13].len===4')
+ page.tap('#editMode')
  cell(0,2).tap();key('H')
  assert not page.evaluate('activeTrack().fx[13].kind')
  page.tap('#undo')
  assert page.evaluate('activeTrack().fx[13].kind==="H"')
  page.tap('#logo');page.tap('#new');page.fill('#name','Study');page.tap('#form button')
+ page.tap('#editMode')
  cell(0,0).tap();key('beat3');key(5)
  cell(0,1).tap();key('H');key('len8');key(7)
  cell(0,8).tap();key('P');key('short');key(5)
@@ -66,6 +69,7 @@ with sync_playwright() as pw:
  assert [x[1] for x in times()]==[5,7,5,17,12,0,0]
  for x,at in zip(times(),[0,2/3,4/3,2,2.5,3,3.5]):assert abs(x[2]-at)<1e-6
  assert times()[2][3]<=.095 and times()[5][5] and times()[6][5]
+ page.tap('#editMode')
  cell(0,0).tap();key('beat2')
  assert page.locator('#notice').inner_text().startswith('Clear')
  key('close')

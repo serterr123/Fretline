@@ -1,6 +1,7 @@
 'use strict'
 const $=q=>document.querySelector(q)
 const paths={
+ restore:'M3 4v6h6M3 10a9 9 0 1 1 2 8',
  import:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  library:'M4 4v16M9 4v16M14 5l5 15',
  plus:'M5 12h14M12 5v14',pen:'M4 16 16.5 3.5a2.83 2.83 0 0 1 4 4L8 20l-5 1Z M14 6l4 4',
@@ -57,18 +58,39 @@ function tuningName(t){
  const name=labels===strings?'Standard tuning':labels.slice().reverse().join(' ')
  return name+(t.capo?' · Capo '+t.capo:'')
 }
+// Viewing is the default every time a score opens. Switching modes on a long
+// sheet keeps the current scroll position, playback and undo history intact.
+let editing=false
+function modeControls(){
+ const events=!!activeTrack().events
+ $('#tabMode').hidden=events
+ $('#viewMode').setAttribute('aria-pressed',!editing)
+ $('#editMode').setAttribute('aria-pressed',editing)
+ $('.below').hidden=events||!editing
+ $('#add').disabled=events||!editing
+ $('#undo').disabled=events||!editing||!historyStack.length
+ $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
+  editing?'Select a string to enter a fret. Notes in the same column play together.':'Scroll to read. Choose Edit to change notes.'
+}
+function setEditing(on){
+ if(editing===on)return
+ closePad();cancelRange()
+ editing=on
+ for(const cell of score.querySelectorAll('.cell'))cell.disabled=!editing
+ modeControls()
+}
+$('#viewMode').onclick=()=>setEditing(false)
+$('#editMode').onclick=()=>setEditing(true)
 function headline(){
  const track=activeTrack()
  $('#tuning').textContent=track.events?track.instrument:tuningName(track)
- $('#hint').textContent=track.events?'Tap a beat to start there. Switch to a tab track to edit frets.':'Select a string to enter a fret. Notes in the same column play together.'
- $('#add').disabled=!!track.events
+ modeControls()
  score.setAttribute('aria-label',track.events?track.instrument+' notes':'Tablature')
  $('#menuTitle').textContent=$('#title').textContent=song.name
  document.title=song.name+' · Fretline'
  $('#counts').textContent=measures(song)+(measures(song)===1?' bar':' bars')
  $('#meter').textContent=song.signature||'4/4'
  $('#bpm').textContent=song.bpm
- $('#undo').disabled=!historyStack.length
  timing(cursor)
 }
 function showCursor(n,follow=false){
@@ -118,7 +140,7 @@ function draw(refreshMixer=true,keepRange=false){
   const slots=beatSlots(track,b)
   const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
   const density=gridWidth()/Math.min(...slots.map(x=>x.width))
-  if(b%n===0)html+='<div class="line"><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
+  if(b%n===0)html+='<div class="line"'+pitchRows(track,b,n)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
   const size=slots.length>12?' style="min-width:'+slots.length*22+'px"':''
   html+='<div'+size+' class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button>'+repeatBadge(b)+'</div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
   if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
@@ -128,7 +150,7 @@ function draw(refreshMixer=true,keepRange=false){
    const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
    const muted=f!=null&&track.palm?.[id]
    const label='Bar '+barLabel(b)+', step '+(j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
-   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f))+'</button>'
+   html+='<button '+(editing?'':'disabled ')+'class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
   }))
   html+='</div>'+rhythmLane(track,b,slots,bar)+'</div>'
   if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
@@ -174,6 +196,7 @@ function place(fret){
  }
 }
 function openPad(b,s,c,upper=false,draft=null){
+ if(!editing)return
  stop();closePad()
  const track=activeTrack(),id=noteId(b,c,s)
  const slot=beatSlots(track,b).find(x=>x.c===c)
@@ -217,7 +240,7 @@ score.onclick=e=>{
  if(e.target.closest('.number')){jump(b*gridWidth());return}
  const stepButton=e.target.closest('.eventStep')
  if(stepButton){jump(b*gridWidth()+Number(stepButton.dataset.col));return}
- if(cell){
+ if(cell&&editing){
   const s=+cell.dataset.string,c=+cell.dataset.col
   openPad(b,s,c,activeTrack().bars[b]?.[s][c]>12)
  }
@@ -340,6 +363,7 @@ function dialog(title,content){
 }
 modal.addEventListener('click',e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}})
 function selectSong(i){
+ closePad();editing=false
  edited=false;library.active=i;song=library.songs[i];historyStack=[];cursor=0;elapsedStep=0
  save();modal.close();draw();window.scrollTo(0,0)
 }
@@ -435,6 +459,7 @@ document.addEventListener('keydown',e=>{
  if(modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
+ if(!editing)return
  if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#undo').click();return}
  if(selection){
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();place(null)}

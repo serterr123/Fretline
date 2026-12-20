@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Edit slides, bends, light or hard vibrato, tremolo picking, tremolo-bar moves and trills. Reimport a Guitar Pro score as a new tab to recover the new details. The updater now checks the official certificate fingerprint and version name. Leave Fretline installed to keep your tabs. Keep Play Protect enabled and stop if it reports harm." --latest
+            --notes "Tabs open in View for scrolling and playback. Tap Edit beside Tracks to change notes. Bends and releases now show curved arrows and pitch amounts directly on the sheet. Waves show vibrato depth and slashes show tremolo picking. Existing saved bends appear automatically. Update in place to keep your tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

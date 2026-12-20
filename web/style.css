@@ -45,19 +45,19 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:8px;ba
 input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:2px solid white;box-shadow:0 0 0 1px #5848ed19,0 1px 3px #5155a22e;margin-top:-4px;border-radius:50%;background:var(--accent)}
 .score{padding:27px 38px 0;--n:4}
 .line{display:grid;grid-template-columns:var(--label) repeat(var(--n),minmax(0,1fr));align-items:end;margin-bottom:34px}
-.strings,.grid{display:grid;grid-template-rows:repeat(var(--rows,6),var(--height));position:relative}
-.strings span{color:#697189;font-weight:680;line-height:var(--height);font-size:15px}
+.strings,.grid{display:grid;grid-template-rows:var(--rowSizes,repeat(var(--rows,6),var(--height)));position:relative}
+.strings span{align-self:end;color:#697189;font-weight:680;line-height:var(--height);font-size:15px}
 .bar{position:relative;min-width:0}
 .barHead{height:28px;display:flex;align-items:flex-start;justify-content:space-between}
 .number{border-radius:6px;padding:0 6px;font-size:13px;font-variant-numeric:tabular-nums;color:#858ba1;height:22px;min-width:22px;font-weight:700}
 .active .number{background:#efedff;color:var(--accent)}
 .grid{grid-template-columns:repeat(var(--cols),1fr);isolation:isolate;outline:none}
-.grid:before,.bar:last-child .grid:after{content:"";position:absolute;top:calc(var(--height)/2);bottom:calc(var(--height)/2 - 1px);width:1.6px;background:#81889c;left:0;z-index:1}
+.grid:before,.bar:last-child .grid:after{content:"";position:absolute;top:calc(var(--firstRise,0px) + var(--height)/2);bottom:calc(var(--height)/2 - 1px);width:1.6px;background:#81889c;left:0;z-index:1}
 .bar:last-child .grid:after{left:auto;right:0}
 .bar:last-child.end .grid:after{width:3px;box-shadow:-4px 0 0 -1px #81889c}
-.string{position:absolute;height:1px;left:0;right:0;top:calc(var(--height) * var(--s) + var(--height)/2);background:#afb5c7;pointer-events:none;z-index:-1}
-.beat{position:absolute;top:calc(var(--height)/2);bottom:calc(var(--height)/2);border-left:1px dashed #e9eaf2;z-index:-2}
-.cell{height:100%;width:100%;border-radius:5px;padding:0;position:relative;outline:none}
+.string{position:absolute;height:1px;left:0;right:0;grid-row:calc(var(--s) + 1) / span 1;top:calc(100% - var(--height)/2);background:#afb5c7;pointer-events:none;z-index:-1}
+.beat{position:absolute;top:calc(var(--firstRise,0px) + var(--height)/2);bottom:calc(var(--height)/2);border-left:1px dashed #e9eaf2;z-index:-2}
+.cell{align-self:end;height:var(--height);width:100%;border-radius:5px;padding:0;position:relative;outline:none}
 .cell span{min-width:19px;line-height:calc(var(--height) - 5px);padding:0 2px;background:white;letter-spacing:-.04em;font-size:20px;font-weight:750;color:#181d34;display:block;font-variant-numeric:tabular-nums;border-radius:5px}
 .cell:hover{background:none}
 @media (hover:hover){.cell:hover:after{content:"";background:#5745ee18;border-radius:5px;position:absolute;inset:1px}}
@@ -282,3 +282,37 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 #bendGraph svg{display:block;width:100%;height:auto;overflow:visible}
 #pad [data-key=arm]{margin-top:8px;width:100%;font-size:14px;background:#f0efff;color:#493bce}
 #pad [data-key=arm][aria-pressed=true]{background:var(--accent);color:white}
+
+/* A fixed mode switch in the existing mixer header keeps the sheet clear. */
+#tabMode:not([hidden]){display:flex;flex:none;gap:2px;background:#eeedfa;border-radius:10px;padding:2px}
+#tabMode button{height:30px;min-width:50px;border-radius:8px;font-size:13px;padding:0 10px;color:#56577a}
+#tabMode [aria-pressed=true]{background:white;color:#4133bd;box-shadow:0 1px 3px #241f5926}
+#tabMode #editMode[aria-pressed=true]{background:var(--accent);color:white}
+#clearMix i,.below[hidden]{display:none}
+.cell:disabled{opacity:1;cursor:default}
+.score{user-select:none;-webkit-user-select:none}
+@media(max-width:480px){
+ #clearMix span{display:none}
+ #clearMix i{display:block}
+ #tabMode button{min-width:44px;padding:0 7px}
+}
+@media(max-width:345px){
+ #toggleMix{gap:4px}
+ #clearMix{padding:0 5px}
+}
+
+.line{--rise:40px}
+.pitchMark{position:absolute;z-index:2;pointer-events:none;bottom:calc(50% + 1px);left:calc(50% + 9px);height:28px;color:#4030ae}
+.pitchMark.compact{width:88%;left:6%;bottom:calc(50% + 9px)}
+.cell:has(.articulation) .pitchMark{bottom:calc(50% + 14px);height:23px}
+.pitchMark svg{width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.pitchTip{position:absolute;transform:translate(-50%,-52%);background:currentColor;width:8px;height:8px;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%)}
+.pitchTip.down{transform:translate(-50%,-48%) rotate(180deg)}
+.pitchMark strong{position:absolute;bottom:calc(100% + 1px);transform:translateX(-50%);background:white;font:750 12px/13px DM,sans-serif;letter-spacing:-.3px;padding:0 1px;border-radius:4px}
+.pitchMark.compact strong{left:50%!important;font-size:min(11px,calc(46cqi / var(--cols)))}
+.pitchMark.compact .pitchTip{width:6px;height:7px}
+
+.cell:enabled .pitchMark{pointer-events:auto}
+.cell .articulation svg{display:inline-block;vertical-align:middle;stroke:currentColor;fill:none;width:14px;height:11px;stroke-width:1.75}
+.cell .articulation .wave{width:min(24px,calc(92cqi / var(--cols)))}
+.cell .articulation .wideWave{stroke-width:2.5}

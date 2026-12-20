@@ -29,7 +29,8 @@ with sync_playwright() as pw:
  page.reload()
  assert page.evaluate('measures(song)===3 && playLength()*step()===10 && length()*step()===6')
  assert page.locator('.repeatBadge').count()==2
- assert page.locator('.articulation').all_text_contents()==['↗7','B1']
+ assert page.locator('.articulation').all_text_contents()==['↗7']
+ assert page.locator('.pitchMark strong').inner_text()=='full'
  assert page.evaluate('''()=>{
   const values=[]
   const source={detune:{setValueCurveAtTime:pts=>values.push([...pts])}}

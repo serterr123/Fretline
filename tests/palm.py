@@ -36,6 +36,7 @@ with sync_playwright() as pw:
  def tapnote(b,c,s=5):
   page.tap(f'[data-bar="{b}"] [data-string="{s}"][data-col="{c}"]')
  def key(k):page.tap(f'[data-key="{k}"]')
+ page.tap('#editMode')
  tapnote(0,0)
  page.screenshot(path=str(folder/'pm-pad.png'))
  key('palm')
@@ -89,6 +90,7 @@ with sync_playwright() as pw:
   cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':pts})
   page.wait_for_timeout(60)
  assert page.evaluate('sheetZoom<120 && !selection && window.visualViewport.scale===1')
+ page.tap('#editMode')
  tapnote(0,0);key('range')
  page.evaluate('setSheetZoom(50)')
  assert page.locator('.rangeFrom').count()==1

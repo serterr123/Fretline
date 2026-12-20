@@ -21,6 +21,7 @@ with sync_playwright() as pw:
    p.goto(url)
    if p.locator('#logo').count():p.click('#logo')
    p.click('#new');p.fill('#name','Previously saved');p.click('#form button')
+   if p.locator('#editMode').count():p.click('#editMode')
    p.click('.cell >> nth=1');p.click('[data-key="4"]')
    p.unroute(url)
   p.goto(url)
@@ -49,6 +50,7 @@ with sync_playwright() as pw:
   p.click('#play');p.wait_for_timeout(740)
   assert p.evaluate('playing && cursor>=2 && context.state==="running"')
   p.click('#play');p.click('#reset')
+  p.click('#editMode')
   p.click('.cell >> nth=40');p.click('[data-key="2"]')
   p.reload()
   assert p.inner_text('#title')=='Guitar lead'
@@ -58,6 +60,7 @@ with sync_playwright() as pw:
   p.click('#importTab')
   assert p.locator('.grid').count()==2
   assert p.inner_text('#counts')=='1 bar'
+  p.click('#editMode')
   p.click('#add')
   assert p.inner_text('#counts')=='2 bars'
   p.click('#undo');assert p.inner_text('#counts')=='1 bar'

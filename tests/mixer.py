@@ -81,6 +81,7 @@ with sync_playwright() as pw:
  page.reload()
  assert page.evaluate('song.selected===2 && song.tracks[2].mute && song.tracks[0].volume===42')
  page.locator('.pickTrack').nth(1).tap()
+ page.tap('#editMode')
  page.locator('.cell').first.tap()
  page.tap('[data-key="4"]')
  page.reload()

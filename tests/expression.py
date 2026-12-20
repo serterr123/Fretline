@@ -44,16 +44,23 @@ with sync_playwright() as pw:
    applyExpression({detune:{setValueCurveAtTime:p=>pts=p}},0,.19,fx)
    return [pts[0],Math.round(pts[pts.length>>1]),pts.at(-1),Math.round(Math.max(...pts))]
   }""",[c,b])
- assert page.locator('.articulation').all_text_contents()==['↗7','↗·','↘','≈','~','B1','TB']
+ assert page.locator('.articulation').all_text_contents()==['↗7','↗·','↘','','']
+ assert cell(0,1).locator('.wideWave').count()==1
+ assert cell(2,1).locator('.wave:not(.wideWave)').count()==1
+ assert cell(4,1).locator('.pitchMark strong').inner_text()=='full'
+ assert cell(4,1).locator('.pitchTip.up').count()==cell(4,1).locator('.pitchTip.down').count()==1
+ assert cell(6,1).locator('.pitchTip').first.get_attribute('class')=='pitchTip down'
  assert pitch(6,1)==[0,-200,0,0]
  assert 'Legato slide' in cell(0).get_attribute('aria-label')
  assert pitch(0)[-1]==400 and pitch(4)[0]==-300 and pitch(6)[2]==-300
  assert pitch(0,1)[-1]>70 and 20<pitch(2,1)[-1]<=30
+ page.tap('#editMode')
  cell(4,1).tap();key('bend')
  assert page.locator('[data-key="custom"]').get_attribute('aria-pressed')=='true'
  key('applyPitch')
  assert pitch(4,1)==[0,200,0,200]
  page.tap('#logo');page.tap('#new');page.fill('#name','Slide & bend study');page.tap('#form button')
+ page.tap('#editMode')
  page.tap('#add');page.wait_for_timeout(500)
  cell(0,1).tap();key(8)
  cell(7).tap();key('slide');fit()
@@ -72,11 +79,12 @@ with sync_playwright() as pw:
  key('applyPitch');key(5)
  page.reload()
  assert pitch(0)==[0,200,0,200]
+ page.tap('#editMode')
  for shape,expected in [('rise',[0,100]),('pre',[100,100]),('release',[100,0])]:
   cell(0).tap();key('bend');key(shape);key('100');key('applyPitch')
   assert pitch(0)[:3:2]==expected
  cell(0).tap();key('bend');key('removePitch')
- assert 'B' not in cell(0).inner_text()
+ assert not cell(0).locator('.pitchMark').count()
  cell(0).tap();key('vibrato')
  assert pitch(0)[-1]<=30
  cell(0).tap();key('wide')

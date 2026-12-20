@@ -20,7 +20,9 @@ with sync_playwright() as pw:
  page.tap('#importTab')
  page.wait_for_function('presets.get(30)?.buffer')
  assert page.evaluate('song.div===8 && measures(song)===1 && activeTrack().bars[2][1].join()==="5,7,8,7,5,7,8,10"')
- assert page.locator('.articulation').all_text_contents()[:3]==['tr8','TP','~']
+ assert page.locator('.articulation').first.inner_text()=='tr8'
+ assert page.locator('.articulation .strokes').count()==1
+ assert page.locator('.articulation .wave').count()==1
  page.screenshot(path=str(folder/'rapid.png'))
  def notes():
   return page.evaluate('''()=>{
@@ -54,6 +56,7 @@ with sync_playwright() as pw:
   out.setparams((1,2,32000,0,'NONE','NONE'))
   out.writeframes(base64.b64decode(pcm))
  page.reload()
+ page.tap('#editMode')
  cell(0).tap();key('trill')
  page.screenshot(path=str(folder/'trill.png'))
  assert page.input_value('#trillTarget')=='8'
@@ -66,6 +69,7 @@ with sync_playwright() as pw:
  page.tap('#undo')
  assert [x[0] for x in notes()[:8]]==[5]*8
  page.tap('#logo');page.tap('#new');page.fill('#name','32nd study');page.tap('#form button')
+ page.tap('#editMode')
  cell(0).tap();key('beat8');key('len32');key('vibrato');key(5)
  cols=page.evaluate('beatSlots(song,0).slice(0,8).map(x=>x.c)')
  for i,c in enumerate(cols[1:],1):
@@ -77,6 +81,7 @@ with sync_playwright() as pw:
  assert page.locator('.palmNote').count()==7
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  page.screenshot(path=str(folder/'manual32.png'))
+ page.tap('#editMode')
  cell(0).tap();key('len4')
  cell(0).tap();key('trill');key('rate64');page.select_option('#trillTarget','7');key('applyRepeat')
  assert [x[0] for x in notes()[:4]]==[5,7,1,2]
@@ -88,6 +93,7 @@ with sync_playwright() as pw:
  page.set_input_files('#file',folder/'dead.gp5')
  page.tap('#importTab')
  assert cell(0,2).inner_text()=='×'
+ page.tap('#editMode')
  cell(0,2).tap();key('dead')
  assert cell(0,2).inner_text()!='×'
  cell(0,2).tap();key('dead')

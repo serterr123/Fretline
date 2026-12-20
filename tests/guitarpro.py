@@ -56,6 +56,7 @@ with sync_playwright() as pw:
  page.tap('#play');page.wait_for_timeout(600)
  assert page.evaluate('playing && cursor>=2 && context.state==="running"')
  page.tap('#play');page.tap('#reset')
+ page.tap('#editMode')
  page.tap('[data-string="1"][data-col="0"]');page.tap('[data-key="4"]')
  page.reload()
  assert page.evaluate('song.bars[0][1][0]===4')

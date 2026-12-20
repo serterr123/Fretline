@@ -4,7 +4,9 @@
 
 Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. Import uses the system file picker.
 
-Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Playback speed, Track sound and Android App updates. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
+**View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tapping frets leaves playback alone. Choose **Edit** beside Tracks to enter notes, change techniques, add bars or undo. Return to **View** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
+
+Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Playback speed, Track sound and Android App updates. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Select **Edit** and tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
 
 New bars start with eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses offline General MIDI samples. Tap a track name, then the pick logo, to choose a different sound for that track. Choose Original to return to the imported instrument.
 
@@ -22,18 +24,18 @@ Guitar Pro imports now read palm-mute markings. For songs imported before 0.3.5,
 
 ## Note techniques and rhythm
 
-Tap a string. For a new note, choose any options first, then tap a fret. For an existing note, tap an option to apply it and hear a preview. Tap an active technique again to clear it.
+In **Edit**, tap a string. For a new note, choose any options first, then tap a fret. For an existing note, tap an option to apply it and hear a preview. Tap an active technique again to clear it.
 
 - Mark the **destination** note on the same string with **Hammer-on** (H) for a higher fret or **Pull-off** (P) for a lower fret. These soften the attack. **Tapping** (T) gives the note a bright, percussive attack. Choose one of these three at a time.
 - **Staccato** (•) cuts the note short. **Accent** (>) adds emphasis. Both can combine with palm muting and a playing technique.
 - **Length** sets how long the note rings, from a whole note to a 32nd. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Damping and the end of playback can also limit sustain.
 - **Beat** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three, **16ths** for four or **32nds** for eight, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
 
-- **Tremolo** repeats one pitch. **Trill** alternates between two frets. Select a speed and tap **Apply**. The duration controls how many strokes fit. Try a quarter note with a 32nd-note speed for eight attacks. Auto uses one beat for a new trill or tremolo and respects imported durations.
-- **Tremolo → Tremolo bar** opens a pitch graph with a dip, dive, scoop or lift. **TB** marks a tremolo bar. Manual edits apply to one note. Imported bar movements apply to the notes of the beat.
+- **Tremolo** repeats one pitch. Slanted strokes above the fret indicate picking speed. **Trill** alternates between two frets. Select a speed and tap **Apply**. The duration controls how many strokes fit. Try a quarter note with a 32nd-note speed for eight attacks. Auto uses one beat for a new trill or tremolo and respects imported durations.
+- **Tremolo → Tremolo bar** opens a pitch graph with a dip, dive, scoop or lift. Arrows show the pitch movement above the fret. Manual edits apply to one note. Imported bar movements apply to the notes of the beat.
 - **Slide** can glide into the note from above or below, out in either direction, or to the next note on the string. **Shift** picks the destination. **Legato** softens the next attack. A destination like ↗7 follows the next fret even across a bar line. If you see ↝, add the next note on that string.
-- **Bend** shows a pitch graph. Choose a bend, bend and release, pre-bend or pre-bend and release, then a height from ¼ to 2 tones. Full means two semitones. **B1** marks a full bend. For an imported custom shape, choose **Original curve** to keep it. After replacing a curve, use Undo to restore it.
-- **Light vibrato** (~) and **Hard vibrato** (≈) switch between a narrow and a wide pitch oscillation. Tap the active setting to turn it off.
+- **Bend** shows a pitch graph. Choose a bend, bend and release, pre-bend or pre-bend and release, then a height from ¼ to 2 tones. Full means two semitones. A curved arrow points up to the bend amount. A downward arrow shows a release. A vertical arrow with a dashed hold shows a pre-bend. Tap the fret or arrow in **Edit** to open its controls. For an imported custom shape, choose **Original curve** to keep it. After replacing a curve, use Undo to restore it.
+- **Light vibrato** and **Hard vibrato** show a narrow or wide wave above the note. Tap the active setting to turn it off.
 - **Ghost** softens the pitch. **× Dead** plays a percussive strike. **Let ring** extends sustain. **Dotted** adds half of the note length.
 
 See the [Guitar Pro feature review](GUITAR-PRO.md) for examples, comparison and limitations.
@@ -99,3 +101,5 @@ The offline bank contains rendered notes from [FluidR3 GM](https://packages.debi
 The Android app loads numbered samples from its APK. Desktop builds embed them in the standalone HTML. Both decode the current song's instruments locally. The bank is included in source, so no download or audio tools are needed to build the app. To regenerate it, run `python3 tools/render_bank.py path/to/FluidR3_GM.sf2` with libfluidsynth.so.3, NumPy and FFmpeg installed. Run `python3 tests/sounds.py release/Fretline.apk` to check decoding from APK assets and render a sample in build/sounds.wav.
 
 Run `python3 tests/expression.py` after building to check the phone controls, imported techniques and playback pitch curves.
+
+Run `python3 tests/view_mode.py` to check touch scrolling, switching modes, bend symbols and alignment across zoom levels.

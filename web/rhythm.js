@@ -83,17 +83,88 @@ function fxLabel(fx,fret){
   fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
   fx.repeat&&'1/'+fx.rate,fx.vibrato&&(fx.vibrato==='wide'?'Hard vibrato':'Light vibrato'),fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
 }
-function noteMark(fx,fret){
+// Only the strings with a pitch arrow need extra clearance. All bars on
+// the same line share these row sizes, including the tuning at the left.
+function pitchRows(track,first,count){
+ if(track.events||!track.fx)return ''
+ const raised=new Set()
+ for(let b=first;b<first+count&&b<track.bars.length;b++){
+  const bar=track.bars[b]
+  for(const {c} of beatSlots(track,b))for(let s=0;s<bar.length;s++){
+   const fx=track.fx[noteId(b,c,s)]
+   if(fx?.bend||fx?.arm)raised.add(s)
+  }
+ }
+ if(!raised.size)return ''
+ const heights=Array.from({length:rows()},(_,s)=>raised.has(s)?'calc(var(--height) + var(--rise))':'var(--height)')
+ return ' style="--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+'"'
+}
+// Keep pitch reversals, skip redundant points and show the held part of a
+// pre-bend with a dashed line. Playback still uses the complete source curve.
+function pitchMark(curve,row,slots,j){
+ const levels=[]
+ for(const [,value] of curve){
+  const prev=levels.at(-1),before=levels.at(-2)
+  if(value===prev)continue
+  if((prev-before)*(value-prev)>0)levels.pop()
+  levels.push(value)
+ }
+ const high=Math.max(0,...levels),low=Math.min(0,...levels)
+ if(high===low)return ''
+ const start=levels[0]!==0
+ const moves=Math.max(1,levels.length-1)
+ const y=v=>3+22*(high-v)/(high-low)
+ const x=i=>start?10+82*i/moves:3+89*i/moves
+ let path='',tips=''
+ function tip(at,v,up){
+  tips+='<b class="pitchTip '+(up?'up':'down')+'" style="left:'+at+'%;top:'+y(v)/28*100+'%"></b>'
+ }
+ if(start){
+  path+='M10 '+y(0)+'V'+y(levels[0])
+  tip(10,levels[0],levels[0]>0)
+ }
+ const hold=levels.length===1?'<path d="M10 '+y(levels[0])+'H92" vector-effect="non-scaling-stroke" stroke-dasharray="3 2"/>':''
+ for(let i=1;i<levels.length;i++){
+  const from=y(levels[i-1]),to=y(levels[i])
+  const a=x(i-1),b=x(i)
+  path+='M'+a+' '+from+'C'+(a+(b-a)*.64)+' '+from+' '+b+' '+from+' '+b+' '+to
+  tip(b,levels[i],to<from)
+ }
+ const amount=Math.max(high,-low)
+ const label=amount===200?'full':bendHeights[amount]||+(amount/200).toFixed(2)
+ const peak=levels.indexOf(high>=-low?high:low)
+ // Stretch into empty columns only. Dense or final notes keep the whole
+ // symbol directly above their own number, clear of the next fret and bar.
+ let end=j+1
+ while(end<slots.length&&row[slots[end].c]==null&&end<j+3)end++
+ const width=(slots[end-1].left+slots[end-1].width-slots[j].left)/slots[j].width
+ const compact=end===j+1
+ const style=compact?'':'width:min(72px,calc('+(width-.5)*100+'% - 13px))'
+ return '<i class="pitchMark'+(compact?' compact':'')+'" style="'+style+'" aria-hidden="true">'+
+  '<svg viewBox="0 0 100 28" preserveAspectRatio="none"><path d="'+path+'" vector-effect="non-scaling-stroke"/>'+hold+'</svg>'+
+  tips+'<strong style="left:'+x(peak)+'%">'+label+'</strong></i>'
+}
+function vibratoMark(depth){
+ if(!depth)return ''
+ const wide=depth==='wide'
+ const wave=wide?'M0 5 Q3 -3 6 5 T12 5 T18 5 T24 5':'M0 5 Q2 1 4 5 T8 5 T12 5 T16 5 T20 5 T24 5'
+ return '<svg class="wave'+(wide?' wideWave':'')+'" viewBox="0 0 24 10"><path d="'+wave+'"/></svg>'
+}
+function tremoloMark(rate){
+ const lines=Math.log2(rate)-2
+ return '<svg class="strokes" viewBox="0 0 14 12">'+Array.from({length:lines},(_,i)=>
+  '<path d="M2 '+(12-lines*1.25+i*2.5)+'l10 -4"/>').join('')+'</svg>'
+}
+function noteMark(fx,fret,row,slots,j){
  if(!fx)return ''
- const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?'TP':fx.kind||''
- const peak=fx.bend&&bendPeak(fx.bend)
- const bend=fx.bend?'B'+(peak===200?'1':bendHeights[peak]||''):''
+ const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?tremoloMark(fx.rate):fx.kind||''
+ const pitch=fx.bend||fx.arm
  const into=fx.slideIn?(fx.slideIn<0?'↗·':'↘·'):''
  const out=fx.slide==null?(fx.toNext?'↝':''):(fx.slide===0?'→':fx.slide<0?'↘':'↗')+(fx.toNext?fret+fx.slide:'')
- const text=label+bend+(fx.arm?'TB':'')+into+out+(fx.vibrato==='wide'?'≈':fx.vibrato?'~':'')+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
+ const text=label+(fx.bend&&fx.arm?'TB':'')+into+out+vibratoMark(fx.vibrato)+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
  const mark=text?'<i class="articulation" aria-hidden="true">'+text+'</i>':''
  const slash=(from,up)=>'<i aria-hidden="true" class="glide '+(from?'from':'to')+(up?' up':' down')+'"></i>'
- return mark+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide?slash(false,fx.slide>0):'')
+ return mark+(pitch?pitchMark(pitch,row,slots,j):'')+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide?slash(false,fx.slide>0):'')
 }
 function rhythmLane(track,b,slots,bar){
  if(!bar)return ''

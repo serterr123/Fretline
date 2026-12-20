@@ -17,10 +17,12 @@ with sync_playwright() as pw:
   print(p.title(),p.locator('.grid').count(),p.locator('.line').count())
   p.click('#play');p.wait_for_timeout(800);print(p.evaluate('[context.state,cursor,playing]'))
   p.click('#play');p.click('#reset')
+  p.click('#editMode')
   p.click('[data-bar="0"] [data-string="3"][data-col="4"]')
   p.screenshot(path=str(base/f'build/pad{w}.png'))
   p.click('[data-key="7"]')
   p.click('#logo');p.click('#new');p.fill('#name','Test');p.click('#form button')
+  p.click('#editMode')
   p.click('.cell >> nth=1');p.click('[data-key="more"]');p.click('[data-key="21"]')
   p.click('#play')
   assert p.evaluate('scheduledStart===0')
@@ -28,6 +30,7 @@ with sync_playwright() as pw:
   assert p.evaluate('playing && cursor>=1')
   p.click('#play')
   p.reload();assert p.locator('.cell >> nth=1').inner_text()=='21'
+  p.click('#editMode')
   p.click('#add');assert p.locator('.grid').count()==2
   p.click('#undo');assert p.locator('.grid').count()==1
   p.click('#logo');p.click('#library');p.locator('#list .item').nth(1).locator('button').first.click()
