@@ -70,16 +70,30 @@ function changeBeat(count){
 const techniques={H:'Hammer-on',P:'Pull-off',T:'Tapping',short:'Staccato',accent:'Accent',vibrato:'Vibrato',dead:'Dead note',ghost:'Ghost',ring:'Let ring',dotted:'Dotted'}
 const lengths=[0,1,2,4,8,16,32]
 const lengthLabel=n=>n===0?'Auto':n===1?'1/1':'1/'+n
-function fxLabel(fx){
- if(!fx)return ''
- return [fx.bend&&'Bend',fx.slide!=null&&'Slide',fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
-  fx.repeat&&'1/'+fx.rate,fx.vibrato&&'Vibrato',fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
+const bendHeights={50:'¼',100:'½',200:'Full',300:'1½',400:'2'}
+const bendPeak=points=>points.reduce((highest,p)=>Math.max(highest,p[1]),0)
+function slideLabel(fx,fret){
+ if(fx.slide==null)return fx.toNext?'Slide to next fret':''
+ if(fx.toNext)return (fx.legato?'Legato slide':'Shift slide')+' to fret '+(fret+fx.slide)
+ return 'Slide '+(fx.slide<0?'down':'up')+' '+Math.abs(fx.slide)+' frets'
 }
-function noteMark(fx){
+function fxLabel(fx,fret){
+ if(!fx)return ''
+ return [fx.arm&&'Tremolo bar',fx.bend&&'Bend '+bendPeak(fx.bend)+' cents',fx.slideIn&&(fx.slideIn<0?'Slide in from below':'Slide in from above'),slideLabel(fx,fret),
+  fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
+  fx.repeat&&'1/'+fx.rate,fx.vibrato&&(fx.vibrato==='wide'?'Hard vibrato':'Light vibrato'),fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
+}
+function noteMark(fx,fret){
  if(!fx)return ''
  const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?'TP':fx.kind||''
- const text=label+(fx.bend?'B':'')+(fx.slide==null?'':fx.slide<0?'↘':'↗')+(fx.vibrato?'~':'')+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
- return text?'<i class="articulation" aria-hidden="true">'+text+'</i>':''
+ const peak=fx.bend&&bendPeak(fx.bend)
+ const bend=fx.bend?'B'+(peak===200?'1':bendHeights[peak]||''):''
+ const into=fx.slideIn?(fx.slideIn<0?'↗·':'↘·'):''
+ const out=fx.slide==null?(fx.toNext?'↝':''):(fx.slide===0?'→':fx.slide<0?'↘':'↗')+(fx.toNext?fret+fx.slide:'')
+ const text=label+bend+(fx.arm?'TB':'')+into+out+(fx.vibrato==='wide'?'≈':fx.vibrato?'~':'')+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
+ const mark=text?'<i class="articulation" aria-hidden="true">'+text+'</i>':''
+ const slash=(from,up)=>'<i aria-hidden="true" class="glide '+(from?'from':'to')+(up?' up':' down')+'"></i>'
+ return mark+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide?slash(false,fx.slide>0):'')
 }
 function rhythmLane(track,b,slots,bar){
  if(!bar)return ''
@@ -113,7 +127,8 @@ function repeatPanel(type){
   '<p>'+(trill?'Alternate between the written fret and a second fret.':'Pick the same note repeatedly.')+' Set Length for a longer passage.</p>'+field+
   '<b>Speed</b><div class="rates">'+choices+'</div><div class="row">'+
   (fx.repeat?'<button data-key="clearRepeat">Remove</button>':'')+'<button class="primary" data-key="applyRepeat">Apply</button></div>'
- pad.innerHTML='<div class="repeatPanel" data-repeat="'+type+'">'+html+'</div>'
+ const arm=trill?'':'<button data-key="arm" aria-pressed="'+!!fx.arm+'">Tremolo bar · Dip or dive</button>'
+ pad.innerHTML='<div class="repeatPanel" data-repeat="'+type+'">'+html+arm+'</div>'
  pad.scrollTop=0
 }
 function editRepeat(key){
@@ -133,6 +148,107 @@ function editRepeat(key){
   if(fx.repeat==='trill'){
    const target=$('#trillTarget').value
    fx.target=target==='auto'?null:Number(target)
+  }
+ }
+ if(cur!=null)place(cur)
+ else back()
+}
+
+const bendShapes={rise:'Bend',return:'Bend & release',pre:'Pre-bend',release:'Pre-bend & release'}
+const armShapes={dip:'Dip & return',dive:'Dive',scoop:'Scoop',lift:'Lift & return'}
+function bendCurve(shape,h){
+ switch(shape){
+  case 'dip':return [[0,0],[.5,-h],[1,0]]
+  case 'dive':return [[0,0],[.15,0],[1,-h]]
+  case 'scoop':return [[0,-h],[.5,0],[1,0]]
+  case 'lift':return [[0,0],[.5,h],[1,0]]
+  case 'return':return [[0,0],[.4,h],[.6,h],[1,0]]
+  case 'pre':return [[0,h],[1,h]]
+  case 'release':return [[0,h],[.35,h],[.9,0],[1,0]]
+  default:return [[0,0],[.1,0],[.65,h],[1,h]]
+ }
+}
+function pitchChoices(name,choices,selected){
+ return '<div class="rates '+name+'">'+Object.entries(choices).map(([v,label])=>
+  '<button data-key="'+v+'" aria-pressed="'+(v===String(selected))+'">'+label+'</button>').join('')+'</div>'
+}
+function pitchPanel(type){
+ const {s,b,c,fx}=selection
+ const track=activeTrack(),fret=track.bars[b]?.[s][c]
+ const arm=type==='arm',curve=fx[type]
+ const heading=arm?'Tremolo bar':type==='bend'?'String bend':'Slide'
+ let body='<div class="row"><strong>'+heading+'</strong><button data-key="back">Back</button></div>'
+ const active=type==='slide'?fx.slideIn||fx.slide!=null||fx.toNext:curve
+ if(type!=='slide'){
+  const shapes=arm?armShapes:bendShapes
+  const peak=curve&&curve.reduce((v,p)=>Math.max(v,Math.abs(p[1])),0)
+  const shape=curve&&Object.keys(shapes).find(k=>JSON.stringify(bendCurve(k,peak))===JSON.stringify(curve))
+  const custom=curve&&(!shape||!bendHeights[peak])
+  body+='<div id="bendGraph"></div><b>Shape</b>'+pitchChoices('shapes',custom?{...shapes,custom:'Original curve'}:shapes,custom?'custom':shape||Object.keys(shapes)[0])+
+   '<b>Pitch in tones</b>'+pitchChoices('heights',bendHeights,bendHeights[peak]?peak:200)
+ }else{
+  const next=followingNote(track,b,c,s)
+  const target=next?'fret '+next.fret:'next note'
+  const out=fx.toNext?(fx.legato?'legato':'shift'):fx.slide!=null?(fx.slide<0?'down':'up'):fx.slideIn?'none':'shift'
+  body+='<p>Shift picks the next note on this string. Legato glides into it without a fresh pick.</p>'+
+   '<b>Slide in</b>'+pitchChoices('incoming',{off:'None',below:'From below',above:'From above'},fx.slideIn?(fx.slideIn<0?'below':'above'):'off')+
+   '<b>Slide out</b>'+pitchChoices('outgoing',{shift:'Shift → '+target,legato:'Legato → '+target,up:'Out up ↗',down:'Out down ↘',none:'None'},out)
+  if(!next)body+='<p>Enter the next fret on this string to complete a shift or legato slide.</p>'
+ }
+ pad.innerHTML='<div class="repeatPanel pitchPanel" data-type="'+type+'">'+body+'<div class="row">'+
+  (active?'<button data-key="removePitch">Remove</button>':'')+'<button class="primary" data-key="applyPitch">Apply</button></div></div>'
+ if(type!=='slide')drawBend()
+ // A custom curve can add a row to the panel.
+ if(pad.getBoundingClientRect().bottom>innerHeight-6)pad.style.top=Math.max(5,innerHeight-6-pad.offsetHeight)+'px'
+ pad.scrollTop=0
+}
+const pitchChoice=name=>pad.querySelector('.'+name+' [aria-pressed=true]').dataset.key
+function selectedBend(){
+ const shape=pitchChoice('shapes')
+ return shape==='custom'?selection.fx[pad.querySelector('.pitchPanel').dataset.type]:bendCurve(shape,+pitchChoice('heights'))
+}
+function drawBend(){
+ const curve=selectedBend(),peak=bendPeak(curve)
+ const low=curve.reduce((v,p)=>Math.min(v,p[1]),0)
+ const y=n=>58-50*(n-low)/Math.max(200,peak-low)
+ const level=Math.abs(low)>peak?low:peak
+ const points=curve.map(([at,n])=>[6+208*at,y(n)].join(',')).join(' ')
+ $('#bendGraph').innerHTML='<svg viewBox="0 0 270 68" role="img" aria-label="Pitch curve, '+level+' cents">'+
+  '<path d="M6 '+y(0)+'H215 M6 '+y(level)+'H215" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/>'+
+  '<polyline points="'+points+'" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'+
+  '<text x="225" y="'+(y(level)+5)+'" fill="currentColor">'+(level<0?'−':'')+(bendHeights[Math.abs(level)]||Math.abs(level)+'¢')+'</text></svg>'
+}
+function editPitch(key){
+ if(key==='bend'||key==='slide'||key==='arm'){pitchPanel(key);return}
+ const {s,b,c,fx}=selection
+ const cur=activeTrack().bars[b]?.[s][c]
+ const back=()=>openPad(b,s,c,pad.dataset.upper==='yes',selection)
+ if(key==='back'){back();return}
+ const type=pad.querySelector('.pitchPanel').dataset.type
+ if(key!=='applyPitch'&&key!=='removePitch'){
+  const option=pad.querySelector('[data-key="'+key+'"]')
+  const select=btn=>{
+   for(const el of btn.parentElement.children)el.setAttribute('aria-pressed',el===btn)
+  }
+  select(option)
+  if(type!=='slide'){
+   if(option.closest('.heights')&&pitchChoice('shapes')==='custom')select(pad.querySelector('.shapes button'))
+   drawBend()
+  }
+  return
+ }
+ if(type!=='slide'){
+  if(key==='removePitch')delete fx[type]
+  else fx[type]=selectedBend()
+ }else{
+  for(const field of ['slide','slideIn','toNext','legato'])delete fx[field]
+  if(key==='applyPitch'){
+   const incoming=pitchChoice('incoming'),out=pitchChoice('outgoing')
+   if(incoming!=='off')fx.slideIn=incoming==='below'?-3:3
+   if(out==='shift'||out==='legato'){
+    fx.toNext=true
+    if(out==='legato')fx.legato=true
+   }else if(out!=='none')fx.slide=out==='up'?3:-3
   }
  }
  if(cur!=null)place(cur)

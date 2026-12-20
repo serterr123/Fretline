@@ -29,8 +29,12 @@ Tap a string. For a new note, choose any options first, then tap a fret. For an 
 - **Length** sets how long the note rings, from a whole note to a 32nd. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Damping and the end of playback can also limit sustain.
 - **Beat** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three, **16ths** for four or **32nds** for eight, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
 
-- **Tremolo** repeats one pitch. **Trill** alternates between two frets. Select a speed and tap **Apply**. The duration controls how many strokes fit. Try a quarter note with a 32nd-note speed for eight attacks.
-- **Ghost** softens the pitch. **× Dead** plays a percussive strike. **Vibrato** modulates pitch. **Let ring** extends sustain. **Dotted** adds half of the note length.
+- **Tremolo** repeats one pitch. **Trill** alternates between two frets. Select a speed and tap **Apply**. The duration controls how many strokes fit. Try a quarter note with a 32nd-note speed for eight attacks. Auto uses one beat for a new trill or tremolo and respects imported durations.
+- **Tremolo → Tremolo bar** opens a pitch graph with a dip, dive, scoop or lift. **TB** marks a tremolo bar. Manual edits apply to one note. Imported bar movements apply to the notes of the beat.
+- **Slide** can glide into the note from above or below, out in either direction, or to the next note on the string. **Shift** picks the destination. **Legato** softens the next attack. A destination like ↗7 follows the next fret even across a bar line. If you see ↝, add the next note on that string.
+- **Bend** shows a pitch graph. Choose a bend, bend and release, pre-bend or pre-bend and release, then a height from ¼ to 2 tones. Full means two semitones. **B1** marks a full bend. For an imported custom shape, choose **Original curve** to keep it. After replacing a curve, use Undo to restore it.
+- **Light vibrato** (~) and **Hard vibrato** (≈) switch between a narrow and a wide pitch oscillation. Tap the active setting to turn it off.
+- **Ghost** softens the pitch. **× Dead** plays a percussive strike. **Let ring** extends sustain. **Dotted** adds half of the note length.
 
 See the [Guitar Pro feature review](GUITAR-PRO.md) for examples, comparison and limitations.
 
@@ -48,7 +52,7 @@ Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave *
 
 **Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves are omitted. Fretted dead notes appear as ×. For simple repeats, the sheet shows one editable copy of each bar and playback follows the repeat count. The time slider includes all passes. Jumping to a written bar selects its first pass. The import preview lists the repeated bars or warns when complex repeats play once. Nested repeats, alternate endings and changes of meter are outside this feature.
 
-Guitar Pro imports also display and play fretted slides to a target note and pitch bends, including bends across ties. Arrows mark slide direction and B marks a bend. These curves come from the file and cannot yet be drawn in the fret editor. Drum triplets share the same beat subdivisions as other tracks. Import the original file again to recover details omitted in earlier versions.
+Guitar Pro imports keep fretted slides, both vibrato widths, tremolo picking, trills, bend curves and tremolo-bar movements, including curves across ties. Drum triplets share the same beat subdivisions as other tracks. Import the original file again to recover details omitted in earlier versions.
 
 **MIDI** supports beat-based type 0 and 1 files (.mid and .midi). Each track and channel combination becomes a separate part, including channel 10 drums. In a full arrangement the original pitches are retained. For single guitar arrangements, Fretline estimates string positions and allows octave changes. A combined guitar arrangement may skip out-of-range notes, drums or dense chords. Sustain pedals, bends and program changes are omitted.
 
@@ -60,7 +64,9 @@ The display uses eighths, triplets, sixteenths or 32nds based on note starts. Pl
 
 From version 0.3.1, official APKs come with the update source included. Open **Pick logo → App updates** (in 0.3.4 and 0.3.5, **Pick logo → My tabs → App updates**), enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
 
-When you choose Update, Fretline downloads the APK to its private cache and verifies its size, GitHub checksum, package name, higher version code and matching signing certificate. Android handles installation and asks for confirmation. On first use it may ask you to allow Fretline as an install source. Saved tabs and imported files are never sent to GitHub. See RELEASES.md for setup and limitations.
+When you choose Update, Fretline downloads the APK to its private cache and verifies its size, GitHub checksum, package name, higher version code and matching signing certificate. From 0.3.9, the updater also compares the version name with the release tag and verifies the official signing certificate fingerprint for the official source. Android handles installation and asks for confirmation. On first use it may ask you to allow Fretline as an install source. Saved tabs and imported files are never sent to GitHub. See RELEASES.md for setup and limitations.
+
+Keep [Google Play Protect](https://support.google.com/googleplay/answer/2812853) on. If Google asks to scan an unfamiliar build, let it scan the app and read the result. If it reports a harmful app or blocks the install, stop. A matching signature identifies the publisher. Google independently assesses the app.
 
 ## Build
 
@@ -91,3 +97,5 @@ Run `python3 tests/repeats.py` after building to test repeat counts, seeking, dr
 The offline bank contains rendered notes from [FluidR3 GM](https://packages.debian.org/stable/fluid-soundfont-gm), copyright Frank Wen and Toby Smithe, distributed under the [MIT license](web/vendor/fluid.LICENSE). The bank covers all 128 General MIDI programs and standard percussion. Nearby pitches use transposed samples. Notes that outlast the recording can sustain by looping a crossfaded section of the same pitched sample. A synthesized fallback handles unavailable decoders.
 
 The Android app loads numbered samples from its APK. Desktop builds embed them in the standalone HTML. Both decode the current song's instruments locally. The bank is included in source, so no download or audio tools are needed to build the app. To regenerate it, run `python3 tools/render_bank.py path/to/FluidR3_GM.sf2` with libfluidsynth.so.3, NumPy and FFmpeg installed. Run `python3 tests/sounds.py release/Fretline.apk` to check decoding from APK assets and render a sample in build/sounds.wav.
+
+Run `python3 tests/expression.py` after building to check the phone controls, imported techniques and playback pitch curves.

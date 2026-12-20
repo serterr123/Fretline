@@ -12,6 +12,8 @@ final class Release {
     private static final Pattern REPO = Pattern.compile("([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9_.-]{1,100})");
     private static final Pattern APK = Pattern.compile("Fretline-([1-9][0-9]{0,8})[.]apk");
     private static final int MAX_BYTES=32*1024*1024;
+    private static final String OFFICIAL_REPO="serterr123/Fretline";
+    private static final String OFFICIAL_SIGNER="a97178fa0b5c3397584370e85ea5cc02087700dae80f6edb3e9292fb5e19a88d";
     final String tag, link, digest;
     final int code, bytes;
     Release(String tag,String link,String digest,int code,int bytes){
@@ -52,6 +54,17 @@ final class Release {
     static boolean trusted(String pkg,long installedCode,byte[] oldCert,String newPkg,long newCode,byte[] newCert,int expected){
         return pkg.equals(newPkg)&&newCode==expected&&newCode>installedCode&&oldCert!=null&&newCert!=null&&MessageDigest.isEqual(oldCert,newCert);
     }
+    private static String hex(byte[] bytes){
+        StringBuilder text=new StringBuilder();
+        for(byte b:bytes)text.append(String.format(Locale.ROOT,"%02x",b&255));
+        return text.toString();
+    }
+    boolean matchesRelease(String repository,String version,byte[] cert)throws java.security.NoSuchAlgorithmException{
+        if(version==null||cert==null||!tag.equals("v"+version))return false;
+        // A fork can have its own key, but the official source has one known signer.
+        return !OFFICIAL_REPO.equalsIgnoreCase(repo(repository))||
+            OFFICIAL_SIGNER.equals(hex(MessageDigest.getInstance("SHA-256").digest(cert)));
+    }
     static void copy(InputStream input,OutputStream output,int budget,String digest) throws Exception {
         MessageDigest sha=MessageDigest.getInstance("SHA-256");
         byte[] buffer=new byte[16384];
@@ -63,9 +76,7 @@ final class Release {
             sha.update(buffer,0,n);
         }
         if(digest!=null){
-            StringBuilder found=new StringBuilder("sha256:");
-            for(byte b:sha.digest())found.append(String.format(Locale.ROOT,"%02x",b&255));
-            if(total!=budget||!found.toString().equals(digest))throw new IOException("Release checksum mismatch");
+            if(total!=budget||!digest.equals("sha256:"+hex(sha.digest())))throw new IOException("Release checksum mismatch");
         }
     }
     private static void fetch(String link,int budget,String digest,OutputStream out) throws Exception {

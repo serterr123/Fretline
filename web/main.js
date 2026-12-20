@@ -125,10 +125,10 @@ function draw(refreshMixer=true,keepRange=false){
   for(const slot of slots)if(slot.at>0&&slot.j===0)html+='<div class="beat" style="left:'+slot.left*100/gridWidth()+'%"></div>'
   if(track.events)html+=eventCells(track,b,slots)
   else bar.forEach((row,s)=>slots.forEach(({c,at},j)=>{
-   const id=noteId(b,c,s),f=row[c],fx=track.fx?.[id]
+   const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
    const muted=f!=null&&track.palm?.[id]
-   const label='Bar '+barLabel(b)+', step '+(j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx):'')
-   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx))+'</button>'
+   const label='Bar '+barLabel(b)+', step '+(j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
+   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f))+'</button>'
   }))
   html+='</div>'+rhythmLane(track,b,slots,bar)+'</div>'
   if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
@@ -196,14 +196,15 @@ function openPad(b,s,c,upper=false,draft=null){
   const on=key==='palm'?pm:key.length===1?fx.kind===key:!!fx[key]
   body+=choice(key,techniques[key]||'Palm mute',on)
  }
- body+=choice('tremolo','Tremolo',fx.repeat==='tremolo')+choice('trill','Trill',fx.repeat==='trill')+choice('vibrato','Vibrato',!!fx.vibrato)
+ body+=choice('slide','Slide',!!(fx.toNext||fx.slide!=null||fx.slideIn))+choice('bend','Bend',!!fx.bend)+choice('trill','Trill',fx.repeat==='trill')
+ body+=choice('vibrato','Light vibrato',!!fx.vibrato&&fx.vibrato!=='wide')+choice('wide','Hard vibrato',fx.vibrato==='wide')+choice('tremolo','Tremolo',fx.repeat==='tremolo'||!!fx.arm)
  for(const key of ['ghost','ring','dotted'])body+=choice(key,techniques[key],!!fx[key])
  pad.innerHTML=body+'</div>'
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
  const a=cell.getBoundingClientRect(),width=pad.offsetWidth,h=pad.offsetHeight
  pad.style.left=Math.max(6,Math.min(innerWidth-width-6,a.left+a.width/2-width/2))+'px'
- pad.style.top=Math.max(5,Math.min(innerHeight-h-6,a.bottom+10+h>innerHeight?a.top-h-8:a.bottom+9))+'px'
+ pad.style.top=Math.max(5,Math.min(innerHeight-h-6,a.bottom+10+h>innerHeight&&a.top>innerHeight-a.bottom?a.top-h-8:a.bottom+9))+'px'
 }
 score.onclick=e=>{
  const cell=e.target.closest('.cell'),bar=e.target.closest('.bar')
@@ -225,12 +226,17 @@ pad.onclick=e=>{
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
  const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
- if(k==='trill'||k==='tremolo'||pad.querySelector('.repeatPanel'))editRepeat(k)
+ if(k==='bend'||k==='slide'||k==='arm'||pad.querySelector('.pitchPanel'))editPitch(k)
+ else if(k==='trill'||k==='tremolo'||pad.querySelector('.repeatPanel'))editRepeat(k)
  else if(k==='more')openPad(b,s,c,pad.dataset.upper!=='yes',selection)
  else if(k.startsWith('beat'))changeBeat(+k.slice(4))
- else if(k==='palm'||techniques[k]||k.startsWith('len')){
+ else if(k==='palm'||k==='wide'||techniques[k]||k.startsWith('len')){
   if(k==='palm')selection.pm=!selection.pm
-  else if(k.startsWith('len')){
+  else if(k==='wide'||k==='vibrato'){
+   const depth=k==='wide'?'wide':true
+   if(fx.vibrato===depth)delete fx.vibrato
+   else fx.vibrato=depth
+  }else if(k.startsWith('len')){
    const len=+k.slice(3)
    if(len)fx.len=len
    else delete fx.len

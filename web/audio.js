@@ -150,25 +150,39 @@ function prepareSounds(){
 }
 // Combine pitch effects in one envelope. Positive detuning consumes the
 // sample faster, so shorten its safe window before the next note in the bank.
+function vibratoDepth(fx){
+ return fx?.vibrato==='wide'?85:fx?.vibrato?30:0
+}
 function maxDetune(fx){
- const peak=fx?.bend?.reduce((max,p)=>Math.max(max,p[1]),0)||0
- return peak+Math.max(0,(fx?.slide||0)*100)+(fx?.vibrato?32:0)
+ const peak=(fx?.bend?bendPeak(fx.bend):0)+(fx?.arm?bendPeak(fx.arm):0)
+ return peak+Math.max(0,fx?.slide||0,fx?.slideIn||0)*100+vibratoDepth(fx)
 }
 function applyExpression(source,when,duration,fx,pm=false){
- if(!fx?.vibrato&&!fx?.bend&&!fx?.slide)return
- const seconds=Math.min(pm ? .17:3.25,duration??2.8)
+ if(!fx?.vibrato&&!fx?.bend&&!fx?.arm&&!fx?.slide&&!fx?.slideIn)return
+ const seconds=Math.min(pm ? .14:60,duration??2.8)
+ if(!(seconds>0))return
  const count=1+60*Math.max(1,Math.ceil(seconds*160/60))
- const curve=fx.bend
- let k=0
- const points=Float32Array.from({length:count},(_,i)=>{
-  const fraction=i/(count-1),t=fraction*seconds
-  let cents=fx.vibrato?32*Math.sin(2*Math.PI*5.6*t)*Math.min(1,t/.09):0
-  if(curve){
+ const depth=vibratoDepth(fx)
+ const glide=Math.min(.32,seconds*(fx.slideIn&&fx.slide ? .45:.73))
+ const ease=x=>x*x*(3-2*x)
+ function envelope(curve){
+  let k=0
+  return fraction=>{
+   if(!curve)return 0
    while(k+1<curve.length&&curve[k+1][0]<=fraction)k++
    const [start,value]=curve[k],next=curve[k+1]
-   cents+=next?value+(next[1]-value)*Math.max(0,(fraction-start)/(next[0]-start)):value
+   return next?value+(next[1]-value)*Math.max(0,(fraction-start)/(next[0]-start)):value
   }
-  if(fx.slide)cents+=100*fx.slide*Math.max(0,1-(seconds-t)/Math.min(.12,seconds*.45))
+ }
+ const bend=envelope(fx.bend),arm=envelope(fx.arm)
+ const points=Float32Array.from({length:count},(_,i)=>{
+  const fraction=i/(count-1),t=fraction*seconds
+  let cents=depth*Math.sin(2*Math.PI*(depth>50?6.3:5.6)*t)*Math.min(1,t/Math.min(.075,seconds*.3))
+  const position=fx.repeatDuration?(fx.repeatOffset+t)/fx.repeatDuration:fraction
+  cents+=bend(position)+arm(position)
+  // Arrive just before the next pick, even on a short eighth note.
+  if(fx.slideIn)cents+=100*fx.slideIn*ease(Math.max(0,1-t/glide))
+  if(fx.slide)cents+=100*fx.slide*ease(Math.min(1,Math.max(0,1.08-(seconds-t)/glide)))
   return cents
  })
  source.detune.setValueCurveAtTime(points,when,seconds)
@@ -297,19 +311,28 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  applyExpression(osc,t,duration,fx,pm);route(ch,osc,g,pm,t,fx);osc.start(t);osc.stop(t+duration+.1)
 }
 // Repeated notes end when another note takes over the same string.
-function nextAttack(track,b,c,s,limit){
+function followingNote(track,b,c,s,limit=Infinity){
+ if(!track.bars[b])return null
  const w=gridWidth(),n=track.bars[b].length
  let start
  for(let k=b;k<track.bars.length;k++){
   if(start!=null&&k*w>=start+limit+1)break
   for(const slot of beatSlots(track,k)){
-   if(track.bars[k][s][slot.c]==null)continue
+   const current=k===b&&slot.c===c
+   if(!current&&track.bars[k][s][slot.c]==null)continue
    const at=k*w+slot.at+(track.dynamics?.[noteId(k,slot.c,s,n)]?.[2]||0)
-   if(k===b&&slot.c===c)start=at
-   else if(start!=null)return Math.max(0,at-start)
+   if(current)start=at
+   else if(start!=null)return {steps:Math.max(0,at-start),fret:track.bars[k][s][slot.c]}
   }
  }
- return limit
+ return null
+}
+// Resolve the fret at playback and when drawing so changing the next note
+// (including across a bar line) also changes the slide's pitch and direction.
+function resolveSlide(track,b,c,s,fret,fx){
+ if(!fx?.toNext)return fx
+ const next=followingNote(track,b,c,s)
+ return {...fx,slide:next?next.fret-fret:null,slideSteps:next?.steps}
 }
 function strokes(fx,duration,play){
  if(!fx?.repeat){play(0,0,duration);return}
@@ -322,22 +345,30 @@ function strokes(fx,duration,play){
 }
 function perform(track,ch,b,c,s,fret,when,span){
  const id=noteId(b,c,s,track.bars[b].length)
- const dyn=track.dynamics?.[id],fx=track.fx?.[id]
+ const dyn=track.dynamics?.[id]
+ let fx=resolveSlide(track,b,c,s,fret,track.fx?.[id])
+ // A legato destination skips the pick transient only during continuous play.
+ if(Math.abs((ch?.voices?.[s]?.legatoEnd??-1)-when)<.025&&!fx?.kind)fx={...fx,kind:'H'}
  let duration=fx?.len?240/song.bpm/fx.len:dyn?dyn[0]*step():null
+ if(fx?.repeat)duration??=60/song.bpm
  if(fx?.dotted)duration=(duration??span*step())*1.5
  if(fx?.ring&&!fx.repeat)duration=Math.max(duration||0,2.8)
+ if(fx?.slideSteps!=null)duration=Math.min(duration??Infinity,fx.slideSteps*step())
+ if(fx?.slide||fx?.slideIn||fx?.bend||fx?.arm)duration??=span*step()
  if(fx?.short)duration=Math.max(.025,Math.min(.095,(duration??span*step())*.32))
  const velocity=Math.min(150,(dyn?.[1]??100)*(fx?.accent?1.28:1)*(fx?.ghost ? .56:1))
  if(fx?.repeat){
-  duration??=span*step()
-  if(ch)duration=Math.min(duration,nextAttack(track,b,c,s,duration/step())*step())
+  if(ch)duration=Math.min(duration,(followingNote(track,b,c,s,duration/step())?.steps??Infinity)*step())
   else {connectTracks();ch=channels[song.selected||0]}
  }
  strokes(fx,duration,(i,delay,hold)=>{
   const trill=i>0&&fx.repeat==='trill',target=trill&&i%2?fx.target:fret
   const kind=(target>fret||target===fret&&fx?.target<fret)?'H':'P'
-  pluck(s,target,when+delay,hold,velocity,track,ch,track.palm?.[id],trill?{...fx,kind}:fx)
+  let effect=trill?{...fx,kind}:fx
+  if(fx?.repeat&&(fx.bend||fx.arm))effect={...effect,repeatOffset:delay,repeatDuration:duration}
+  pluck(s,target,when+delay,hold,velocity,track,ch,track.palm?.[id],effect)
  })
+ if(fx?.legato&&ch?.voices?.[s])ch.voices[s].legatoEnd=when+duration
 }
 function playEvent(track,ch,event,when){
  const [pitch,lengthSteps,velocity,pm,fx,offset]=event

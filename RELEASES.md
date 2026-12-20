@@ -13,7 +13,13 @@ Code-only pushes do not publish installers. The release job runs on a change to 
 
 ## Update checks
 
-A release tagged v0.3.N has an APK named Fretline-C.apk, where C is N plus three. Fretline checks the GitHub SHA-256 digest, package ID, higher version code and original signing certificate. It rejects packages over 32 MiB. Android handles installation and asks for confirmation.
+A release tagged v0.3.N has an APK named Fretline-C.apk, where C is N plus three. Fretline checks the GitHub SHA-256 digest, package ID, higher version code and original signing certificate. It rejects packages over 32 MiB. The 0.3.9 updater also checks the version name against the release tag and pins the official source to the same SHA-256 certificate fingerprint as verify-apk.sh. Android handles installation and asks for confirmation.
+
+## Play Protect
+
+The app is distributed as a signed APK from GitHub. Google can request a [scan of a new build](https://support.google.com/googleplay/answer/2812853). Leave protection enabled. If a build is flagged as harmful, stop the installation and record the exact message and version for investigation. The developer can [appeal a mistaken classification](https://support.google.com/googleplay/android-developer/answer/2992033) after investigating. An ordinary scan request does not establish a harmful classification.
+
+For personal testing, Android offers [free limited distribution registration](https://developer.android.com/developer-verification/guides/limited-distribution) for up to 50 authorized devices. This requires a developer account and device enrollment. Registration does not guarantee Play Protect clearance or remove Android installation prompts.
 
 ## Local checks
 

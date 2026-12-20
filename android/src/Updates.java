@@ -63,7 +63,7 @@ final class Updates {
         TextView info=new TextView(host);
         info.setText("Fretline "+current.versionName+" · Android\n\n"+(source().isEmpty()?
             "Enter the GitHub repository that publishes Fretline releases. Only use a source you trust.":
-            "New versions come from GitHub Releases. Android will ask before installing."));
+            "Fretline checks the APK checksum, version and signing certificate before opening the Android installer."));
         box.addView(info);
         EditText field=new EditText(host);
         field.setSingleLine(true);field.setHint("owner/repository");
@@ -71,7 +71,7 @@ final class Updates {
         field.setText(source());box.addView(field);
         CheckBox auto=new CheckBox(host);auto.setText("Check once a day when I open Fretline");
         auto.setChecked(prefs.getBoolean("auto",true));box.addView(auto);
-        TextView note=new TextView(host);note.setText("Your tabs and imported files stay on this device.");box.addView(note);
+        TextView note=new TextView(host);note.setText("Tabs stay on this device. Keep Play Protect on. If it flags the app as harmful, stop the installation.");box.addView(note);
         AlertDialog d=new AlertDialog.Builder(host).setTitle("App updates").setView(box)
             .setPositiveButton("Check now",null).setNeutralButton("Save",null).setNegativeButton("Cancel",null).create();
         d.show();
@@ -105,7 +105,7 @@ final class Updates {
                     if(release==null){if(manual)toast("Fretline is up to date.");return;}
                     new AlertDialog.Builder(host).setTitle("Fretline "+release.tag+" is available")
                         .setMessage("Download the update from "+repo+"? Your saved tabs stay on this device. Android will ask you to confirm.")
-                        .setNegativeButton("Later",null).setPositiveButton("Update",(d,b)->download(release)).show();
+                        .setNegativeButton("Later",null).setPositiveButton("Update",(d,b)->download(repo,release)).show();
                 });
             }catch(Exception e){
                 host.runOnUiThread(()->{
@@ -118,17 +118,25 @@ final class Updates {
             }
         });
     }
-    private void download(Release release){
+    private void download(String repo,Release release){
         busy=true;toast("Downloading and verifying the update…");
         queue.execute(()->{
             File temp=new File(host.getCacheDir(),"pending.apk");
             try{
                 release.download(temp);
                 PackageInfo candidate=host.getPackageManager().getPackageArchiveInfo(temp.getAbsolutePath(),flags());
-                if(candidate==null||!Release.trusted(current.packageName,version(current),signer(current),
-                    candidate.packageName,version(candidate),signer(candidate),release.code))throw new IOException();
+                if(candidate==null)throw new IOException();
+                byte[] cert=signer(candidate);
+                if(!release.matchesRelease(repo,candidate.versionName,cert)||
+                    !Release.trusted(current.packageName,version(current),signer(current),
+                        candidate.packageName,version(candidate),cert,release.code))throw new IOException();
                 if(!temp.renameTo(UpdateFile.file(host)))throw new IOException();
-                host.runOnUiThread(()->{busy=false;if(valid())install();});
+                host.runOnUiThread(()->{
+                    busy=false;
+                    if(!valid())return;
+                    toast("Fretline "+release.tag+" · Checksum and signature verified");
+                    install();
+                });
             }catch(Exception e){
                 temp.delete();
                 host.runOnUiThread(()->{busy=false;toast("Update unavailable or verification failed. Your app is unchanged.");});

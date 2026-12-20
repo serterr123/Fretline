@@ -265,3 +265,20 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 @media(max-width:345px){#pad .row{font-size:13px}}
 
 .repeatBadge{color:#5141bf;background:#efedff;font-size:12px;line-height:20px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px}
+/* The diagonal occupies the space between frets, outside the number. */
+.glide{position:absolute;height:2px;width:36%;background:#594acf;top:56%;pointer-events:none;border-radius:2px;z-index:1}
+.glide.up{transform:rotate(-36deg)}
+.glide.down{transform:rotate(36deg)}
+.glide.from{left:0}
+.glide.to{right:0}
+.cell .articulation{font-size:min(11px,calc(39cqi / var(--cols)))}
+.cell.chosen .glide,.cell.here .glide{background:white}
+.pitchPanel .rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:12px}
+.pitchPanel .rates button{padding:0 2px;font-size:13px}
+.pitchPanel .heights{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pitchPanel .incoming{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pitchPanel :is(.shapes,.outgoing) button:nth-child(5){grid-column:span 2}
+#bendGraph{padding:4px 8px;margin-bottom:12px;border-radius:10px;background:#f6f5ff;color:#493bce;font:600 13px DM,sans-serif}
+#bendGraph svg{display:block;width:100%;height:auto;overflow:visible}
+#pad [data-key=arm]{margin-top:8px;width:100%;font-size:14px;background:#f0efff;color:#493bce}
+#pad [data-key=arm][aria-pressed=true]{background:var(--accent);color:white}

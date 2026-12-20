@@ -23,7 +23,21 @@ public final class ReleaseTest{
         JSONObject asset=new JSONObject().put("name","Fretline-4.apk").put("digest",digest).put("size",3)
             .put("browser_download_url","https://github.com/example/fretline/releases/download/v0.3.1/Fretline-4.apk");
         JSONObject data=new JSONObject().put("tag_name","v0.3.1").put("assets",new JSONArray().put(asset));
-        require(Release.parse(repo,data,3).code==4);
+        Release release=Release.parse(repo,data,3);
+        require(release.code==4);
+        require(release.matchesRelease(repo,"0.3.1",new byte[]{1}));
+        require(!release.matchesRelease(repo,"0.3.2",new byte[]{1}));
+        require(!release.matchesRelease(repo,null,new byte[]{1}));
+        require(!release.matchesRelease(repo,"0.3.1",null));
+        require(!release.matchesRelease("SERTERR123/fretline","0.3.1",new byte[]{1}));
+        // Use the public certificate in the last published APK. No signing key needed.
+        try(java.util.jar.JarFile apk=new java.util.jar.JarFile("release/Fretline.apk")){
+            try(InputStream input=apk.getInputStream(apk.getJarEntry("META-INF/FRETLINE.RSA"))){
+                byte[] signer=java.security.cert.CertificateFactory.getInstance("X.509")
+                    .generateCertificates(input).iterator().next().getEncoded();
+                require(release.matchesRelease("serterr123/Fretline","0.3.1",signer));
+            }
+        }
         require(Release.parse(repo,data,4)==null);
         require(Release.parse(repo,data,5)==null);
         fails(()->Release.parse("example/other",data,3));

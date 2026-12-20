@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Guitar Pro imports now play simple repeats, follow drum triplets, sustain long ties and reproduce imported slides and pitch bends. The seek bar includes repeated passages. Reimport the original file as a new tab to recover the extra information. Choose Update and leave the existing app installed to keep saved tabs." --latest
+            --notes "Edit slides, bends, light or hard vibrato, tremolo picking, tremolo-bar moves and trills. Reimport a Guitar Pro score as a new tab to recover the new details. The updater now checks the official certificate fingerprint and version name. Leave Fretline installed to keep your tabs. Keep Play Protect enabled and stop if it reports harm." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"
