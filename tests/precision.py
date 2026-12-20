@@ -36,7 +36,7 @@ with sync_playwright() as pw:
  print('GP5 attacks',[[x[0],round(x[1],3)] for x in hits],flush=True)
  assert [x[0] for x in hits]==[5,8]*4+[7]*4+[5,7,8,7,5,7,8,10,8,7,5]
  assert [round(x[1],5) for x in hits]==list(range(8))+[8,10,12,14]+list(range(16,25))+[28,30]
- assert hits[-2][3]<hits[-1][3] and hits[-1][2] is None
+ assert hits[-2][3]<hits[-1][3] and hits[-1][2]>=2.8
  pcm=page.evaluate('''async()=>{
   const sr=32000
   context=new OfflineAudioContext(1,3*sr,sr)

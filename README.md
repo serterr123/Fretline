@@ -26,7 +26,7 @@ Tap a string. For a new note, choose any options first, then tap a fret. For an 
 
 - Mark the **destination** note on the same string with **Hammer-on** (H) for a higher fret or **Pull-off** (P) for a lower fret. These soften the attack. **Tapping** (T) gives the note a bright, percussive attack. Choose one of these three at a time.
 - **Staccato** (•) cuts the note short. **Accent** (>) adds emphasis. Both can combine with palm muting and a playing technique.
-- **Length** sets how long the note rings, from a whole note to a 32nd. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Sample length, damping and the end of playback can also limit sustain.
+- **Length** sets how long the note rings, from a whole note to a 32nd. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Damping and the end of playback can also limit sustain.
 - **Beat** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three, **16ths** for four or **32nds** for eight, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
 
 - **Tremolo** repeats one pitch. **Trill** alternates between two frets. Select a speed and tap **Apply**. The duration controls how many strokes fit. Try a quarter note with a 32nd-note speed for eight attacks.
@@ -46,7 +46,9 @@ Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave *
 - **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
 - The colored strips show bars that have note starts. Tap a strip to jump to a bar. Scroll the panel for more tracks. Tap **Tracks** to collapse or reopen it. Each song saves its mix on this device.
 
-**Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves are omitted. Fretted dead notes appear as ×. Repeats play once. Effects and changes to tempo and meter are simplified.
+**Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves are omitted. Fretted dead notes appear as ×. For simple repeats, the sheet shows one editable copy of each bar and playback follows the repeat count. The time slider includes all passes. Jumping to a written bar selects its first pass. The import preview lists the repeated bars or warns when complex repeats play once. Nested repeats, alternate endings and changes of meter are outside this feature.
+
+Guitar Pro imports also display and play fretted slides to a target note and pitch bends, including bends across ties. Arrows mark slide direction and B marks a bend. These curves come from the file and cannot yet be drawn in the fret editor. Drum triplets share the same beat subdivisions as other tracks. Import the original file again to recover details omitted in earlier versions.
 
 **MIDI** supports beat-based type 0 and 1 files (.mid and .midi). Each track and channel combination becomes a separate part, including channel 10 drums. In a full arrangement the original pitches are retained. For single guitar arrangements, Fretline estimates string positions and allows octave changes. A combined guitar arrangement may skip out-of-range notes, drums or dense chords. Sustain pedals, bends and program changes are omitted.
 
@@ -82,8 +84,10 @@ Run `python3 tests/techniques.py` to test editing, note timing, Guitar Pro effec
 
 Run `python3 tools/gp5_study.py` with PyGuitarPro 0.11 installed, then `python3 tests/precision.py` after the MIDI tests and HTML build. This checks GP5 techniques, dense beats and MIDI timing.
 
+Run `python3 tests/repeats.py` after building to test repeat counts, seeking, drum triplets, slides and bends in a generated score.
+
 ## Instrument sounds
 
-The offline bank contains rendered notes from [FluidR3 GM](https://packages.debian.org/stable/fluid-soundfont-gm), copyright Frank Wen and Toby Smithe, distributed under the [MIT license](web/vendor/fluid.LICENSE). The bank covers all 128 General MIDI programs and standard percussion. Nearby pitches use transposed samples. Long notes are limited by the recorded sample length. A synthesized fallback handles unavailable decoders.
+The offline bank contains rendered notes from [FluidR3 GM](https://packages.debian.org/stable/fluid-soundfont-gm), copyright Frank Wen and Toby Smithe, distributed under the [MIT license](web/vendor/fluid.LICENSE). The bank covers all 128 General MIDI programs and standard percussion. Nearby pitches use transposed samples. Notes that outlast the recording can sustain by looping a crossfaded section of the same pitched sample. A synthesized fallback handles unavailable decoders.
 
 The Android app loads numbered samples from its APK. Desktop builds embed them in the standalone HTML. Both decode the current song's instruments locally. The bank is included in source, so no download or audio tools are needed to build the app. To regenerate it, run `python3 tools/render_bank.py path/to/FluidR3_GM.sf2` with libfluidsynth.so.3, NumPy and FFmpeg installed. Run `python3 tests/sounds.py release/Fretline.apk` to check decoding from APK assets and render a sample in build/sounds.wav.

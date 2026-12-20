@@ -1,4 +1,45 @@
 // Runs in a disposable, offline worker with the bundled alphaTab reader.
+// Keep one editable copy of each written bar. Reject ambiguous or excessive
+// repeat maps rather than guessing alternate endings or nested repeat order.
+function scoreRepeats(bars){
+ if(!bars.some(bar=>bar.repeatCount>1))return []
+ const sections=[]
+ let start=null,implicit=0,played=bars.length
+ for(const bar of bars){
+  if(bar.alternateEndings||bar.isAnacrusis||bar.timeSignatureNumerator!==bars[0].timeSignatureNumerator||
+     bar.timeSignatureDenominator!==bars[0].timeSignatureDenominator)return null
+  if(bar.isRepeatStart){
+   if(start!==null)return null
+   start=bar.index
+  }
+  if(bar.repeatCount>1){
+   const first=start??implicit
+   played+=(bar.index-first+1)*(bar.repeatCount-1)
+   if(played>4096||!Number.isInteger(played))return null
+   sections.push([first,bar.index,bar.repeatCount])
+   implicit=bar.index+1;start=null
+  }
+ }
+ return sections
+}
+// Guitar Pro bend offsets run from 0 to 60 and heights are quarter tones.
+// Keep each tied beat's curve in its own portion of the sustained note.
+function appendBend(note,n,tick,end){
+ if(!n.bendPoints?.length&&!note.fx?.bend)return
+ const fx=note.fx??={}
+ const points=fx.bend??=[]
+ const duration=end-note.tick
+ if(points.length){
+  for(const p of points)p[0]*=(note.end-note.tick)/duration
+  points.push([(tick-note.tick)/duration,points.at(-1)[1]])
+ }
+ for(const p of n.bendPoints||[]){
+  if(!Number.isFinite(p.value)||!Number.isFinite(p.offset))continue
+  const at=(tick-note.tick+Math.max(0,Math.min(60,p.offset))/60*(end-tick))/duration
+  points.push([at,Math.max(-2400,Math.min(2400,p.value*50))])
+ }
+ if(!points.length)delete fx.bend
+}
 function readGuitarPro(bytes){
  const settings=new alphaTab.Settings()
  settings.importer.maxDecodingBufferSize=24*1024*1024
@@ -21,6 +62,7 @@ function readGuitarPro(bytes){
      if(n.isDead&&(percussion||!n.string)){skipped++;muted++;continue}
      const prev=ties.get(n.tieOrigin)
      if(n.isTieDestination&&prev){
+      if(!percussion&&end>prev.end)appendBend(prev,n,tick,end)
       prev.end=Math.max(prev.end,end);ties.set(n,prev);continue
      }
      const pitch=n.realValueWithoutHarmonic
@@ -43,9 +85,14 @@ function readGuitarPro(bytes){
       if(n.isLetRing)fx.ring=true
       if(n.isStaccato)fx.short=true
       if(n.accentuated===1||n.accentuated===2)fx.accent=true
+      if((n.slideOutType===1||n.slideOutType===2)&&n.slideTarget){
+       const interval=n.slideTarget.fret-n.fret
+       if(Number.isInteger(interval)&&Math.abs(interval)<=36)fx.slide=interval
+      }
       if(Object.keys(fx).length)note.fx=fx
-      if(beat.tupletNumerator===3&&beat.tupletDenominator===2&&beat.duration===8)note.triplet=true
+      appendBend(note,n,tick,end)
      }
+     if(beat.tupletNumerator===3&&beat.tupletDenominator===2&&beat.duration===8)note.triplet=true
      notes.push(note)
      if(n.tieDestination)ties.set(n,note)
     }
@@ -61,7 +108,7 @@ function readGuitarPro(bytes){
   }
  }
  if(!parts.length)throw Error(drums||muted?'unpitched':'empty')
- return {gp:true,title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums,
+ return {gp:true,repeats:scoreRepeats(score.masterBars),title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums,
   tempoChanges:score.masterBars.some(b=>b.tempoAutomations?.some(t=>t.value!==score.tempo)),
   meterChanges:score.masterBars.some(b=>b.timeSignatureNumerator!==meter.num||b.timeSignatureDenominator!==meter.den)}
 }

@@ -263,3 +263,5 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 #pad .square{width:30px}
 #pad [data-key=close] svg{width:17px}
 @media(max-width:345px){#pad .row{font-size:13px}}
+
+.repeatBadge{color:#5141bf;background:#efedff;font-size:12px;line-height:20px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px}

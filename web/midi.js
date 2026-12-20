@@ -133,16 +133,7 @@ function scoreGrid(midi,notes){
  return {signature,bpm,div,width,groups,columns,warnings}
 }
 
-function midiToTab(midi,partIndex,shift=0,grid=null){
- const {ppq}=midi
- const part=midi.parts[partIndex]
- const preserveStrings=part?.exact&&!shift
- const notes=partIndex===-1?midi.parts.filter(p=>!p.percussion).flatMap(p=>p.notes):midi.parts[partIndex].notes
- if(notes.length>40000)throw Error('Select a smaller part with up to 40,000 notes.')
- const {signature,bpm,div,width,groups,columns,warnings:common}=grid||scoreGrid(midi,notes)
- const warnings=common.slice()
- const rows=preserveStrings?part.strings.length:6
- if(part?.skipped)warnings.push(part.skipped+' muted or unsupported notes skipped.')
+function tripletGrids(notes,div,columns,ppq){
  // On a mixed straight/triplet score, use three physical
  // slots in the beat. Only subdivide when every onset in that beat fits.
  const grids={}
@@ -155,6 +146,35 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
   }
   for(const k of conflicting)delete grids[k]
  }
+ return grids
+}
+function displaySlot(n,div,ppq,grids){
+ const start=Math.floor(n.tick/ppq)*div
+ const count=grids[start]||div
+ const local=Math.round((n.tick/ppq*div-start)*count/div)
+ return start+(local===count?div:local)
+}
+function withRepeats(song,midi,measures,warnings){
+ if(midi.repeats===null)warnings.push('Complex repeats play once.')
+ else if(midi.repeats?.length){
+  // A single imported part can end before the rest of the song.
+  const ranges=midi.repeats.filter(([first,last])=>first<measures&&last<measures)
+  if(ranges.length)song.repeats=ranges
+ }
+ return song
+}
+
+function midiToTab(midi,partIndex,shift=0,grid=null){
+ const {ppq}=midi
+ const part=midi.parts[partIndex]
+ const preserveStrings=part?.exact&&!shift
+ const notes=partIndex===-1?midi.parts.filter(p=>!p.percussion).flatMap(p=>p.notes):midi.parts[partIndex].notes
+ if(notes.length>40000)throw Error('Select a smaller part with up to 40,000 notes.')
+ const {signature,bpm,div,width,groups,columns,warnings:common}=grid||scoreGrid(midi,notes)
+ const warnings=common.slice()
+ const rows=preserveStrings?part.strings.length:6
+ if(part?.skipped)warnings.push(part.skipped+' muted or unsupported notes skipped.')
+ const grids=tripletGrids(notes,div,columns,ppq)
  const blocks=new Map()
  let excluded=0,rounded=0,last=0
  for(const n of notes){
@@ -162,10 +182,9 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
   if(preserveStrings?n.f>36:pitch<40||pitch>88){excluded++;continue}
   const start=Math.floor(n.tick/ppq)*div
   const count=grids[start]||div
-  const local=Math.round((n.tick/ppq*div-start)*count/div)
-  const slot=start+(local===count?div:local)
+  const slot=displaySlot(n,div,ppq,grids)
   // The slot controls notation only. Preserve the difference in transport steps.
-  const offset=n.tick/ppq*div-(start+local*div/count)
+  const offset=n.tick/ppq*div-(slot>=start+div?slot:start+(slot-start)*div/count)
   if(Math.abs(offset)>.00001)rounded++
   const end=n.end>n.tick?slot+(n.end-n.tick)*div/ppq:slot+1
   last=Math.max(last,slot+1,n.end>n.tick?Math.ceil(n.end*div/ppq-1e-6):slot+1)
@@ -206,7 +225,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  if(Object.keys(grids).length)song.grids=grids
  if(preserveStrings){song.tuning=part.strings;song.capo=part.capo}
  if(midi.gp)song.guitarPro=true
- return {song,measures,kept,warnings}
+ return {song:withRepeats(song,midi,measures,warnings),measures,kept,warnings}
 }
 
 // Both file readers feed one shared time grid. Never transpose a backing track
@@ -248,19 +267,23 @@ function arrangement(midi,source=midi.parts){
    }
   }
   const events={}
+  const grids=part.percussion?tripletGrids(part.notes,div,columns,midi.ppq):{}
+  if(Object.keys(grids).length)track.grids=grids
   for(const n of part.notes){
+   const at=displaySlot(n,div,midi.ppq,grids)
    const event=[n.pitch,duration(n),n.velocity]
    if(n.pm||n.fx)event.push(!!n.pm)
    if(n.fx)event.push(n.fx)
-   const delay=n.tick*div/midi.ppq-slot(n)
+   const delay=n.tick*div/midi.ppq-at
    if(Math.abs(delay)>.00001)event[5]=delay
-   ;(events[slot(n)]??=[]).push(event)
+   ;(events[at]??=[]).push(event)
   }
   return part.exact?{...track,events,tuning:part.strings,capo:part.capo}:{...track,events}
  })
  let selected=tracks.findIndex((t,i)=>t.bars&&parts[i].guitar)
  if(selected<0)selected=Math.max(0,tracks.findIndex(t=>t.bars))
- return {song:{tracks,selected,bpm,signature,columns,groups,div,blocks:measures*groups},measures,kept:notes.length,warnings}
+ const song={tracks,selected,bpm,signature,columns,groups,div,blocks:measures*groups}
+ return {song:withRepeats(song,midi,measures,warnings),measures,kept:notes.length,warnings}
 }
 
 // Older imports stored non-guitar parts as pitch events. Build a fret grid

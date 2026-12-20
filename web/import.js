@@ -74,7 +74,7 @@ function scorePreview(midi,title){
      chosen?.percussion?'Tap a beat to seek in the drum grid.':
      nativePart?'Fretline assigns strings and frets while keeping the original pitches.':
      chosen?.exact?'Keeps the written strings and frets.':'Fretline suggests positions for standard tuning. You can edit any fret after import.')+
-     (midi.gp?' Repeats play once. Effects are simplified.':'')
+     (midi.gp?' Some playing techniques are simplified.':'')
    preview=all?arrangement(midi):nativePart?arrangement(midi,[chosen]):midiToTab(midi,+part.value,+octave.value)
    const {song:t,kept,measures:n,warnings}=preview
    if(chosen&&!t.tracks){
@@ -92,6 +92,11 @@ function scorePreview(midi,title){
     info.append(summary,names)
    }else if(midi.gp&&!nativePart)info.append(tuningName(t),document.createElement('br'))
    info.append(line,t.signature+' · '+({2:'Eighth notes',3:'Triplets',4:'Sixteenth notes',8:'32nd notes'})[t.div]+(midi.drums&&!all&&!chosen?.percussion?' · Drums excluded':''))
+   if(t.repeats){
+    const repeat=document.createElement('div')
+    repeat.textContent='Repeats · '+t.repeats.map(([start,end,count])=>(start+1)+'–'+(end+1)+' ×'+count).join(', ')
+    info.append(repeat)
+   }
    if(warnings.length){
     const note=document.createElement('p');note.textContent=warnings.join(' ');info.append(note)
    }

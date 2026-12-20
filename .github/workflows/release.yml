@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Zoom out to 40%. Edit 32nd notes and keep off-grid timing on new MIDI and Guitar Pro imports. Try tremolo picking, trills with a second fret, vibrato, ghost notes, dead strings, let ring and dotted lengths. Import the original score again to recover timing and effects. Choose Update and leave the existing app installed to keep your tabs." --latest
+            --notes "Guitar Pro imports now play simple repeats, follow drum triplets, sustain long ties and reproduce imported slides and pitch bends. The seek bar includes repeated passages. Reimport the original file as a new tab to recover the extra information. Choose Update and leave the existing app installed to keep saved tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

@@ -72,13 +72,13 @@ const lengths=[0,1,2,4,8,16,32]
 const lengthLabel=n=>n===0?'Auto':n===1?'1/1':'1/'+n
 function fxLabel(fx){
  if(!fx)return ''
- return [fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
+ return [fx.bend&&'Bend',fx.slide!=null&&'Slide',fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
   fx.repeat&&'1/'+fx.rate,fx.vibrato&&'Vibrato',fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
 }
 function noteMark(fx){
  if(!fx)return ''
  const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?'TP':fx.kind||''
- const text=label+(fx.vibrato?'~':'')+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
+ const text=label+(fx.bend?'B':'')+(fx.slide==null?'':fx.slide<0?'↘':'↗')+(fx.vibrato?'~':'')+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
  return text?'<i class="articulation" aria-hidden="true">'+text+'</i>':''
 }
 function rhythmLane(track,b,slots,bar){

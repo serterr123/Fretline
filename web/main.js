@@ -39,12 +39,14 @@ const measures=t=>blockCount(t)/(t.groups||1)
 const rows=()=>activeTrack().tuning?.length||6
 const length=()=>blockCount(song)*gridWidth()
 const step=()=>60/(song.bpm*(song.div||2))
-function timing(n){
+function timing(n,elapsed=writtenAt(elapsedStep)===n?elapsedStep:firstPass(n)){
+ const total=playLength()
+ elapsedStep=Math.floor(elapsed)
  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',Math.min(100,n*100/length())+'%')
- seek.max=length();seek.value=n
- seek.style.setProperty('--progress',100*n/length()+'%')
- $('#elapsed').textContent=time(n*step())
- $('#total').textContent=time(length()*step())
+ seek.max=total;seek.value=elapsed
+ seek.style.setProperty('--progress',100*elapsed/total+'%')
+ $('#elapsed').textContent=time(elapsed*step())
+ $('#total').textContent=time(total*step())
 }
 function stringNames(t){
  if(!t.tuning||t.tuning.length===6&&t.tuning.every((v,i)=>v===tuning[i]))return strings
@@ -118,10 +120,10 @@ function draw(refreshMixer=true,keepRange=false){
   const density=gridWidth()/Math.min(...slots.map(x=>x.width))
   if(b%n===0)html+='<div class="line"><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
   const size=slots.length>12?' style="min-width:'+slots.length*22+'px"':''
-  html+='<div'+size+' class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
+  html+='<div'+size+' class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button>'+repeatBadge(b)+'</div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
   if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
   for(const slot of slots)if(slot.at>0&&slot.j===0)html+='<div class="beat" style="left:'+slot.left*100/gridWidth()+'%"></div>'
-  if(track.events)html+=eventCells(track,b)
+  if(track.events)html+=eventCells(track,b,slots)
   else bar.forEach((row,s)=>slots.forEach(({c,at},j)=>{
    const id=noteId(b,c,s),f=row[c],fx=track.fx?.[id]
    const muted=f!=null&&track.palm?.[id]
@@ -175,7 +177,7 @@ function openPad(b,s,c,upper=false,draft=null){
  stop();closePad()
  const track=activeTrack(),id=noteId(b,c,s)
  const slot=beatSlots(track,b).find(x=>x.c===c)
- cursor=b*gridWidth()+Math.floor(slot.at);showCursor(b*gridWidth()+slot.at);timing(cursor)
+ cursor=b*gridWidth()+Math.floor(slot.at);elapsedStep=firstPass(cursor);showCursor(b*gridWidth()+slot.at);timing(cursor)
  const pm=draft?.pm??!!track.palm?.[id]
  const fx={...(draft?.fx??track.fx?.[id])}
  selection={b,s,c,pm,fx,at:slot.at,span:slot.span}
@@ -268,14 +270,14 @@ function stop(){
 }
 function jump(n){
  edited=false;const was=playing;stop();closePad()
- cursor=Math.min(n,length()-1);timing(cursor);showCursor(cursor)
+ cursor=Math.min(n,length()-1);timing(cursor,firstPass(cursor));showCursor(cursor)
  if(was)start()
 }
 function schedule(){
  if(!playing)return
  const now=context.currentTime
- while(scheduled<length()&&origin+scheduled*step()<now+.18){
-  const when=origin+scheduled*step(),i=scheduled++
+ while(scheduled<playLength()&&origin+scheduled*step()<now+.18){
+  const when=origin+scheduled*step(),i=writtenAt(scheduled++)
   if(when<now-.12)continue
   tracks().forEach((track,index)=>playStep(track,channels[index],i,Math.max(when,now)))
  }
@@ -283,10 +285,11 @@ function schedule(){
 function tick(){
  if(!playing)return
  if(context.currentTime<origin+scheduledStart*step()){frame=requestAnimationFrame(tick);return}
- const t=Math.max(0,(context.currentTime-origin)/step())
- if(t>=length()){
-  stop();cursor=0;timing(0);showCursor(0);return
+ const elapsed=Math.max(0,(context.currentTime-origin)/step())
+ if(elapsed>=playLength()){
+  stop();cursor=0;timing(0,0);showCursor(0);return
  }
+ const t=writtenAt(elapsed)
  const n=Math.floor(t),base=song.div||2,beat=Math.floor(t/base)*base
  const count=activeTrack().grids?.[beat]||base
  const phase=beat+Math.floor((t-beat)*count/base)*base/count
@@ -294,13 +297,14 @@ function tick(){
   playingStep=phase
   showCursor(t,phase%gridWidth()===0)
  }
- cursor=n;timing(t)
+ cursor=n;timing(t,elapsed)
  frame=requestAnimationFrame(tick)
 }
 async function start(){
  cancelRange();closePad();unlock();silence()
  if(!tracks().some(t=>t.events||t.bars.some(bar=>bar.some(row=>row.some(v=>v!=null))))){message('Select a string and enter a fret to start.');return}
- if(edited||cursor>=length())cursor=0
+ if(edited||cursor>=length()){cursor=0;elapsedStep=0}
+ if(writtenAt(elapsedStep)!==cursor)elapsedStep=firstPass(cursor)
  edited=false
  const id=++loadId
  playing=true
@@ -308,8 +312,8 @@ async function start(){
  await prepareSounds()
  if(loadId!==id||!playing)return
  connectTracks()
- playingStep=-1;scheduledStart=scheduled=cursor
- origin=context.currentTime+.035-cursor*step()
+ playingStep=-1;scheduledStart=scheduled=elapsedStep
+ origin=context.currentTime+.035-elapsedStep*step()
  showCursor(cursor,true)
  schedule();clock=setInterval(schedule,35);frame=requestAnimationFrame(tick)
 }
@@ -319,7 +323,7 @@ let resumeSeek=false
 seek.oninput=()=>{
  edited=false
  if(playing){stop();resumeSeek=true}
- cursor=Math.min(+seek.value,length()-1);timing(cursor);showCursor(cursor)
+ elapsedStep=Math.min(+seek.value,playLength()-1);cursor=writtenAt(elapsedStep);timing(cursor,elapsedStep);showCursor(cursor)
 }
 seek.onchange=()=>{if(resumeSeek)start();else showCursor(cursor,true);resumeSeek=false}
 function dialog(title,content){
@@ -330,7 +334,7 @@ function dialog(title,content){
 }
 modal.addEventListener('click',e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}})
 function selectSong(i){
- edited=false;library.active=i;song=library.songs[i];historyStack=[];cursor=0
+ edited=false;library.active=i;song=library.songs[i];historyStack=[];cursor=0;elapsedStep=0
  save();modal.close();draw();window.scrollTo(0,0)
 }
 function writeTitle(create){

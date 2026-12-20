@@ -148,14 +148,53 @@ function prepareSounds(){
  for(const id of presets.keys())if(!ids.has(id))presets.delete(id)
  return Promise.all([...ids].map(loadPreset))
 }
-function applyVibrato(source,when,duration,fx){
- if(!fx?.vibrato)return
- const seconds=Math.min(3,duration??2.8)
- const points=Float32Array.from({length:Math.max(2,Math.ceil(seconds*100))},(_,i)=>{
-  const t=i/100
-  return 32*Math.sin(2*Math.PI*5.6*t)*Math.min(1,t/.09)
+// Combine pitch effects in one envelope. Positive detuning consumes the
+// sample faster, so shorten its safe window before the next note in the bank.
+function maxDetune(fx){
+ const peak=fx?.bend?.reduce((max,p)=>Math.max(max,p[1]),0)||0
+ return peak+Math.max(0,(fx?.slide||0)*100)+(fx?.vibrato?32:0)
+}
+function applyExpression(source,when,duration,fx,pm=false){
+ if(!fx?.vibrato&&!fx?.bend&&!fx?.slide)return
+ const seconds=Math.min(pm ? .17:3.25,duration??2.8)
+ const count=1+60*Math.max(1,Math.ceil(seconds*160/60))
+ const curve=fx.bend
+ let k=0
+ const points=Float32Array.from({length:count},(_,i)=>{
+  const fraction=i/(count-1),t=fraction*seconds
+  let cents=fx.vibrato?32*Math.sin(2*Math.PI*5.6*t)*Math.min(1,t/.09):0
+  if(curve){
+   while(k+1<curve.length&&curve[k+1][0]<=fraction)k++
+   const [start,value]=curve[k],next=curve[k+1]
+   cents+=next?value+(next[1]-value)*Math.max(0,(fraction-start)/(next[0]-start)):value
+  }
+  if(fx.slide)cents+=100*fx.slide*Math.max(0,1-(seconds-t)/Math.min(.12,seconds*.45))
+  return cents
  })
  source.detune.setValueCurveAtTime(points,when,seconds)
+}
+// A long tie needs one attack and a continuous sustain. Crossfade the tail
+// into the middle of this pitch only, never into its neighbour in the bank.
+function loopSample(source,program,index,span,pitch){
+ const preset=presets.get(program)
+ const loops=preset.loops??=new Map()
+ if(!loops.has(index)){
+  const sr=preset.buffer.sampleRate,frequency=440*2**((pitch-69)/12)
+  const from=Math.round(index*span*sr),start=Math.round(Math.min(.55,span*.3)*sr)
+  const seconds=Math.min(.94,span*.5)
+  const end=start+Math.round(sr*Math.round(seconds*frequency)/frequency)
+  const fade=Math.min(start,Math.round(.14*sr))
+  const buffer=context.createBuffer(1,end,sr),data=buffer.getChannelData(0)
+  data.set(preset.buffer.getChannelData(0).subarray(from,from+end))
+  for(let i=0;i<fade;i++){
+   const weight=.5-.5*Math.cos(Math.PI*i/(fade-1))
+   data[end-fade+i]=data[end-fade+i]*(1-weight)+data[start-fade+i]*weight
+  }
+  loops.set(index,{buffer,start:start/sr})
+ }
+ const loop=loops.get(index)
+ source.buffer=loop.buffer
+ source.loop=true;source.loopStart=loop.start;source.loopEnd=loop.buffer.duration
 }
 function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const program=programOf(track),buffer=presets.get(program)?.buffer
@@ -163,7 +202,6 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const [keys,span]=gmInfo[program]
  const index=keys.reduce((best,k,i)=>Math.abs(pitch-k)<Math.abs(pitch-keys[best])?i:best,0)
  const source=context.createBufferSource(),g=context.createGain()
- source.buffer=buffer
  const rate=track.percussion?1:2**((pitch-keys[index])/12)
  source.playbackRate.value=rate
  route(ch,source,g,pm,t,fx)
@@ -174,15 +212,19 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
   ch.voices[slot]={p:source,g,sample:true}
  }
  const offset=fx?.kind==='H' ? .037:fx?.kind==='P' ? .021:0
- const available=(span-.012-offset)/rate
+ const available=(span-.012-offset)/(rate*2**(maxDetune(fx)/1200))
  const release=fx?.short ? .018:.065
- const end=t+(track.percussion?available:Math.min(available,(duration??2.8)+release))
+ const sustain=!track.percussion&&!pm&&duration!=null&&duration>available&&span>=1
+ if(sustain)loopSample(source,program,index,span,keys[index])
+ else source.buffer=buffer
+ const end=t+(track.percussion?available:sustain?duration+release:Math.min(available,(duration??2.8)+release))
  const gain=(track.percussion ? .99 : .83)*(velocity/100)**1.35
  g.gain.setValueAtTime(gain,t)
- g.gain.setValueAtTime(gain,Math.max(t,end-release))
+ if(sustain)g.gain.linearRampToValueAtTime(gain*Math.max(.28,Math.exp(-duration*.085)),end-release)
+ else g.gain.setValueAtTime(gain,Math.max(t,end-release))
  g.gain.linearRampToValueAtTime(0,end)
- applyVibrato(source,t,end-t,fx)
- source.start(t,index*span+offset)
+ applyExpression(source,t,Math.min(end-t,duration??2.8),fx,pm)
+ source.start(t,(sustain?0:index*span)+offset)
  source.stop(pm?Math.min(end,t+.2):end)
  return true
 }
@@ -206,7 +248,7 @@ function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null,pm=f
  if(fx?.dead)return deadString(ch,s,t,velocity)
  if(sampleNote(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+f,t,duration,velocity,s,pm,fx))return
  const p=context.createBufferSource(),g=context.createGain()
- p.buffer=sound(s,f,track);applyVibrato(p,t,duration,fx);route(ch,p,g,pm,t,fx)
+ p.buffer=sound(s,f,track);applyExpression(p,t,duration,fx,pm);route(ch,p,g,pm,t,fx)
  damp(ch.voices[s],t);ch.voices[s]={p,g}
  g.gain.setValueAtTime(Math.sqrt(velocity/100),t)
  p.start(t)
@@ -235,7 +277,7 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  if(fx?.short)duration=Math.max(.025,Math.min(.095,duration*.32))
  if(fx?.ghost)velocity*=.56
  if(fx?.dead)return deadString(ch,null,t,velocity)
- if(fx?.ring&&!fx.repeat)duration=2.8
+ if(fx?.ring&&!fx.repeat)duration=Math.max(duration,2.8)
  if(fx?.accent)velocity=Math.min(150,velocity*1.28)
  if(sampleNote(track,ch,pitch,t,duration,velocity,null,pm,fx))return
  const g=context.createGain(),v=velocity/127
@@ -252,7 +294,7 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  g.gain.linearRampToValueAtTime(peak,t+attack)
  g.gain.exponentialRampToValueAtTime(peak*(keys ? .18 : .72),t+duration)
  g.gain.exponentialRampToValueAtTime(.0001,t+duration+.08)
- applyVibrato(osc,t,duration,fx);route(ch,osc,g,pm,t,fx);osc.start(t);osc.stop(t+duration+.1)
+ applyExpression(osc,t,duration,fx,pm);route(ch,osc,g,pm,t,fx);osc.start(t);osc.stop(t+duration+.1)
 }
 // Repeated notes end when another note takes over the same string.
 function nextAttack(track,b,c,s,limit){
@@ -283,7 +325,7 @@ function perform(track,ch,b,c,s,fret,when,span){
  const dyn=track.dynamics?.[id],fx=track.fx?.[id]
  let duration=fx?.len?240/song.bpm/fx.len:dyn?dyn[0]*step():null
  if(fx?.dotted)duration=(duration??span*step())*1.5
- if(fx?.ring&&!fx.repeat)duration=null
+ if(fx?.ring&&!fx.repeat)duration=Math.max(duration||0,2.8)
  if(fx?.short)duration=Math.max(.025,Math.min(.095,(duration??span*step())*.32))
  const velocity=Math.min(150,(dyn?.[1]??100)*(fx?.accent?1.28:1)*(fx?.ghost ? .56:1))
  if(fx?.repeat){

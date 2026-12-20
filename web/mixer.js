@@ -1,8 +1,8 @@
 const trackColors=['#6755e5','#008575','#d06419','#3474c3','#c34885','#648620','#a554cb','#2385a3']
 const kitLabels={35:'Kick',36:'Kick',37:'Rim',38:'Sn',39:'Clap',40:'Sn',41:'Tom',42:'HH',43:'Tom',44:'HH',45:'Tom',46:'OH',47:'Tom',48:'Tom',49:'Cr',50:'Tom',51:'Ride',52:'Cr',53:'Bell',55:'Cr',57:'Cr',59:'Ride'}
-function eventCells(track,b){
+function eventCells(track,b,slots){
  let html=''
- for(let c=0;c<gridWidth();c++){
+ for(const {c} of slots){
   const notes=track.events[b*gridWidth()+c]||[]
   const labels=notes.map(([p])=>track.percussion?(kitLabels[p]||'D'+p):
    ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][p%12]+(Math.floor(p/12)-1))
