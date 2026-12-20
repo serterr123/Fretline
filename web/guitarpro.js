@@ -18,7 +18,7 @@ function readGuitarPro(bytes){
     const end=tick+Math.max(1,beat.playbackDuration)
     for(const n of beat.notes){
      if(++count>150000)throw Error('limit')
-     if(n.isDead){skipped++;muted++;continue}
+     if(n.isDead&&(percussion||!n.string)){skipped++;muted++;continue}
      const prev=ties.get(n.tieOrigin)
      if(n.isTieDestination&&prev){
       prev.end=Math.max(prev.end,end);ties.set(n,prev);continue
@@ -31,6 +31,16 @@ function readGuitarPro(bytes){
       const fx={}
       if(beat.tap||n.isLeftHandTapped)fx.kind='T'
       else if(n.hammerPullOrigin)fx.kind=n.fret>n.hammerPullOrigin.fret?'H':'P'
+      if(n.isTrill&&Number.isInteger(n.trillFret)&&n.trillFret>=0&&n.trillFret<=36){
+       fx.repeat='trill';fx.target=n.trillFret;fx.alternate=n.trillValue
+       fx.rate=[16,32,64].includes(n.trillSpeed)?n.trillSpeed:32
+      }else if(beat.tremoloSpeed){
+       fx.repeat='tremolo';fx.rate=[8,16,32,64].includes(beat.tremoloSpeed)?beat.tremoloSpeed:16
+      }
+      if(n.vibrato||beat.vibrato)fx.vibrato=true
+      if(n.isDead)fx.dead=true
+      if(n.isGhost)fx.ghost=true
+      if(n.isLetRing)fx.ring=true
       if(n.isStaccato)fx.short=true
       if(n.accentuated===1||n.accentuated===2)fx.accent=true
       if(Object.keys(fx).length)note.fx=fx

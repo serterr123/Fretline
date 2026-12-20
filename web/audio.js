@@ -148,6 +148,15 @@ function prepareSounds(){
  for(const id of presets.keys())if(!ids.has(id))presets.delete(id)
  return Promise.all([...ids].map(loadPreset))
 }
+function applyVibrato(source,when,duration,fx){
+ if(!fx?.vibrato)return
+ const seconds=Math.min(3,duration??2.8)
+ const points=Float32Array.from({length:Math.max(2,Math.ceil(seconds*100))},(_,i)=>{
+  const t=i/100
+  return 32*Math.sin(2*Math.PI*5.6*t)*Math.min(1,t/.09)
+ })
+ source.detune.setValueCurveAtTime(points,when,seconds)
+}
 function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const program=programOf(track),buffer=presets.get(program)?.buffer
  if(!buffer)return false
@@ -172,15 +181,32 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  g.gain.setValueAtTime(gain,t)
  g.gain.setValueAtTime(gain,Math.max(t,end-release))
  g.gain.linearRampToValueAtTime(0,end)
+ applyVibrato(source,t,end-t,fx)
  source.start(t,index*span+offset)
  source.stop(pm?Math.min(end,t+.2):end)
  return true
 }
+// A dead string makes a short contact noise without a sustained pitch.
+function deadString(ch,s,t,velocity){
+ const p=context.createBufferSource(),g=context.createGain()
+ const sr=context.sampleRate,buffer=context.createBuffer(1,Math.floor(sr*.075),sr)
+ const data=buffer.getChannelData(0)
+ let low=0
+ for(let i=0;i<data.length;i++){
+  const time=i/sr,noise=Math.random()*2-1
+  low=.74*low+.26*noise
+  data[i]=(.35*low+.07*noise+.12*Math.sin(2*Math.PI*320*time))*Math.exp(-time*78)
+ }
+ p.buffer=buffer
+ if(s!=null){damp(ch.voices[s],t);ch.voices[s]={p,g}}
+ route(ch,p,g);g.gain.setValueAtTime(velocity/100,t);p.start(t)
+}
 function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null,pm=false,fx){
  if(!ch){connectTracks();ch=channels[song.selected||0]}
+ if(fx?.dead)return deadString(ch,s,t,velocity)
  if(sampleNote(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+f,t,duration,velocity,s,pm,fx))return
  const p=context.createBufferSource(),g=context.createGain()
- p.buffer=sound(s,f,track);route(ch,p,g,pm,t,fx)
+ p.buffer=sound(s,f,track);applyVibrato(p,t,duration,fx);route(ch,p,g,pm,t,fx)
  damp(ch.voices[s],t);ch.voices[s]={p,g}
  g.gain.setValueAtTime(Math.sqrt(velocity/100),t)
  p.start(t)
@@ -207,6 +233,9 @@ function drumBuffer(pitch){
 }
 function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  if(fx?.short)duration=Math.max(.025,Math.min(.095,duration*.32))
+ if(fx?.ghost)velocity*=.56
+ if(fx?.dead)return deadString(ch,null,t,velocity)
+ if(fx?.ring&&!fx.repeat)duration=2.8
  if(fx?.accent)velocity=Math.min(150,velocity*1.28)
  if(sampleNote(track,ch,pitch,t,duration,velocity,null,pm,fx))return
  const g=context.createGain(),v=velocity/127
@@ -223,22 +252,67 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  g.gain.linearRampToValueAtTime(peak,t+attack)
  g.gain.exponentialRampToValueAtTime(peak*(keys ? .18 : .72),t+duration)
  g.gain.exponentialRampToValueAtTime(.0001,t+duration+.08)
- route(ch,osc,g,pm,t,fx);osc.start(t);osc.stop(t+duration+.1)
+ applyVibrato(osc,t,duration,fx);route(ch,osc,g,pm,t,fx);osc.start(t);osc.stop(t+duration+.1)
+}
+// Repeated notes end when another note takes over the same string.
+function nextAttack(track,b,c,s,limit){
+ const w=gridWidth(),n=track.bars[b].length
+ let start
+ for(let k=b;k<track.bars.length;k++){
+  if(start!=null&&k*w>=start+limit+1)break
+  for(const slot of beatSlots(track,k)){
+   if(track.bars[k][s][slot.c]==null)continue
+   const at=k*w+slot.at+(track.dynamics?.[noteId(k,slot.c,s,n)]?.[2]||0)
+   if(k===b&&slot.c===c)start=at
+   else if(start!=null)return Math.max(0,at-start)
+  }
+ }
+ return limit
+}
+function strokes(fx,duration,play){
+ if(!fx?.repeat){play(0,0,duration);return}
+ const period=240/song.bpm/fx.rate
+ const count=Math.min(128,Math.ceil(duration/period-.00001))
+ for(let i=0;i<count;i++){
+  const t=i*period
+  play(i,t,Math.min(period*.94,duration-t))
+ }
 }
 function perform(track,ch,b,c,s,fret,when,span){
  const id=noteId(b,c,s,track.bars[b].length)
  const dyn=track.dynamics?.[id],fx=track.fx?.[id]
  let duration=fx?.len?240/song.bpm/fx.len:dyn?dyn[0]*step():null
+ if(fx?.dotted)duration=(duration??span*step())*1.5
+ if(fx?.ring&&!fx.repeat)duration=null
  if(fx?.short)duration=Math.max(.025,Math.min(.095,(duration??span*step())*.32))
- const velocity=Math.min(150,(dyn?.[1]??100)*(fx?.accent?1.28:1))
- pluck(s,fret,when,duration,velocity,track,ch,track.palm?.[id],fx)
+ const velocity=Math.min(150,(dyn?.[1]??100)*(fx?.accent?1.28:1)*(fx?.ghost ? .56:1))
+ if(fx?.repeat){
+  duration??=span*step()
+  if(ch)duration=Math.min(duration,nextAttack(track,b,c,s,duration/step())*step())
+  else {connectTracks();ch=channels[song.selected||0]}
+ }
+ strokes(fx,duration,(i,delay,hold)=>{
+  const trill=i>0&&fx.repeat==='trill',target=trill&&i%2?fx.target:fret
+  const kind=(target>fret||target===fret&&fx?.target<fret)?'H':'P'
+  pluck(s,target,when+delay,hold,velocity,track,ch,track.palm?.[id],trill?{...fx,kind}:fx)
+ })
+}
+function playEvent(track,ch,event,when){
+ const [pitch,lengthSteps,velocity,pm,fx,offset]=event
+ const time=when+(offset||0)*step()
+ const open=track.tuning?.find(v=>v+(track.capo||0)<=pitch)
+ const other=fx?.alternate??(open==null?pitch:open+(track.capo||0)+fx?.target)
+ strokes(fx,Math.max(.001,lengthSteps*step()),(i,delay,hold)=>{
+  const trill=i>0&&fx.repeat==='trill'
+  playPitch(track,ch,trill&&i%2?other:pitch,time+delay,hold,velocity,pm,fx)
+ })
 }
 function playStep(track,ch,i,when){
  if(track.events){
-  for(const [pitch,duration,velocity,pm,fx] of track.events[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity,pm,fx)
+  for(const event of track.events[i]||[])playEvent(track,ch,event,when)
   return
  }
- for(const [pitch,duration,velocity,pm,fx] of track.extra?.[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity,pm,fx)
+ for(const event of track.extra?.[i]||[])playEvent(track,ch,event,when)
  const b=Math.floor(i/gridWidth()),bar=track.bars[b]
  if(!bar)return
  const col=i%gridWidth()
@@ -248,8 +322,9 @@ function playStep(track,ch,i,when){
   for(let s=bar.length-1;s>=0;s--){
    const fret=bar[s][c]
    if(fret==null)continue
-   perform(track,ch,b,c,s,fret,when+(at-col)*step()+spread,span)
-   if(!track.dynamics?.[noteId(b,c,s,bar.length)])spread+=Math.min(.009,span*step()/(2*bar.length))
+   const dyn=track.dynamics?.[noteId(b,c,s,bar.length)]
+   perform(track,ch,b,c,s,fret,when+(at-col+(dyn?.[2]||0))*step()+(dyn?0:spread),span)
+   if(!dyn)spread+=Math.min(.009,span*step()/(2*bar.length))
   }
  }
 }

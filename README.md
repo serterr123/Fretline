@@ -12,7 +12,7 @@ My tabs stores changes in the current browser profile or Android app data. Movin
 
 ## Sheet zoom and palm muting
 
-Pinch the sheet with two fingers or open **Pick logo → Sheet zoom** and tap **−** or **+**. Tap the percentage to reset to 100%. Zoom ranges from 50% to 150% and is saved on the device. The sheet fits more bars on each line when space allows. The controls and mixer stay the same size. On a computer, hold Ctrl and scroll over the sheet.
+Pinch the sheet with two fingers or open **Pick logo → Sheet zoom** and tap **−** or **+**. Tap the percentage to reset to 100%. Zoom ranges from 40% to 150% and is saved on the device. The sheet fits more bars on each line when space allows. The controls and mixer stay the same size. On a computer, hold Ctrl and scroll over the sheet.
 
 - Tap a note and choose **Palm mute** to switch it on or off. For a new note, select **Palm mute** before choosing the fret.
 - For a passage, tap the first note, choose **PM range**, then tap the last note. This includes all chord notes on that track and can span bars. Selecting a fully muted passage again removes the effect. **Undo** reverses the whole change.
@@ -26,8 +26,13 @@ Tap a string. For a new note, choose any options first, then tap a fret. For an 
 
 - Mark the **destination** note on the same string with **Hammer-on** (H) for a higher fret or **Pull-off** (P) for a lower fret. These soften the attack. **Tapping** (T) gives the note a bright, percussive attack. Choose one of these three at a time.
 - **Staccato** (•) cuts the note short. **Accent** (>) adds emphasis. Both can combine with palm muting and a playing technique.
-- **Length** sets how long the note rings, from a whole note to a sixteenth. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Sample length, damping and the end of playback can also limit sustain.
-- **Beat** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three or **16ths** for four, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
+- **Length** sets how long the note rings, from a whole note to a 32nd. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Sample length, damping and the end of playback can also limit sustain.
+- **Beat** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three, **16ths** for four or **32nds** for eight, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
+
+- **Tremolo** repeats one pitch. **Trill** alternates between two frets. Select a speed and tap **Apply**. The duration controls how many strokes fit. Try a quarter note with a 32nd-note speed for eight attacks.
+- **Ghost** softens the pitch. **× Dead** plays a percussive strike. **Vibrato** modulates pitch. **Let ring** extends sustain. **Dotted** adds half of the note length.
+
+See the [Guitar Pro feature review](GUITAR-PRO.md) for examples, comparison and limitations.
 
 New Guitar Pro imports read these techniques and common eighth-note triplets. Reimport older scores to recover effects that earlier versions did not store. Playing techniques use processed samples. Complex tuplets, simultaneous rhythms within a part and some split beats are simplified.
 
@@ -41,13 +46,13 @@ Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave *
 - **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
 - The colored strips show bars that have note starts. Tap a strip to jump to a bar. Scroll the panel for more tracks. Tap **Tracks** to collapse or reopen it. Each song saves its mix on this device.
 
-**Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves and dead notes are omitted. Repeats play once. Effects and changes to tempo and meter are simplified.
+**Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves are omitted. Fretted dead notes appear as ×. Repeats play once. Effects and changes to tempo and meter are simplified.
 
 **MIDI** supports beat-based type 0 and 1 files (.mid and .midi). Each track and channel combination becomes a separate part, including channel 10 drums. In a full arrangement the original pitches are retained. For single guitar arrangements, Fretline estimates string positions and allows octave changes. A combined guitar arrangement may skip out-of-range notes, drums or dense chords. Sustain pedals, bends and program changes are omitted.
 
-Import limits are 256 measures, 4,096 steps, 96 tracks and 100,000 notes per arrangement, or 40,000 notes for individual guitar conversions. Available device storage also limits the size of the library.
+Import limits are 256 measures, 8,192 steps, 96 tracks and 100,000 notes per arrangement, or 40,000 notes for individual guitar conversions. Available device storage also limits the size of the library.
 
-The display uses eighths, triplets or sixteenths based on note starts. For readability a measure can span multiple groups, e.g. 1a and 1b. Fretline uses the initial meter and rounded tempo within 40–220 BPM. Later meter and tempo changes are omitted. Use the same Android package and signing certificate for updates. Open the APK and choose Update. Keep the existing app installed to preserve local data.
+The display uses eighths, triplets, sixteenths or 32nds based on note starts. Playback retains the timing offsets of imported notes between grid positions. For readability a measure can span multiple groups, e.g. 1a and 1b. Fretline uses the initial meter and rounded tempo within 40–220 BPM. Later meter and tempo changes are omitted. Use the same Android package and signing certificate for updates. Open the APK and choose Update. Keep the existing app installed to preserve local data.
 
 ## Android updates
 
@@ -74,6 +79,8 @@ Run `python3 tests/mixer.py` after the HTML build and MIDI tests to verify multi
 Run `python3 tests/palm.py` after the HTML build to test zoom, Guitar Pro PM import, editing, persistence and damped playback. It generates build/palm.gp and a four-second comparison in build/palm.wav.
 
 Run `python3 tests/techniques.py` to test editing, note timing, Guitar Pro effects, layout, undo and playback. It generates build/techniques.gp.
+
+Run `python3 tools/gp5_study.py` with PyGuitarPro 0.11 installed, then `python3 tests/precision.py` after the MIDI tests and HTML build. This checks GP5 techniques, dense beats and MIDI timing.
 
 ## Instrument sounds
 

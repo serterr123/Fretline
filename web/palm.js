@@ -4,7 +4,7 @@ function palmLane(track,bar,b,slots){
  if(!bar||!track.palm)return ''
  const runs=[]
  let run
- for(const {c,at,span} of slots){
+ for(const {c,left:at,width:span} of slots){
   const mid=at+span/2
   if(!bar.some(row=>row[c]!=null))continue
   if(!bar.some((row,s)=>row[c]!=null&&track.palm[noteId(b,c,s)])){

@@ -91,7 +91,7 @@ function scorePreview(midi,title){
     names.textContent=t.tracks.map(track=>track.name).join(' · ')
     info.append(summary,names)
    }else if(midi.gp&&!nativePart)info.append(tuningName(t),document.createElement('br'))
-   info.append(line,t.signature+' · '+({2:'Eighth notes',3:'Triplets',4:'Sixteenth notes'})[t.div]+(midi.drums&&!all&&!chosen?.percussion?' · Drums excluded':''))
+   info.append(line,t.signature+' · '+({2:'Eighth notes',3:'Triplets',4:'Sixteenth notes',8:'32nd notes'})[t.div]+(midi.drums&&!all&&!chosen?.percussion?' · Drums excluded':''))
    if(warnings.length){
     const note=document.createElement('p');note.textContent=warnings.join(' ');info.append(note)
    }

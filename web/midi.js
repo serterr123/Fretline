@@ -122,7 +122,9 @@ function scoreGrid(midi,notes){
  if(bpm!==midi.bpm)warnings.push('Tempo adjusted to '+bpm+' BPM.')
  if(midi.tempoChanges||midi.meterChanges)warnings.push('Only the starting tempo and meter are used.')
  const fits=div=>Number.isInteger(beats*div)&&notes.every(n=>Math.abs(n.tick/ppq*div-Math.round(n.tick/ppq*div))<.055)
- const div=fits(2)?2:fits(3)?3:4
+ // Keep longer notes compact. Written triplets get a local grid on mixed scores.
+ const straight=notes.every(n=>n.triplet||Math.abs(n.tick/ppq*4-Math.round(n.tick/ppq*4))<.055)
+ const div=fits(2)?2:fits(3)?3:straight?4:8
  const width=beats*div
  // A printed measure may wrap into two or more groups to keep the fret targets large.
  let groups=Math.ceil(width/8)
@@ -141,15 +143,15 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  const warnings=common.slice()
  const rows=preserveStrings?part.strings.length:6
  if(part?.skipped)warnings.push(part.skipped+' muted or unsupported notes skipped.')
- // On a mixed straight/triplet score, use three of the four physical
+ // On a mixed straight/triplet score, use three physical
  // slots in the beat. Only subdivide when every onset in that beat fits.
  const grids={}
- if(div===4&&columns%4===0){
+ if(div>=4&&columns%div===0){
   const conflicting=new Set()
   for(const n of notes){
    const beat=Math.floor(n.tick/ppq),offset=n.tick/ppq-beat
-   if(n.triplet)grids[beat*4]=3
-   if(Math.abs(offset*3-Math.round(offset*3))>.055)conflicting.add(beat*4)
+   if(n.triplet)grids[beat*div]=3
+   if(Math.abs(offset*3-Math.round(offset*3))>.055)conflicting.add(beat*div)
   }
   for(const k of conflicting)delete grids[k]
  }
@@ -159,16 +161,20 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
   const pitch=n.pitch+shift
   if(preserveStrings?n.f>36:pitch<40||pitch>88){excluded++;continue}
   const start=Math.floor(n.tick/ppq)*div
-  const exact=start+(n.tick/ppq*div-start)*(grids[start]||div)/div,slot=Math.round(exact)
-  if(Math.abs(exact-slot)>.055)rounded++
+  const count=grids[start]||div
+  const local=Math.round((n.tick/ppq*div-start)*count/div)
+  const slot=start+(local===count?div:local)
+  // The slot controls notation only. Preserve the difference in transport steps.
+  const offset=n.tick/ppq*div-(start+local*div/count)
+  if(Math.abs(offset)>.00001)rounded++
   const end=n.end>n.tick?slot+(n.end-n.tick)*div/ppq:slot+1
-  last=Math.max(last,slot+1,Math.ceil(end-1e-6))
+  last=Math.max(last,slot+1,n.end>n.tick?Math.ceil(n.end*div/ppq-1e-6):slot+1)
   if(!blocks.has(slot))blocks.set(slot,[])
-  blocks.get(slot).push({...n,pitch,end})
+  blocks.get(slot).push({...n,pitch,end,offset})
  }
  if(!blocks.size)throw Error('No notes fit frets 0–24. Try another part or change the octave.')
  const measures=Math.ceil(last/width)
- if(measures>256||measures*width>4096)throw Error('Choose a shorter part with up to 256 bars and 4,096 steps.')
+ if(measures>256||measures*width>8192)throw Error('Choose a shorter part with up to 256 bars and 8,192 steps.')
  const bars=Array.from({length:measures*groups},()=>blank(columns,rows))
  const held=Array(rows).fill(0),dynamics={},palm={},fx={}
  let position=3,kept=0
@@ -184,14 +190,16 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
    held[s]=note.end
    if(note.pm)palm[at*rows+s]=true
    if(note.fx)fx[at*rows+s]=note.fx
-   dynamics[at*rows+s]=[Math.round((note.end-at)*1000)/1000,note.velocity]
+   const dyn=[note.end-at,note.velocity]
+   if(Math.abs(note.offset)>.00001)dyn.push(note.offset)
+   dynamics[at*rows+s]=dyn
    kept++
   }
  }
  const unmatched=notes.length-excluded-kept
  if(excluded)warnings.push(excluded+' out-of-range '+(excluded===1?'note was':'notes were')+' skipped.')
  if(unmatched)warnings.push(unmatched+' notes could not fit the available strings.')
- if(rounded)warnings.push('Timing rounded to the nearest sixteenth note.')
+ if(rounded)warnings.push('Some notes sit between grid lines. Playback keeps their original timing.')
  const song={bars,bpm,signature,groups,columns,div,dynamics}
  if(Object.keys(palm).length)song.palm=palm
  if(Object.keys(fx).length)song.fx=fx
@@ -218,15 +226,15 @@ function arrangement(midi,source=midi.parts){
  const {bpm,signature,columns,groups,width,div,warnings}=grid
  let last=0,rounded=0
  const slot=n=>Math.round(n.tick*div/midi.ppq)
- const duration=n=>n.end>n.tick?Math.max(.001,Math.round((n.end-n.tick)*div/midi.ppq*1000)/1000):1
+ const duration=n=>n.end>n.tick?Math.max(.001,(n.end-n.tick)*div/midi.ppq):1
  for(const n of notes){
   const at=slot(n)
   if(!n.triplet&&Math.abs(n.tick*div/midi.ppq-at)>.055)rounded++
-  last=Math.max(last,at+1,n.triplet?Math.ceil(n.end*div/midi.ppq):Math.ceil(at+duration(n)))
+  last=Math.max(last,at+1,n.end>n.tick?Math.ceil(n.end*div/midi.ppq-1e-6):at+1)
  }
  const measures=Math.ceil(last/width)
- if(!measures||measures>256||measures*width>4096)throw Error('Choose a shorter song or import one part (up to 256 bars and 4,096 steps).')
- if(rounded)warnings.push('Timing rounded to the nearest sixteenth note.')
+ if(!measures||measures>256||measures*width>8192)throw Error('Choose a shorter song or import one part (up to 256 bars and 8,192 steps).')
+ if(rounded)warnings.push('Some notes sit between grid lines. Playback keeps their original timing.')
  const skipped=parts.reduce((sum,p)=>sum+(p.skipped||0),0)
  if(skipped)warnings.push(skipped+' muted or unsupported notes skipped.')
  const tracks=parts.map(part=>{
@@ -244,6 +252,8 @@ function arrangement(midi,source=midi.parts){
    const event=[n.pitch,duration(n),n.velocity]
    if(n.pm||n.fx)event.push(!!n.pm)
    if(n.fx)event.push(n.fx)
+   const delay=n.tick*div/midi.ppq-slot(n)
+   if(Math.abs(delay)>.00001)event[5]=delay
    ;(events[slot(n)]??=[]).push(event)
   }
   return part.exact?{...track,events,tuning:part.strings,capo:part.capo}:{...track,events}
@@ -292,18 +302,18 @@ function ensureTab(score,track){
    const fret=pitch-capo-open[best]
    used.add(best);held.set(best,at+duration)
    if(fret)hand=fret
-   placed.push([at,best,fret,duration,velocity,note[3],note[4]])
+   placed.push([at,best,fret,duration,velocity,note[3],note[4],note[5]])
   }
  }
  const order=open.map((_,i)=>i).sort((a,b)=>open[b]-open[a])
  const bars=[],dynamics={}
- for(const [at,index,fret,duration,velocity,pm,fx] of placed){
+ for(const [at,index,fret,duration,velocity,pm,fx,delay] of placed){
   const b=Math.floor(at/width),s=order.indexOf(index)
   while(bars.length<=b)bars.push(blank(width,open.length))
   bars[b][s][at%width]=fret
   if(fx)(track.fx??={})[at*open.length+s]=fx
   if(pm)(track.palm??={})[at*open.length+s]=true
-  dynamics[at*open.length+s]=[duration,velocity]
+  dynamics[at*open.length+s]=delay?[duration,velocity,delay]:[duration,velocity]
  }
  track.tuning=order.map(i=>open[i])
  track.bars=bars;track.dynamics=dynamics

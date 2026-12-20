@@ -83,8 +83,13 @@ function showCursor(n,follow=false){
  const grid=bar.querySelector('.grid'),mark=document.createElement('div')
  const pos=index%gridWidth()
  const slot=beatSlots(activeTrack(),+bar.dataset.bar).filter(x=>x.at<=pos+.00001).at(-1)
- mark.className='cursor';mark.style.left=slot.at*100/gridWidth()+'%';mark.style.width=slot.span*100/gridWidth()+'%';grid.append(mark)
+ mark.className='cursor';mark.style.left=slot.left*100/gridWidth()+'%';mark.style.width=slot.width*100/gridWidth()+'%';grid.append(mark)
  grid.querySelectorAll('[data-col="'+slot.c+'"]').forEach(c=>c.classList.add('here'))
+ const line=bar.parentElement
+ if(line.scrollWidth>line.clientWidth){
+  const area=line.getBoundingClientRect(),pos=mark.getBoundingClientRect()
+  if(pos.left<area.left+25||pos.right>area.right)line.scrollLeft+=(pos.left-area.left-38)/(sheetZoom/100)
+ }
  if(follow){
   const pos=bar.getBoundingClientRect()
   if(pos.bottom>innerHeight-$('#mixer').offsetHeight-8||pos.top<$('.player').offsetHeight)
@@ -109,18 +114,19 @@ function draw(refreshMixer=true,keepRange=false){
  for(let b=0;b<blockCount(song);b++){
   const bar=track.events?null:track.bars[b]||blank(gridWidth(),rows())
   const slots=beatSlots(track,b)
-  const layout=slots.map(({span})=>'minmax(0,'+span+'fr)').join(' ')
-  const density=gridWidth()/Math.min(...slots.map(x=>x.span))
+  const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
+  const density=gridWidth()/Math.min(...slots.map(x=>x.width))
   if(b%n===0)html+='<div class="line"><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
-  html+='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
+  const size=slots.length>12?' style="min-width:'+slots.length*22+'px"':''
+  html+='<div'+size+' class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
   if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
-  for(let k=1;k<gridWidth();k++)if((b*gridWidth()+k)%(song.div||2)===0)html+='<div class="beat" style="left:'+k*100/gridWidth()+'%"></div>'
+  for(const slot of slots)if(slot.at>0&&slot.j===0)html+='<div class="beat" style="left:'+slot.left*100/gridWidth()+'%"></div>'
   if(track.events)html+=eventCells(track,b)
   else bar.forEach((row,s)=>slots.forEach(({c,at},j)=>{
    const id=noteId(b,c,s),f=row[c],fx=track.fx?.[id]
    const muted=f!=null&&track.palm?.[id]
    const label='Bar '+barLabel(b)+', step '+(j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx):'')
-   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+f+'</span>'+noteMark(fx))+'</button>'
+   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx))+'</button>'
   }))
   html+='</div>'+rhythmLane(track,b,slots,bar)+'</div>'
   if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
@@ -144,6 +150,10 @@ function place(fret){
  const track=activeTrack(),id=noteId(b,c,s)
  const muted=fret!==null&&selection.pm
  const fx=fret!==null&&Object.keys(selection.fx).length?selection.fx:undefined
+ if(fx?.repeat==='trill'){
+  if(fx.target==null)fx.target=Math.min(36,fret+2)
+  if(fx.target===fret){message('Choose a different second fret for the trill.');repeatPanel('trill');return}
+ }
  const changed=(track.bars[b]?.[s][c]??null)!==fret
  if(changed||muted!==!!track.palm?.[id]||JSON.stringify(fx)!==JSON.stringify(track.fx?.[id])){
   remember()
@@ -174,16 +184,18 @@ function openPad(b,s,c,upper=false,draft=null){
  cell.classList.add('chosen')
  const start=upper?12:0
  const choice=(key,label,on)=>'<button data-key="'+key+'" aria-pressed="'+on+'">'+label+'</button>'
- let body='<div class="row"><strong>Fret · '+stringNames(track)[s]+' string</strong><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
+ let body='<div class="row"><strong>Fret · '+stringNames(track)[s]+' string</strong><button data-key="dead" aria-pressed="'+!!fx.dead+'">× Dead</button><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
  for(let i=start;i<=start+12;i++)body+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
  body+='<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
  body+='<div class="padOptions lengths" role="group" aria-label="Note length"><b>Length</b>'+lengths.map(n=>choice('len'+n,lengthLabel(n),n===(fx.len||0))).join('')+'</div>'
- if(slot.whole)body+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Beat</b>'+['8ths','Triplet','16ths'].map((name,i)=>choice('beat'+(i+2),name,slot.count===i+2)).join('')+'</div>'
+ if(slot.whole)body+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Beat</b>'+[2,3,4,8].map((n,i)=>choice('beat'+n,['8ths','Triplet','16ths','32nds'][i],slot.count===n)).join('')+'</div>'
  body+='<div class="techniques" role="group" aria-label="Note techniques">'
  for(const key of ['H','P','T','palm','short','accent']){
   const on=key==='palm'?pm:key.length===1?fx.kind===key:!!fx[key]
   body+=choice(key,techniques[key]||'Palm mute',on)
  }
+ body+=choice('tremolo','Tremolo',fx.repeat==='tremolo')+choice('trill','Trill',fx.repeat==='trill')+choice('vibrato','Vibrato',!!fx.vibrato)
+ for(const key of ['ghost','ring','dotted'])body+=choice(key,techniques[key],!!fx[key])
  pad.innerHTML=body+'</div>'
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
@@ -211,7 +223,8 @@ pad.onclick=e=>{
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
  const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
- if(k==='more')openPad(b,s,c,pad.dataset.upper!=='yes',selection)
+ if(k==='trill'||k==='tremolo'||pad.querySelector('.repeatPanel'))editRepeat(k)
+ else if(k==='more')openPad(b,s,c,pad.dataset.upper!=='yes',selection)
  else if(k.startsWith('beat'))changeBeat(+k.slice(4))
  else if(k==='palm'||techniques[k]||k.startsWith('len')){
   if(k==='palm')selection.pm=!selection.pm
@@ -224,7 +237,7 @@ pad.onclick=e=>{
    else fx.kind=k
   }else if(fx[k])delete fx[k]
   else fx[k]=true
-  if(cur!=null)place(cur)
+  if(cur!=null||k==='dead')place(cur??0)
   else openPad(b,s,c,pad.dataset.upper==='yes',selection)
  }
  else if(k==='range')beginRange()
@@ -261,7 +274,7 @@ function jump(n){
 function schedule(){
  if(!playing)return
  const now=context.currentTime
- while(scheduled<length()&&origin+scheduled*step()<now+.11){
+ while(scheduled<length()&&origin+scheduled*step()<now+.18){
   const when=origin+scheduled*step(),i=scheduled++
   if(when<now-.12)continue
   tracks().forEach((track,index)=>playStep(track,channels[index],i,Math.max(when,now)))

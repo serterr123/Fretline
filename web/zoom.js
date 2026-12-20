@@ -13,14 +13,14 @@ function visibleBar(){
  return score.querySelector('.active')
 }
 function setSheetZoom(request,anchor,saveZoom=true){
- const percent=Math.max(50,Math.min(150,Math.round(request/5)*5))
+ const percent=Math.max(40,Math.min(150,Math.round(request/5)*5))
  if(percent===sheetZoom&&score.style.zoom)return
  const oldBar=anchor?.closest('.bar')||visibleBar()
  const id=oldBar?.dataset.bar
  const top=oldBar?.getBoundingClientRect().top
  sheetZoom=percent
  $('#zoomValue').textContent=percent+'%'
- $('#zoomOut').disabled=percent===50
+ $('#zoomOut').disabled=percent===40
  $('#zoomIn').disabled=percent===150
  score.style.zoom=String(percent/100)
  if(saveZoom)try{localStorage.setItem(zoomKey,String(percent))}catch{}

@@ -88,3 +88,38 @@ const drum=band.song.tracks[2]
 ensureTab(band.song,drum)
 assert.equal(drum.events[0][0][0],36)
 console.log('Pitched grids and unchanged percussion passed')
+
+// Non-quantized starts survive both guitar conversion and mixer event storage.
+const onsets=[0,58,125,179,240,303,354,422]
+function timedLine(channel,program,pitch){
+ const bytes=[0,192+channel,program]
+ let previous=0
+ for(const time of onsets){
+  bytes.push(...vlq(time-previous),144+channel,pitch,96,44,128+channel,pitch,0)
+  previous=time+44
+ }
+ return bytes
+}
+const live=file(timedLine(0,30,40),timedLine(1,33,34),timedLine(9,0,42))
+fs.writeFileSync(testdir+'live.mid',live)
+const liveMidi=readMidi(live),mix=arrangement(liveMidi).song
+assert.equal(mix.div,8)
+assert.equal(mix.blocks,4)
+function checkPositions(data){
+ const played=Object.entries(data).map(([id,d])=>Math.floor(id/6)+(d[2]||0))
+ assert.deepEqual(played.map(t=>Math.round(t*60)),onsets)
+}
+checkPositions(midiToTab(liveMidi,0).song.dynamics)
+checkPositions(mix.tracks[0].dynamics)
+for(const track of mix.tracks.slice(1)){
+ assert.deepEqual(Object.entries(track.events).map(([i,events])=>Math.round((Number(i)+(events[0][5]||0))*60)),onsets)
+}
+ensureTab(mix,mix.tracks[1])
+assert.equal(Object.keys(mix.tracks[1].dynamics).length,8)
+const mixed=liveMidi.parts[0]
+mixed.notes.push(...[480,640,800].map(tick=>({pitch:40,tick,end:tick+160,velocity:90,triplet:true})))
+const mixedTab=midiToTab(liveMidi,0).song
+assert.equal(mixedTab.div,8)
+assert.equal(mixedTab.grids[8],3)
+assert.deepEqual(mixedTab.bars[1][5].slice(0,3),[0,0,0])
+console.log('32nd notes, triplets, MIDI dynamics and unquantized starts passed')
