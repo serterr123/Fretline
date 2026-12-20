@@ -26,13 +26,14 @@ function readGuitarPro(bytes){
      const pitch=n.realValueWithoutHarmonic
      if(!Number.isInteger(pitch)||pitch<0||pitch>127){skipped++;continue}
      const note={pitch,tick,end,s:strings.length-n.string,f:n.fret,velocity:Math.min(127,Math.max(25,25+beat.dynamics*12))}
+     if(n.isPalmMute&&!percussion)note.pm=true
      notes.push(note)
      if(n.tieDestination)ties.set(n,note)
     }
    }
    if(!notes.length)continue
    const exact=!percussion&&strings.length>0&&strings.length<=12&&strings.every(k=>Number.isInteger(k)&&k>=15&&k<=100)&&
-    Number.isInteger(capo)&&capo>=0&&capo<=24&&notes.every(n=>n.s>=0&&n.s<6&&Number.isInteger(n.f)&&n.f>=0)
+    Number.isInteger(capo)&&capo>=0&&capo<=24&&notes.every(n=>n.s>=0&&n.s<strings.length&&Number.isInteger(n.f)&&n.f>=0)
    let name=(track.name||'').trim().slice(0,100)||'Track '+(track.index+1)
    if(track.staves.length>1)name+=' · Staff '+(staff.index+1)
    const program=track.playbackInfo.program

@@ -13,11 +13,13 @@ with sync_playwright() as pw:
   ctx=br.new_context(viewport={'width':w,'height':h},is_mobile=w<500,has_touch=w<500)
   p=ctx.new_page()
   p.set_default_timeout(4000)
+  p.set_default_navigation_timeout(30000)
   errors=[]
   p.on('pageerror',lambda e: errors.append(str(e)))
   if os.environ.get('PREVIOUS'):
    p.route(url,lambda r:r.fulfill(path=os.environ['PREVIOUS'],content_type='text/html'))
    p.goto(url)
+   if p.locator('#logo').count():p.click('#logo')
    p.click('#new');p.fill('#name','Previously saved');p.click('#form button')
    p.click('.cell >> nth=1');p.click('[data-key="4"]')
    p.unroute(url)

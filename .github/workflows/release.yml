@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "More room for tabs, a compact mixer, editable fret grids for pitched instruments and sampled General MIDI sounds. Tap the pick logo for import, track sound, tempo and My tabs. Open the APK and choose Update to keep your tabs. Leave your existing app installed." --latest
+            --notes "Pinch the sheet to zoom from 50% to 150%, or use Sheet zoom in the pick menu. Tap a note for Palm mute or choose PM range and tap the last note. PM markings and damped playback also work on new Guitar Pro imports. Open the APK and choose Update to keep your tabs. Leave your existing app installed." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

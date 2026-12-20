@@ -157,7 +157,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  const measures=Math.ceil(last/width)
  if(measures>256||measures*width>4096)throw Error('Choose a shorter part with up to 256 bars and 4,096 steps.')
  const bars=Array.from({length:measures*groups},()=>blank(columns,rows))
- const held=Array(rows).fill(0),dynamics={}
+ const held=Array(rows).fill(0),dynamics={},palm={}
  let position=3,kept=0
  for(const at of [...blocks.keys()].sort((a,b)=>a-b)){
   const chord=blocks.get(at).sort((a,b)=>b.pitch-a.pitch)
@@ -169,6 +169,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
   for(const {s,f,note} of fingers){
    bars[Math.floor(at/columns)][s][at%columns]=f
    held[s]=note.end
+   if(note.pm)palm[at*rows+s]=true
    dynamics[at*rows+s]=[Math.round((note.end-at)*1000)/1000,note.velocity]
    kept++
   }
@@ -178,6 +179,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  if(unmatched)warnings.push(unmatched+' notes could not fit the available strings.')
  if(rounded)warnings.push('Timing rounded to the nearest sixteenth note.')
  const song={bars,bpm,signature,groups,columns,div,dynamics}
+ if(Object.keys(palm).length)song.palm=palm
  if(preserveStrings){song.tuning=part.strings;song.capo=part.capo}
  if(midi.gp)song.guitarPro=true
  return {song,measures,kept,warnings}
@@ -217,12 +219,16 @@ function arrangement(midi,source=midi.parts){
   if((part.exact||part.guitar)&&part.notes.length<=40000&&part.notes.some(n=>part.exact?n.f<=36:n.pitch>=40&&n.pitch<=88)){
    const tab=midiToTab({...midi,parts:[part]},0,0,grid)
    if(tab.kept===part.notes.length){
-    const {bars,dynamics,tuning,capo}=tab.song
-    return {...track,bars,dynamics,tuning,capo}
+    const {bars,dynamics,tuning,capo,palm}=tab.song
+    return {...track,bars,dynamics,tuning,capo,palm}
    }
   }
   const events={}
-  for(const n of part.notes)(events[slot(n)]??=[]).push([n.pitch,duration(n),n.velocity])
+  for(const n of part.notes){
+   const event=[n.pitch,duration(n),n.velocity]
+   if(n.pm)event.push(true)
+   ;(events[slot(n)]??=[]).push(event)
+  }
   return part.exact?{...track,events,tuning:part.strings,capo:part.capo}:{...track,events}
  })
  let selected=tracks.findIndex((t,i)=>t.bars&&parts[i].guitar)
@@ -269,15 +275,16 @@ function ensureTab(score,track){
    const fret=pitch-capo-open[best]
    used.add(best);held.set(best,at+duration)
    if(fret)hand=fret
-   placed.push([at,best,fret,duration,velocity])
+   placed.push([at,best,fret,duration,velocity,note[3]])
   }
  }
  const order=open.map((_,i)=>i).sort((a,b)=>open[b]-open[a])
  const bars=[],dynamics={}
- for(const [at,index,fret,duration,velocity] of placed){
+ for(const [at,index,fret,duration,velocity,pm] of placed){
   const b=Math.floor(at/width),s=order.indexOf(index)
   while(bars.length<=b)bars.push(blank(width,open.length))
   bars[b][s][at%width]=fret
+  if(pm)(track.palm??={})[at*open.length+s]=true
   dynamics[at*open.length+s]=[duration,velocity]
  }
  track.tuning=order.map(i=>open[i])

@@ -188,3 +188,29 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 @media(max-height:640px){#trackList{max-height:82px}}
 @media(max-height:470px){#trackList{max-height:43px}}
 .importTracks{max-height:70px;overflow:auto;overflow-wrap:anywhere;margin-bottom:8px}
+
+#zoomControl,.pmTools,#rangeHint:not([hidden]){display:flex;align-items:center;gap:6px}
+#zoomControl{margin:8px 6px}
+#zoomControl strong{margin-right:auto;font-size:14px;font-weight:650}
+#zoomControl button,.pmTools button{background:#f0efff;color:#493bce;font-weight:680}
+#zoomControl button{width:39px;height:40px;padding:0}
+#zoomControl #zoomValue{width:58px;font-size:14px;font-variant-numeric:tabular-nums}
+.score{touch-action:pan-y}
+.score .grid{grid-template-columns:repeat(var(--cols),minmax(0,1fr));container-type:inline-size}
+.cell span{min-width:0;max-width:100%;padding:0 1px;font-size:min(20px,calc(77cqi / var(--cols)))}
+.cell.here span{min-width:min(24px,100%)}
+.eventStep{font-size:min(12px,calc(42cqi / var(--cols)))}
+.pmLane{position:relative;height:16px;pointer-events:none}
+.line:has(.pmLane) .bar:not(:has(.pmLane)) .barHead{margin-bottom:16px}
+.pmRun{position:absolute;top:7px;border-top:1.6px dashed #5141c7;color:#473ab7}
+.pmRun:not(.single):after{content:'';position:absolute;right:0;top:-1px;height:7px;border-right:1.6px solid currentColor}
+.pmRun b{position:absolute;left:0;top:-9px;transform:translateX(-50%);background:white;line-height:16px;padding:0 2px;font-size:12px;letter-spacing:-.4px;font-weight:850}
+.palmNote span{box-shadow:inset 0 -2px #8e81ec}
+.rangeFrom{background:#ebe9ff;outline:2px solid var(--accent)}
+.pmTools{margin-top:9px}
+.pmTools button{flex:1;font-size:14px;padding:0 5px}
+.pmTools button[aria-pressed=true]{color:white;background:var(--accent)}
+#pad{max-height:calc(100dvh - 12px);overflow-y:auto}
+#rangeHint{position:absolute;inset:0;z-index:2;background:#efedff;padding:0 12px;font-size:14px;font-weight:600}
+#rangeHint strong{color:white;background:#5547ed;border-radius:6px;padding:4px 6px;margin-right:3px}
+#cancelRange{margin-left:auto;color:#473ab7}

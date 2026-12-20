@@ -86,8 +86,21 @@ function connectTracks(){
  })
  mix()
 }
-function route(ch,p,g){
- p.connect(g);g.connect(ch.bus)
+function route(ch,p,g,pm=false,t=0){
+ p.connect(g)
+ if(pm){
+  // Let the pick transient through, then damp the overtones and the string.
+  const filter=context.createBiquadFilter(),decay=context.createGain()
+  filter.type='lowpass'
+  filter.Q.value=.7
+  filter.frequency.setValueAtTime(4600,t)
+  filter.frequency.exponentialRampToValueAtTime(920,t+.045)
+  decay.gain.setValueAtTime(.96,t)
+  decay.gain.setValueAtTime(.96,t+.015)
+  decay.gain.exponentialRampToValueAtTime(.12,t+.095)
+  decay.gain.exponentialRampToValueAtTime(.0001,t+.19)
+  g.connect(filter);filter.connect(decay);decay.connect(ch.bus)
+ }else g.connect(ch.bus)
  ch.sources.add(p)
  p.onended=()=>{ch.sources.delete(p);p.disconnect();g.disconnect()}
 }
@@ -118,7 +131,7 @@ function prepareSounds(){
  for(const id of presets.keys())if(!ids.has(id))presets.delete(id)
  return Promise.all([...ids].map(loadPreset))
 }
-function sampleNote(track,ch,pitch,t,duration,velocity,string){
+function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false){
  const program=programOf(track),buffer=presets.get(program)?.buffer
  if(!buffer)return false
  const [keys,span]=gmInfo[program]
@@ -127,7 +140,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string){
  source.buffer=buffer
  const rate=track.percussion?1:2**((pitch-keys[index])/12)
  source.playbackRate.value=rate
- route(ch,source,g)
+ route(ch,source,g,pm,t)
  // Choke notes on the same string, and open hats when a closed hat follows.
  const slot=track.percussion&&[42,44,46].includes(pitch)?'hat':string
  if(slot!=null){
@@ -141,17 +154,18 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string){
  g.gain.setValueAtTime(gain,Math.max(t,end-.065))
  g.gain.linearRampToValueAtTime(0,end)
  source.start(t,index*span)
- source.stop(end)
+ source.stop(pm?Math.min(end,t+.2):end)
  return true
 }
-function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null){
+function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null,pm=false){
  if(!ch){connectTracks();ch=channels[song.selected||0]}
- if(sampleNote(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+f,t,duration,velocity,s))return
+ if(sampleNote(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+f,t,duration,velocity,s,pm))return
  const p=context.createBufferSource(),g=context.createGain()
- p.buffer=sound(s,f,track);route(ch,p,g)
+ p.buffer=sound(s,f,track);route(ch,p,g,pm,t)
  damp(ch.voices[s],t);ch.voices[s]={p,g}
  g.gain.setValueAtTime(Math.sqrt(velocity/100),t)
  p.start(t)
+ if(pm)p.stop(t+.2)
  if(duration!==null)damp(ch.voices[s],t+Math.max(.035,duration))
 }
 function drumBuffer(pitch){
@@ -172,8 +186,8 @@ function drumBuffer(pitch){
  soundBank.set(key,buffer)
  return buffer
 }
-function playPitch(track,ch,pitch,t,duration,velocity){
- if(sampleNote(track,ch,pitch,t,duration,velocity,null))return
+function playPitch(track,ch,pitch,t,duration,velocity,pm=false){
+ if(sampleNote(track,ch,pitch,t,duration,velocity,null,pm))return
  const g=context.createGain(),v=velocity/127
  if(track.percussion){
   const hit=context.createBufferSource()
@@ -188,14 +202,14 @@ function playPitch(track,ch,pitch,t,duration,velocity){
  g.gain.linearRampToValueAtTime(peak,t+attack)
  g.gain.exponentialRampToValueAtTime(peak*(keys ? .18 : .72),t+duration)
  g.gain.exponentialRampToValueAtTime(.0001,t+duration+.08)
- route(ch,osc,g);osc.start(t);osc.stop(t+duration+.1)
+ route(ch,osc,g,pm,t);osc.start(t);osc.stop(t+duration+.1)
 }
 function playStep(track,ch,i,when){
  if(track.events){
-  for(const [pitch,duration,velocity] of track.events[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity)
+  for(const [pitch,duration,velocity,pm] of track.events[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity,pm)
   return
  }
- for(const [pitch,duration,velocity] of track.extra?.[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity)
+ for(const [pitch,duration,velocity,pm] of track.extra?.[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity,pm)
  const bar=track.bars[Math.floor(i/gridWidth())]
  if(!bar)return
  let spread=0
@@ -203,7 +217,7 @@ function playStep(track,ch,i,when){
   const fret=bar[s][i%gridWidth()]
   if(fret===null)continue
   const details=track.dynamics?.[i*bar.length+s],duration=details?details[0]*step():null
-  pluck(s,fret,when+spread,duration,details?.[1],track,ch)
+  pluck(s,fret,when+spread,duration,details?.[1],track,ch,track.palm?.[i*bar.length+s])
   spread+=details?0:.009
  }
 }

@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
         } catch(IOException e){throw new IllegalStateException(e);}
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else return false;return true})()",r->{
+        web.evaluateJavascript("(()=>{if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else return false;return true})()",r->{
             if(!"true".equals(r))finish();
         });
     }

@@ -10,6 +10,16 @@ Each bar has eight eighth-note positions in 4/4. The tempo control adjusts playb
 
 My tabs stores changes in the current browser profile or Android app data. Moving the HTML file, clearing site data, private browsing or uninstalling the app may remove access to saved tabs. There is no cloud account or sync.
 
+## Sheet zoom and palm muting
+
+Pinch the sheet with two fingers or open **Pick logo → Sheet zoom** and tap **−** or **+**. Tap the percentage to reset to 100%. Zoom ranges from 50% to 150% and is saved on the device. The sheet fits more bars on each line when space allows. The controls and mixer stay the same size. On a computer, hold Ctrl and scroll over the sheet.
+
+- Tap a note and choose **Palm mute** to switch it on or off. For a new note, select **Palm mute** before choosing the fret.
+- For a passage, tap the first note, choose **PM range**, then tap the last note. This includes all chord notes on that track and can span bars. Selecting a fully muted passage again removes the effect. **Undo** reverses the whole change.
+- **PM** above the tab marks the start of palm muting. A dashed line shows how far it continues within each bar. Underlines identify the affected strings in a chord. Playback keeps the pick attack and quickly dampens the high frequencies and sustain.
+
+Guitar Pro imports now read palm-mute markings. For songs imported before 0.3.5, import the original file again as a new tab to recover the markings. You can also add them manually to existing tabs and MIDI imports.
+
 ## Import MIDI or Guitar Pro
 
 Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave **All instruments** selected and tap **Import as new tab**. Fretline reads the file on the device. You can still select just one part. Tabs imported before 0.3.3 contain only the notes you previously selected. Reimport the original file to recover all parts as a new song. Your existing tabs stay in My tabs.
@@ -49,6 +59,8 @@ Fretline bundles the unmodified [alphaTab 1.9.0](https://www.npmjs.com/package/@
 Run `python3 tests/guitarpro.py` after building the HTML for the generated two-part GP test. Optional GP_FIXTURES points to a directory with old.gp3, old.gp4 and old.gp5 (quarter notes at frets 5, 7, 9 and 10 on string two), plus the alphaTab test scores guitarpro6/chords.gpx and guitarpro8/accentuations.gp saved as chords.gpx and accents.gp.
 
 Run `python3 tests/mixer.py` after the HTML build and MIDI tests to verify multitrack audio, selection, editing and persistence. It generates an original four-track Guitar Pro practice file in build/band.gp.
+
+Run `python3 tests/palm.py` after the HTML build to test zoom, Guitar Pro PM import, editing, persistence and damped playback. It generates build/palm.gp and a four-second comparison in build/palm.wav.
 
 ## Instrument sounds
 

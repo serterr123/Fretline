@@ -92,58 +92,64 @@ function showCursor(n,follow=false){
 function barLabel(b){
  return String(1+Math.floor(b/groups()))+(groups()>1?String.fromCharCode(97+b%groups()):'')
 }
-function draw(refreshMixer=true){
+function draw(refreshMixer=true,keepRange=false){
+ if(!keepRange)cancelRange()
  const track=activeTrack()
  ensureTab(song,track)
  if(refreshMixer){renderMixer();prepareSounds()}
  score.classList.toggle('eventScore',!!track.events)
  score.style.setProperty('--rows',rows())
  score.style.setProperty('--cols',gridWidth())
- const n=Math.max(1,Math.min(4,Math.floor((score.clientWidth-46)/241)))
+ const n=barsPerLine()
  lastLayout=n
  score.style.setProperty('--n',n)
  let html=''
  for(let b=0;b<blockCount(song);b++){
   const bar=track.events?null:track.bars[b]||blank(gridWidth(),rows())
   if(b%n===0)html+='<div class="line"><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
-  html+='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div><div class="grid">'
+  html+='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div>'+palmLane(track,bar,b)+'<div class="grid">'
   if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
   for(let k=1;k<gridWidth();k++)if((b*gridWidth()+k)%(song.div||2)===0)html+='<div class="beat" style="left:'+k*100/gridWidth()+'%"></div>'
   if(track.events)html+=eventCells(track,b)
   else bar.forEach((row,s)=>row.forEach((f,c)=>{
-   html+='<button class="cell" data-col="'+c+'" data-string="'+s+'" aria-label="Bar '+barLabel(b)+', step '+(c+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+'">'+(f==null?'':'<span>'+f+'</span>')+'</button>'
+   const muted=f!=null&&track.palm?.[palmKey(b,c,s)]
+   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-string="'+s+'" aria-label="Bar '+barLabel(b)+', step '+(c+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+'">'+(f==null?'':'<span>'+f+'</span>')+'</button>'
   }))
   html+='</div></div>'
   if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
  }
  score.innerHTML=html;headline();showCursor(cursor)
+ if(rangeStart!==null)markRangeStart()
 }
 function closePad(){
  pad.hidden=true;selection=null
  score.querySelector('.chosen')?.classList.remove('chosen')
 }
 function remember(){
- historyStack.push({bars:JSON.stringify(activeTrack().bars),dynamics:JSON.stringify(activeTrack().dynamics||{}),cursor,blocks:song.blocks})
+ historyStack.push({bars:JSON.stringify(activeTrack().bars),dynamics:JSON.stringify(activeTrack().dynamics||{}),palm:JSON.stringify(activeTrack().palm||{}),cursor,blocks:song.blocks})
  if(historyStack.length>40)historyStack.shift()
 }
 function place(fret){
  if(!selection)return
  const {s,c,b}=selection
- const track=activeTrack()
- if((track.bars[b]?.[s][c]??null)!==fret){
+ const track=activeTrack(),id=palmKey(b,c,s)
+ const muted=fret!==null&&selection.pm
+ const changed=(track.bars[b]?.[s][c]??null)!==fret
+ if(changed||muted!==!!track.palm?.[id]){
   remember()
   while(track.bars.length<=b)track.bars.push(blank(gridWidth(),rows()))
   track.bars[b][s][c]=fret
-  if(track.dynamics)delete track.dynamics[(b*gridWidth()+c)*rows()+s]
+  if(changed&&track.dynamics)delete track.dynamics[id]
+  setPalm(track,id,muted)
   edited=true;save()
  }
  closePad();draw()
- if(fret!==null){unlock();silence();pluck(s,fret,context.currentTime)}
+ if(fret!==null){unlock();silence();pluck(s,fret,context.currentTime,null,100,track,null,muted)}
 }
-function openPad(b,s,c,upper=false){
+function openPad(b,s,c,upper=false,pm=!!activeTrack().palm?.[palmKey(b,c,s)]){
  stop();closePad()
  cursor=b*gridWidth()+c;showCursor(cursor);timing(cursor)
- selection={b,s,c}
+ selection={b,s,c,pm}
  const cell=score.querySelector('[data-bar="'+b+'"] [data-string="'+s+'"][data-col="'+c+'"]')
  const cur=activeTrack().bars[b]?.[s][c]
  cell.classList.add('chosen')
@@ -151,6 +157,7 @@ function openPad(b,s,c,upper=false){
  let body='<div class="row"><strong>Fret · '+stringNames(activeTrack())[s]+' string</strong><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
  for(let i=start;i<=start+12;i++)body+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
  pad.innerHTML=body+'<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
+ pad.insertAdjacentHTML('beforeend','<div class="pmTools"><button data-key="palm" aria-pressed="'+pm+'">'+(pm?'✓ Palm mute':'Palm mute')+'</button><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button></div>')
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
  const a=cell.getBoundingClientRect(),width=pad.offsetWidth,h=pad.offsetHeight
@@ -161,6 +168,10 @@ score.onclick=e=>{
  const cell=e.target.closest('.cell'),bar=e.target.closest('.bar')
  if(!bar)return
  const b=+bar.dataset.bar
+ if(rangeStart!==null){
+  if(cell)finishRange(b*gridWidth()+Number(cell.dataset.col))
+  return
+ }
  if(e.target.closest('.number')){jump(b*gridWidth());return}
  const stepButton=e.target.closest('.eventStep')
  if(stepButton){jump(b*gridWidth()+Number(stepButton.dataset.col));return}
@@ -172,10 +183,18 @@ score.onclick=e=>{
 pad.onclick=e=>{
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
- if(k==='more')openPad(selection.b,selection.s,selection.c,pad.dataset.upper!=='yes')
+ if(k==='more')openPad(selection.b,selection.s,selection.c,pad.dataset.upper!=='yes',selection.pm)
+ else if(k==='palm'){
+  const {s,b,c}=selection,cur=activeTrack().bars[b]?.[s][c]
+  selection.pm=!selection.pm
+  if(cur!=null)place(cur)
+  else openPad(b,s,c,pad.dataset.upper==='yes',selection.pm)
+ }
+ else if(k==='range')beginRange()
  else if(k==='close')closePad()
  else place(k==='erase'?null:+k)
 }
+$('#cancelRange').onclick=cancelRange
 document.addEventListener('pointerdown',e=>{if(!pad.hidden&&!pad.contains(e.target))closePad()})
 window.addEventListener('scroll',()=>{if(!pad.hidden)closePad()},{passive:true})
 $('#undo').onclick=()=>{
@@ -183,7 +202,7 @@ $('#undo').onclick=()=>{
  stop();closePad()
  const old=historyStack.pop()
  if(song.tracks)song.blocks=old.blocks
- activeTrack().bars=JSON.parse(old.bars);activeTrack().dynamics=JSON.parse(old.dynamics);cursor=Math.min(old.cursor,length()-1);save();draw()
+ activeTrack().bars=JSON.parse(old.bars);activeTrack().dynamics=JSON.parse(old.dynamics);activeTrack().palm=JSON.parse(old.palm);cursor=Math.min(old.cursor,length()-1);save();draw()
 }
 $('#add').onclick=()=>{
  stop();closePad();remember();edited=true;cursor=length()
@@ -225,7 +244,7 @@ function tick(){
  frame=requestAnimationFrame(tick)
 }
 async function start(){
- closePad();unlock();silence()
+ cancelRange();closePad();unlock();silence()
  if(!tracks().some(t=>t.events||t.bars.some(bar=>bar.some(row=>row.some(v=>v!=null))))){message('Select a string and enter a fret to start.');return}
  if(edited||cursor>=length())cursor=0
  edited=false
@@ -349,7 +368,7 @@ $('#tempo').onclick=()=>{
 }
 document.addEventListener('keydown',e=>{
  if(modal.open||menu.open||e.target.tagName==='INPUT')return
- if(e.key==='Escape'){closePad();return}
+ if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#undo').click();return}
  if(selection){
@@ -357,8 +376,9 @@ document.addEventListener('keydown',e=>{
   else if(/^[0-9]$/.test(e.key))place(+e.key)
  }
 })
-window.addEventListener('resize',()=>{closePad();if(Math.max(1,Math.min(4,Math.floor((score.clientWidth-46)/241)))!==lastLayout)draw()})
+window.addEventListener('resize',()=>{closePad();if(barsPerLine()!==lastLayout)draw()})
 window.addEventListener('pagehide',()=>stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 initMixer()
+initZoom()
 draw()
