@@ -1,30 +1,20 @@
-# Fretline release setup
+# Fretline releases
 
-## Publish from the signing machine
+The [Android update channel](https://github.com/serterr123/Fretline/releases/latest) serves signed APKs. The browser build has no installer or update checks.
 
-The official Android release channel is [serterr123/Fretline](https://github.com/serterr123/Fretline/releases). The browser build has no installer or update checks.
+## Publish the next version
 
-Push the reviewed code to main. On the machine with the original signing key, set KEY_DIR to its private directory outside the checkout. With GitHub CLI authenticated and the build tools installed, run `bash publish.sh` from a clean checkout. This checks the remote commit, runs the tests, chooses the next version, builds and signs the app, publishes the APK and checks its digest. Only the signed installer is attached to the release. A code push alone does not publish an APK in this mode.
+1. Use the original signing machine with the tools in README.md, GitHub CLI connected to the repository, and json-20250107.jar in SDK_DIR. Keep KEY_DIR outside the checkout. It contains the original signing.p12 and password files. Back them up privately. Never commit them or put them in the app.
+2. Commit reviewed source changes on main. From a clean working tree run `bash publish.sh` with KEY_DIR set. The script runs the tab, MIDI and release policy tests, builds the next 0.3 patch version and verifies the signer, application ID, version, bundled editor and update address. It commits the signed APK and pushes main. The release commit contains a public signed installer in release/Fretline.apk. No signing credentials go to GitHub.
+3. [GitHub Actions](https://github.com/serterr123/Fretline/actions) automatically verifies the new installer, attaches it to a release for that commit and checks the GitHub download digest. Check the workflow result and the latest release. For a failed upload with no existing tag, run the workflow again on main. Never overwrite an existing version.
+4. Verify the update on an Android device. Keep the existing app installed. In 0.3, open My tabs → App updates, enter serterr123/Fretline and tap Check now. Earlier versions need an initial manual APK update. Official builds from 0.3.1 include this address.
 
-## Optional GitHub Actions setup
+Code-only pushes do not publish installers. The release job runs on a change to release/Fretline.apk on main or a manual dispatch on main. It uses GitHub's built-in workflow token on a standard hosted runner. Protect the main branch and review workflow changes. No custom GitHub secrets are required.
 
-Use only one publishing method at a time. When switching to Actions, make sure the workflow run number exceeds the last published 0.3 patch number. The job stays disabled until RELEASE_REPO is set.
+## Update checks
 
-1. Decide what can be public. The updater reads public APK releases. For private source, use a private code repository and a separate public releases repository containing an initial README commit. For public source, one public repository can do both jobs. Use a standard hosted runner, keep paid usage disabled and check available Actions minutes for private repositories.
-2. Keep the original Android signing key and password secure. Never commit them, share them in chat, or use a new key for an upgrade. Signing is pinned to the original Fretline certificate. Uploading signing secrets to GitHub requires the owner's approval.
-3. Put the source and .github/workflows/release.yml on the main branch of the code repository. Protect main and restrict who can change workflows or run release jobs. Set the repository variable RELEASE_REPO to the public owner/repository name. If this variable is empty, the job is skipped.
-4. Configure the fretline-release environment with access restricted to main. Store the original PKCS#12 file as a single-line base64 environment secret FRETLINE_KEYSTORE_BASE64 and the password as FRETLINE_STORE_PASSWORD. For a separate public release repository only, add FRETLINE_RELEASE_TOKEN with write access to contents of that repository only. For the same repository the workflow uses its own GitHub token. The app receives no credentials.
-5. On the first run use Actions → Fretline Android release → Run workflow on main. The job tests tab parsing, MIDI and release policy, checks the signing certificate, then publishes a single APK to GitHub Releases. Verify that the release is public and the APK has a SHA-256 digest on GitHub.
-6. In the 0.3 app, open My tabs → App updates, enter that public repository and tap Check now. CI builds ship with this repository preconfigured. Confirm the Android install prompt. A phone still running 0.1 or 0.2 needs an initial manual APK update.
-
-## Subsequent builds
-
-Changes to Android, web or build files pushed to main trigger the workflow. The tag is v0.3.N and the APK is Fretline-C.apk, where N is the workflow run number and C is N plus three. Keep the workflow identity stable to preserve the increasing version counter. If a release already exists, use a fresh run rather than overwriting its artifacts. Only use this repository for Fretline releases.
-
-The updater accepts a full release with a numeric v-prefixed tag, a matching versioned filename, and a GitHub-provided SHA-256 digest. It rejects unsigned or differently signed packages, a different package ID, downgrades and packages over 32 MiB. Android performs the final system check.
+A release tagged v0.3.N has an APK named Fretline-C.apk, where C is N plus three. Fretline checks the GitHub SHA-256 digest, package ID, higher version code and original signing certificate. It rejects packages over 32 MiB. Android handles installation and asks for confirmation.
 
 ## Local checks
 
-With the build tools from README.md and json-20250107.jar in SDK_DIR, run bash tests/releases.sh. With KEY_DIR pointing to the existing private signing directory, bash tests/channel.sh checks that a missing key fails and builds a temporary version 0.3.1 with a test address. That test artifact is never published. The shipping command is REQUIRE_SIGNING_KEY=1 bash apk.sh with KEY_DIR set to the original signing directory. RELEASE_REPO may be set to embed the public source address. Use python3 tests/update_ui.py for the Android-origin link and PREVIOUS=/absolute/path/to/older.html python3 tests/import.py for browser storage compatibility.
-
-A real update from GitHub and installation on an Android device are separate checks. Test both before relying on remote upgrades.
+Use `bash tests/releases.sh` for the update policy tests. With KEY_DIR pointing to the existing private signing directory, `bash tests/channel.sh` tests the missing-key failure and a build with a test address. Use `python3 tests/update_ui.py` for the Android settings link and `PREVIOUS=/absolute/path/to/older.html python3 tests/import.py` for browser storage compatibility.
