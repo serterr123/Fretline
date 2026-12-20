@@ -21,6 +21,7 @@ with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':360,'height':720},is_mobile=True,has_touch=True)
  page.set_default_timeout(4500)
+ page.set_default_navigation_timeout(30000)
  errors=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  url='https://appassets.androidplatform.net/Fretline.html'
@@ -40,7 +41,14 @@ with sync_playwright() as pw:
   page.wait_for_timeout(180)
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth && trackList.scrollWidth<=trackList.clientWidth')
   page.screenshot(path=str(folder/f'mix-{w}.png'))
+ assert page.evaluate('document.querySelector("#mixer").offsetHeight<=165 && document.querySelector(".player").offsetHeight<=60')
+ page.tap('#logo')
+ page.screenshot(path=str(folder/'menu-360.png'))
+ page.select_option('#tone','30')
+ page.tap('#closeMenu')
  page.tap('#play')
+ page.wait_for_function('playing && channels.length===4')
+ assert page.evaluate('programOf(activeTrack())===30 && tracks().every(t=>!!presets.get(programOf(t)).buffer)')
  page.wait_for_timeout(170)
  assert page.evaluate('playing && channels.length===4 && channels.every(c=>c.sources.size>0)')
  page.evaluate('''window.meters=channels.map(ch=>{const meter=context.createAnalyser();ch.bus.connect(meter);return meter})''')
@@ -88,6 +96,12 @@ with sync_playwright() as pw:
  page.tap('#play')
  page.wait_for_timeout(100)
  assert page.evaluate('playing && channels.length===3')
+ page.tap('#play')
+ page.locator('.pickTrack').nth(0).tap()
+ assert page.evaluate('activeTrack().tuning.length===4 && activeTrack().bars[0][2][0]===2')
+ assert page.locator('.eventStep').count()==0
+ page.locator('.pickTrack').nth(2).tap()
+ assert page.locator('.eventStep span').first.inner_text()=='Kick'
  assert not errors,errors
  print('Multitrack mixer, transport, editing and persistence passed')
  br.close()

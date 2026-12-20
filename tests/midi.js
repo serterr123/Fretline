@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const code=['tabs.js','midi.js'].map(x=>fs.readFileSync(__dirname+'/../web/'+x,'utf8')).join('\n')
-const {readMidi,midiToTab,tuning,arrangement}=new Function(code+'\nreturn {readMidi,midiToTab,tuning,arrangement}')()
+const {readMidi,midiToTab,tuning,arrangement,ensureTab}=new Function(code+'\nreturn {readMidi,midiToTab,tuning,arrangement,ensureTab}')()
 function vlq(n){
  const bytes=[n&127]
  while(n>>=7)bytes.unshift(128+(n&127))
@@ -75,3 +75,16 @@ fs.mkdirSync(testdir,{recursive:true})
 fs.writeFileSync(testdir+'Fretline-demo.mid',multi)
 fs.writeFileSync(testdir+'short.midi',riff)
 console.log('MIDI unit tests passed')
+
+const bassTrack=band.song.tracks[0]
+ensureTab(band.song,bassTrack)
+assert.deepEqual(bassTrack.tuning,[43,38,33,28])
+assert.equal(bassTrack.bars[0][2][0],2)
+const keys={program:0,events:{0:[24,36,48,60,67,70,95].map(p=>[p,2,90])}}
+ensureTab(band.song,keys)
+const pitches=keys.bars[0].flatMap((row,i)=>row[0]===null?[]:[keys.tuning[i]+row[0]])
+assert.deepEqual(pitches.sort((a,b)=>a-b),[24,36,48,60,67,70,95])
+const drum=band.song.tracks[2]
+ensureTab(band.song,drum)
+assert.equal(drum.events[0][0][0],36)
+console.log('Pitched grids and unchanged percussion passed')

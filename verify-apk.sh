@@ -7,7 +7,16 @@ signer=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #[0-
 test "$signer" = "a97178fa0b5c3397584370e85ea5cc02087700dae80f6edb3e9292fb5e19a88d"
 test "$(unzip -p "$apk" assets/release-repo.txt)" = "serterr123/Fretline"
 python3 build.py
-unzip -p "$apk" assets/Fretline.html | cmp - build/Fretline.html
+unzip -p "$apk" assets/Fretline.html | cmp - build/Android.html
+python3 - "$apk" <<'PYVERIFY'
+import sys,zipfile
+from pathlib import Path
+with zipfile.ZipFile(sys.argv[1]) as apk:
+    for i in range(129):
+        clip=f'sounds/{i}.ogg'
+        if apk.read('assets/'+clip)!=(Path('build')/clip).read_bytes():
+            raise SystemExit('Incorrect sound asset '+clip)
+PYVERIFY
 "$tools/aapt2" dump badging "$apk" > build/package.txt
 pattern="^package: name='app[.]fretline[.]tabs' versionCode='([1-9][0-9]{0,8})' versionName='0[.]3[.]([1-9][0-9]{0,8})'"
 [[ $(head -1 build/package.txt) =~ $pattern ]]

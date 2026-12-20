@@ -6,6 +6,7 @@ with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  page.set_default_timeout(4000)
+ page.set_default_navigation_timeout(30000)
  errors=[];clicked=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  def serve(r):
@@ -15,7 +16,7 @@ with sync_playwright() as pw:
   r.fulfill(status=204)
  page.route('**/*',serve)
  page.goto(url)
- page.click('#library')
+ page.click('#logo');page.click('#library')
  page.wait_for_selector('.appUpdates')
  page.screenshot(path=str(base/'build/updates.png'))
  page.tap('.appUpdates')

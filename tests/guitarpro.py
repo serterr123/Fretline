@@ -16,6 +16,7 @@ with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':360,'height':720},is_mobile=True,has_touch=True)
  page.set_default_timeout(5000)
+ page.set_default_navigation_timeout(30000)
  errors=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.on('console',lambda m: print(m.type,m.text[:200]) if m.type=='error' else None)
@@ -27,10 +28,13 @@ with sync_playwright() as pw:
   page.set_viewport_size({'width':w,'height':720})
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
   if w<=680:
+   page.tap('#logo')
    assert page.evaluate('''[...document.querySelectorAll('.actions button')].every(b=>b.offsetHeight>=48 && b.getBoundingClientRect().top>=13 && b.scrollWidth<=b.clientWidth)'''),w
+   page.tap('#closeMenu')
  page.set_viewport_size({'width':360,'height':720})
  page.screenshot(path=str(folder/'s23.png'))
  def load(path):
+  page.tap('#logo')
   with page.expect_file_chooser() as picker:page.tap('#import')
   picker.value.set_files(path)
   page.wait_for_selector('#importTab,#retry')

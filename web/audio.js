@@ -56,7 +56,7 @@ function sound(s,fret,track=activeTrack()){
 function damp(v,t){
  if(!v)return
  v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.009)
- try{v.p.stop(t+.06)}catch{}
+ if(!v.sample)try{v.p.stop(t+.06)}catch{}
 }
 let channels=[]
 const tracks=()=>song.tracks||[song]
@@ -91,8 +91,62 @@ function route(ch,p,g){
  ch.sources.add(p)
  p.onended=()=>{ch.sources.delete(p);p.disconnect();g.disconnect()}
 }
+// FluidR3 GM. Each program is a mono Vorbis file containing regularly spaced notes.
+const gmInfo=JSON.parse(document.getElementById("gmInfo").textContent)
+const presets=new Map()
+let decoder,loadId=0
+function programOf(track){
+ return track.percussion?128:track.tone??track.program??25
+}
+function loadPreset(program){
+ if(!presets.has(program)){
+  const entry={}
+  presets.set(program,entry)
+  entry.ready=Promise.resolve().then(async()=>{
+   decoder??=new OfflineAudioContext(1,1,32000)
+   const source=window.FretlineAudio?.preset(program)||document.getElementById('gm'+program)?.textContent
+   if(!source)throw Error('Missing preset '+program)
+   const bytes=atob(source),data=new Uint8Array(bytes.length)
+   for(let i=0;i<bytes.length;i++)data[i]=bytes.charCodeAt(i)
+   entry.buffer=await decoder.decodeAudioData(data.buffer)
+  }).catch(()=>{entry.failed=true})
+ }
+ return presets.get(program).ready
+}
+function prepareSounds(){
+ const ids=new Set(tracks().map(programOf))
+ for(const id of presets.keys())if(!ids.has(id))presets.delete(id)
+ return Promise.all([...ids].map(loadPreset))
+}
+function sampleNote(track,ch,pitch,t,duration,velocity,string){
+ const program=programOf(track),buffer=presets.get(program)?.buffer
+ if(!buffer)return false
+ const [keys,span]=gmInfo[program]
+ const index=keys.reduce((best,k,i)=>Math.abs(pitch-k)<Math.abs(pitch-keys[best])?i:best,0)
+ const source=context.createBufferSource(),g=context.createGain()
+ source.buffer=buffer
+ const rate=track.percussion?1:2**((pitch-keys[index])/12)
+ source.playbackRate.value=rate
+ route(ch,source,g)
+ // Choke notes on the same string, and open hats when a closed hat follows.
+ const slot=track.percussion&&[42,44,46].includes(pitch)?'hat':string
+ if(slot!=null){
+  damp(ch.voices[slot],t)
+  ch.voices[slot]={p:source,g,sample:true}
+ }
+ const available=(span-.012)/rate
+ const end=t+(track.percussion?available:Math.min(available,(duration??2.8)+.065))
+ const gain=(track.percussion ? .99 : .83)*(velocity/100)**1.35
+ g.gain.setValueAtTime(gain,t)
+ g.gain.setValueAtTime(gain,Math.max(t,end-.065))
+ g.gain.linearRampToValueAtTime(0,end)
+ source.start(t,index*span)
+ source.stop(end)
+ return true
+}
 function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null){
  if(!ch){connectTracks();ch=channels[song.selected||0]}
+ if(sampleNote(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+f,t,duration,velocity,s))return
  const p=context.createBufferSource(),g=context.createGain()
  p.buffer=sound(s,f,track);route(ch,p,g)
  damp(ch.voices[s],t);ch.voices[s]={p,g}
@@ -119,6 +173,7 @@ function drumBuffer(pitch){
  return buffer
 }
 function playPitch(track,ch,pitch,t,duration,velocity){
+ if(sampleNote(track,ch,pitch,t,duration,velocity,null))return
  const g=context.createGain(),v=velocity/127
  if(track.percussion){
   const hit=context.createBufferSource()
@@ -140,6 +195,7 @@ function playStep(track,ch,i,when){
   for(const [pitch,duration,velocity] of track.events[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity)
   return
  }
+ for(const [pitch,duration,velocity] of track.extra?.[i]||[])playPitch(track,ch,pitch,when,Math.max(.04,duration*step()),velocity)
  const bar=track.bars[Math.floor(i/gridWidth())]
  if(!bar)return
  let spread=0
@@ -147,10 +203,7 @@ function playStep(track,ch,i,when){
   const fret=bar[s][i%gridWidth()]
   if(fret===null)continue
   const details=track.dynamics?.[i*bar.length+s],duration=details?details[0]*step():null
-  const prog=track.program??25
-  if(prog<24||prog>=28&&prog!==31)
-   playPitch(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+fret,when+spread,Math.max(.04,duration??step()),details?.[1]??100)
-  else pluck(s,fret,when+spread,duration,details?.[1],track,ch)
+  pluck(s,fret,when+spread,duration,details?.[1],track,ch)
   spread+=details?0:.009
  }
 }

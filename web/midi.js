@@ -223,9 +223,65 @@ function arrangement(midi,source=midi.parts){
   }
   const events={}
   for(const n of part.notes)(events[slot(n)]??=[]).push([n.pitch,duration(n),n.velocity])
-  return {...track,events}
+  return part.exact?{...track,events,tuning:part.strings,capo:part.capo}:{...track,events}
  })
  let selected=tracks.findIndex((t,i)=>t.bars&&parts[i].guitar)
  if(selected<0)selected=Math.max(0,tracks.findIndex(t=>t.bars))
  return {song:{tracks,selected,bpm,signature,columns,groups,div,blocks:measures*groups},measures,kept:notes.length,warnings}
+}
+
+// Older imports stored non-guitar parts as pitch events. Build a fret grid
+// on selection so those songs also benefit without reimporting the file.
+function ensureTab(score,track){
+ if(!track.events||track.percussion)return
+ const prog=track.program??0
+ const isBass=prog>=32&&prog<=39||/\bbass\b/i.test(track.name||'')
+ const bowed={40:[76,69,62,55],41:[69,62,55,48],42:[57,50,43,36],43:[43,38,33,28]}
+ const open=(track.tuning||bowed[prog]||(isBass?[43,38,33,28]:tuning)).slice()
+ const capo=track.capo||0
+ const blocks=Object.entries(track.events)
+ // Add low or high strings only where the written pitches require them.
+ for(const [,chord] of blocks)for(const [pitch] of chord){
+  while(open.length<12&&open.at(-1)>0&&pitch-capo<open.at(-1))open.push(Math.max(0,open.at(-1)-5))
+  while(open.length<12&&pitch-capo>open[0]+24)open.unshift(Math.min(127,open[0]+5))
+ }
+ const width=score.columns,placed=[],extra={}
+ const held=new Map()
+ let hand=3
+ for(const [key,chord] of blocks){
+  const at=Number(key),used=new Set()
+  for(const note of [...chord].sort((a,b)=>a[0]-b[0])){
+   const [pitch,duration,velocity]=note
+   let best=-1,cost=Infinity
+   for(let s=0;s<open.length;s++){
+    const f=pitch-capo-open[s]
+    if(f<0||f>24||used.has(s))continue
+    const weight=f*.75+Math.abs(f-hand)*.45+(held.get(s)>at?9:0)
+    if(weight<cost){best=s;cost=weight}
+   }
+   if(best===-1){
+    // Wide keyboard chords may require additional strings. Keep impossible
+    // unisons in the backing audio rather than discarding their pitches.
+    if(open.length>=12||pitch<capo){(extra[key]??=[]).push(note);continue}
+    best=open.length
+    open.push(Math.max(0,pitch-capo-3))
+   }
+   const fret=pitch-capo-open[best]
+   used.add(best);held.set(best,at+duration)
+   if(fret)hand=fret
+   placed.push([at,best,fret,duration,velocity])
+  }
+ }
+ const order=open.map((_,i)=>i).sort((a,b)=>open[b]-open[a])
+ const bars=[],dynamics={}
+ for(const [at,index,fret,duration,velocity] of placed){
+  const b=Math.floor(at/width),s=order.indexOf(index)
+  while(bars.length<=b)bars.push(blank(width,open.length))
+  bars[b][s][at%width]=fret
+  dynamics[at*open.length+s]=[duration,velocity]
+ }
+ track.tuning=order.map(i=>open[i])
+ track.bars=bars;track.dynamics=dynamics
+ if(Object.keys(extra).length)track.extra=extra
+ delete track.events
 }

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
   p.click('[data-bar="0"] [data-string="3"][data-col="4"]')
   p.screenshot(path=str(base/f'build/pad{w}.png'))
   p.click('[data-key="7"]')
-  p.click('#new');p.fill('#name','Test');p.click('#form button')
+  p.click('#logo');p.click('#new');p.fill('#name','Test');p.click('#form button')
   p.click('.cell >> nth=1');p.click('[data-key="more"]');p.click('[data-key="21"]')
   p.click('#play')
   assert p.evaluate('scheduledStart===0')
@@ -30,13 +30,13 @@ with sync_playwright() as pw:
   p.reload();assert p.locator('.cell >> nth=1').inner_text()=='21'
   p.click('#add');assert p.locator('.grid').count()==2
   p.click('#undo');assert p.locator('.grid').count()==1
-  p.click('#library');p.locator('#list .item').nth(1).locator('button').first.click()
+  p.click('#logo');p.click('#library');p.locator('#list .item').nth(1).locator('button').first.click()
   assert p.locator('.grid').count()==8
-  p.click('#new');p.fill('#name','Test paste')
+  p.click('#logo');p.click('#new');p.fill('#name','Test paste')
   p.fill('#paste','e|----3----5--|\nB|----0-------|\nG|------------|\nD|------------|\nA|------------|\nE|----0-------|')
   p.click('#form button')
   assert p.locator('.grid').count()==1
-  p.click('#tempo');p.click('#faster');p.click('#done')
+  p.click('#logo');p.click('#tempo');p.click('#faster');p.click('#done')
   assert p.inner_text('#bpm')=='97'
   p.click('#play');p.wait_for_timeout(550)
   render=p.evaluate("""async()=>{

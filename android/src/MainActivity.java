@@ -56,6 +56,19 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        // Only the numbered, packaged audio presets are exposed to the offline page.
+        web.addJavascriptInterface(new Object(){
+            @JavascriptInterface public String preset(int id){
+                if(id<0||id>128)return "";
+                try(InputStream in=getAssets().open("sounds/"+id+".ogg");
+                    ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+                    byte[] buf=new byte[16384];
+                    int n;
+                    while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
+                    return android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP);
+                }catch(IOException e){return "";}
+            }
+        },"FretlineAudio");
         web.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> reply,FileChooserParams params) {
                 completePicker(null);
@@ -89,7 +102,7 @@ public final class MainActivity extends Activity {
         } catch(IOException e){throw new IllegalStateException(e);}
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{if(modal.open)modal.close();else if(!pad.hidden)closePad();else return false;return true})()",r->{
+        web.evaluateJavascript("(()=>{if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else return false;return true})()",r->{
             if(!"true".equals(r))finish();
         });
     }

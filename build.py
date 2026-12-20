@@ -1,5 +1,5 @@
 from pathlib import Path
-import base64
+import base64,json
 base=Path(__file__).parent
 web=base/'web'
 def data(path,mime):
@@ -11,5 +11,18 @@ reader+=(web/'vendor/alphaTab.min.js').read_text()+'\n'+(web/'guitarpro.js').rea
 if '</script' in reader.lower():
  raise ValueError('Unsafe inline worker source')
 html=(web/'index.html').read_text().replace('/*CSS*/',css).replace('/*JS*/',js).replace('/*WORKER*/',reader)
-(base/'build').mkdir(exist_ok=True)
-(base/'build/Fretline.html').write_text(html+'\n<!--\n'+(web/'OFL.txt').read_text()+'\n-->\n')
+build=base/'build'
+(build/'sounds').mkdir(exist_ok=True,parents=True)
+index,bank=(web/'vendor/fluid.bank').read_bytes().split(b'\n',1)
+clips=[]
+metadata=[]
+for program,(start,size,keys,span) in enumerate(json.loads(index)):
+ clip=bank[start:start+size]
+ assert clip.startswith(b'OggS') and len(clip)==size
+ (build/'sounds'/f'{program}.ogg').write_bytes(clip)
+ metadata.append([keys,span])
+ clips.append(f'<script type="application/octet-stream" id="gm{program}">'+base64.b64encode(clip).decode()+'</script>')
+html=html.replace('/*GM_INFO*/',json.dumps(metadata,separators=(',',':')))
+html+='\n<!--\n'+(web/'OFL.txt').read_text()+'\n'+(web/'vendor/fluid.LICENSE').read_text()+'\n-->\n'
+(build/'Android.html').write_text(html.replace('<!--GM_BANK-->',''))
+(build/'Fretline.html').write_text(html.replace('<!--GM_BANK-->','\n'.join(clips)))

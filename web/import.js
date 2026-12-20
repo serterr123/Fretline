@@ -71,7 +71,8 @@ function scorePreview(midi,title){
    octave.hidden=$('#pitchLabel').hidden=!!fixed
    if(fixed)octave.value='0'
    $('.importHelp').textContent=(all?'Play all tracks together. Tap a track to view it, or use Mute and Solo in the bottom panel.':
-     nativePart?'This track plays its original pitches. Tap a beat to seek.':
+     chosen?.percussion?'Tap a beat to seek in the drum grid.':
+     nativePart?'Fretline assigns strings and frets while keeping the original pitches.':
      chosen?.exact?'Keeps the written strings and frets.':'Fretline suggests positions for standard tuning. You can edit any fret after import.')+
      (midi.gp?' Repeats play once. Effects are simplified.':'')
    preview=all?arrangement(midi):nativePart?arrangement(midi,[chosen]):midiToTab(midi,+part.value,+octave.value)

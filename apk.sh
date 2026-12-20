@@ -7,7 +7,8 @@ tools="${BUILD_TOOLS:-$sdk/android-15}"
 android="${ANDROID_JAR:-$sdk/android-35/android.jar}"
 target=$(mktemp -d "$PWD/build/android.XXXXXX")
 mkdir -p "$target"/{assets,classes,dex}
-cp build/Fretline.html "$target/assets/"
+cp build/Android.html "$target/assets/Fretline.html"
+cp -r build/sounds "$target/assets/"
 python3 release_config.py "$target"
 "$tools/aapt2" compile --dir android/res -o "$target/res.zip"
 "$tools/aapt2" link -I "$android" -A "$target/assets" --manifest "$target/AndroidManifest.xml" --java "$target" -o "$target/base.apk" "$target/res.zip"

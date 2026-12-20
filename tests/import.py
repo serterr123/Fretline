@@ -25,7 +25,7 @@ with sync_playwright() as pw:
   if os.environ.get('PREVIOUS'):
    assert p.inner_text('#title')=='Previously saved'
    assert p.locator('.cell').nth(1).inner_text()=='4'
-  p.wait_for_selector('#import')
+  p.click('#logo');p.wait_for_selector('#import')
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
   with p.expect_file_chooser() as picker:p.click('#import')
   picker.value.set_files(folder/'Fretline-demo.mid')
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
   p.set_input_files('#file',dict(name='broken.mid',mimeType='audio/midi',buffer=b'bad data'))
   p.wait_for_selector('#retry')
   assert 'Standard MIDI' in p.inner_text('#err')
-  p.click('#close');p.click('#library')
+  p.click('#close');p.click('#logo');p.click('#library')
   if os.environ.get('PREVIOUS'):
    p.get_by_text('Previously saved').click()
    assert p.locator('.cell').nth(1).inner_text()=='4'

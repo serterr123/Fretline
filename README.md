@@ -4,20 +4,20 @@
 
 Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. Import uses the system file picker.
 
-Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
+Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Playback speed and Track sound. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
 
-Each bar has eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses lightweight synthesized sounds for guitar, bass, drums and other instruments.
+Each bar has eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses offline General MIDI samples. Tap a track name, then the pick logo, to choose a different sound for that track. Choose Original to return to the imported instrument.
 
 My tabs stores changes in the current browser profile or Android app data. Moving the HTML file, clearing site data, private browsing or uninstalling the app may remove access to saved tabs. There is no cloud account or sync.
 
 ## Import MIDI or Guitar Pro
 
-Tap **Import**, pick a file up to 8 MB, leave **All instruments** selected and tap **Import as new tab**. Fretline reads the file on the device. You can still select just one part. Tabs imported before 0.3.3 contain only the notes you previously selected. Reimport the original file to recover all parts as a new song. Your existing tabs stay in My tabs.
+Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave **All instruments** selected and tap **Import as new tab**. Fretline reads the file on the device. You can still select just one part. Tabs imported before 0.3.3 contain only the notes you previously selected. Reimport the original file to recover all parts as a new song. Your existing tabs stay in My tabs.
 
 ### Tracks panel
 
-- Press **Play** to hear the tracks together. Tap a track name to display its part without changing playback position. Guitar and bass tabs are editable. Pitch and drum grids are for viewing and seeking.
-- **Mute** turns off one track. **Solo** plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
+- Press **Play** to hear the tracks together. Tap a track name to display its part without changing playback position. Every pitched part uses an editable fret grid, including older multitrack imports. Where the source has no playable fingering, the app estimates string positions and may add strings to fit the pitch range. Notes that cannot fit a 12-string grid remain in playback. Drums keep their beat grid.
+- **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
 - The colored strips show bars that have note starts. Tap a strip to jump to a bar. Scroll the panel for more tracks. Tap **Tracks** to collapse or reopen it. Each song saves its mix on this device.
 
 **Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves and dead notes are omitted. Repeats play once. Effects and changes to tempo and meter are simplified.
@@ -30,7 +30,7 @@ The display uses eighths, triplets or sixteenths based on note starts. For reada
 
 ## Android updates
 
-From version 0.3.1, official APKs come with the update source included. In 0.3, open **My tabs → App updates**, enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
+From version 0.3.1, official APKs come with the update source included. Open **Pick logo → My tabs → App updates** (in earlier versions, **My tabs → App updates**), enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
 
 When you choose Update, Fretline downloads the APK to its private cache and verifies its size, GitHub checksum, package name, higher version code and matching signing certificate. Android handles installation and asks for confirmation. On first use it may ask you to allow Fretline as an install source. Saved tabs and imported files are never sent to GitHub. See RELEASES.md for setup and limitations.
 
@@ -49,3 +49,9 @@ Fretline bundles the unmodified [alphaTab 1.9.0](https://www.npmjs.com/package/@
 Run `python3 tests/guitarpro.py` after building the HTML for the generated two-part GP test. Optional GP_FIXTURES points to a directory with old.gp3, old.gp4 and old.gp5 (quarter notes at frets 5, 7, 9 and 10 on string two), plus the alphaTab test scores guitarpro6/chords.gpx and guitarpro8/accentuations.gp saved as chords.gpx and accents.gp.
 
 Run `python3 tests/mixer.py` after the HTML build and MIDI tests to verify multitrack audio, selection, editing and persistence. It generates an original four-track Guitar Pro practice file in build/band.gp.
+
+## Instrument sounds
+
+The offline bank contains rendered notes from [FluidR3 GM](https://packages.debian.org/stable/fluid-soundfont-gm), copyright Frank Wen and Toby Smithe, distributed under the [MIT license](web/vendor/fluid.LICENSE). The bank covers all 128 General MIDI programs and standard percussion. Nearby pitches use transposed samples. Long notes are limited by the recorded sample length. A synthesized fallback handles unavailable decoders.
+
+The Android app loads numbered samples from its APK. Desktop builds embed them in the standalone HTML. Both decode the current song's instruments locally. The bank is included in source, so no download or audio tools are needed to build the app. To regenerate it, run `python3 tools/render_bank.py path/to/FluidR3_GM.sf2` with libfluidsynth.so.3, NumPy and FFmpeg installed. Run `python3 tests/sounds.py release/Fretline.apk` to check decoding from APK assets and render a sample in build/sounds.wav.

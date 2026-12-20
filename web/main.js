@@ -61,7 +61,7 @@ function headline(){
  $('#hint').textContent=track.events?'Tap a beat to start there. Switch to a tab track to edit frets.':'Select a string to enter a fret. Notes in the same column play together.'
  $('#add').disabled=!!track.events
  score.setAttribute('aria-label',track.events?track.instrument+' notes':'Tablature')
- $('#title').textContent=song.name
+ $('#menuTitle').textContent=$('#title').textContent=song.name
  document.title=song.name+' · Fretline'
  $('#counts').textContent=measures(song)+(measures(song)===1?' bar':' bars')
  $('#meter').textContent=song.signature||'4/4'
@@ -94,7 +94,8 @@ function barLabel(b){
 }
 function draw(refreshMixer=true){
  const track=activeTrack()
- if(refreshMixer)renderMixer()
+ ensureTab(song,track)
+ if(refreshMixer){renderMixer();prepareSounds()}
  score.classList.toggle('eventScore',!!track.events)
  score.style.setProperty('--rows',rows())
  score.style.setProperty('--cols',gridWidth())
@@ -191,6 +192,7 @@ $('#add').onclick=()=>{
  save();draw();showCursor(cursor,true)
 }
 function stop(){
+ loadId++
  playing=false;clearInterval(clock);cancelAnimationFrame(frame);silence()
  $('#play').innerHTML=icon('play')+'Play'
 }
@@ -222,15 +224,19 @@ function tick(){
  timing(t)
  frame=requestAnimationFrame(tick)
 }
-function start(){
+async function start(){
  closePad();unlock();silence()
  if(!tracks().some(t=>t.events||t.bars.some(bar=>bar.some(row=>row.some(v=>v!=null))))){message('Select a string and enter a fret to start.');return}
  if(edited||cursor>=length())cursor=0
  edited=false
- connectTracks()
- playing=true;playingStep=-1;scheduledStart=scheduled=cursor
- origin=context.currentTime+.035-cursor*step()
+ const id=++loadId
+ playing=true
  $('#play').innerHTML=icon('pause')+'Pause'
+ await prepareSounds()
+ if(loadId!==id||!playing)return
+ connectTracks()
+ playingStep=-1;scheduledStart=scheduled=cursor
+ origin=context.currentTime+.035-cursor*step()
  showCursor(cursor,true)
  schedule();clock=setInterval(schedule,35);frame=requestAnimationFrame(tick)
 }
@@ -273,6 +279,35 @@ function writeTitle(create){
   }catch(err){$('#err').textContent=err.message}
  }
 }
+const menu=$('#menu')
+const toneChoices=[24,25,26,27,28,29,30,31,32,33,34,35,38,0,16,40,48,56,73]
+$('#logo').onclick=()=>{
+ closePad()
+ const track=activeTrack(),tone=$('#tone')
+ $('#toneControl').hidden=!!track.percussion
+ $('#toneControl label').textContent='Track sound · '+(song.tracks?track.name:track.trackName||'Guitar')
+ tone.replaceChildren(new Option('Original · '+instrumentName(track),''))
+ for(const program of toneChoices)tone.add(new Option(instrumentName({program}),program))
+ tone.value=track.tone??''
+ menu.showModal()
+}
+$('#tone').onchange=e=>{
+ const wasPlaying=playing
+ stop()
+ const t=activeTrack()
+ if(e.target.value==='')delete t.tone
+ else t.tone=Number(e.target.value)
+ save();renderMixer();prepareSounds()
+ if(wasPlaying)start()
+}
+$('#closeMenu').onclick=()=>menu.close()
+menu.addEventListener('click',e=>{
+ if(e.target.closest('.actions button'))menu.close()
+ if(e.target===menu){
+  const r=menu.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()
+ }
+},true)
 $('#new').onclick=()=>writeTitle(true)
 $('#rename').onclick=()=>writeTitle(false)
 $('#library').onclick=()=>{
@@ -313,7 +348,7 @@ $('#tempo').onclick=()=>{
  $('#done').onclick=()=>modal.close()
 }
 document.addEventListener('keydown',e=>{
- if(modal.open||e.target.tagName==='INPUT')return
+ if(modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#undo').click();return}

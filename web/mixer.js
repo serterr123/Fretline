@@ -57,13 +57,13 @@ function renderMixer(){
   row.style.setProperty('--color',trackColors[i%trackColors.length])
   const name=song.tracks?track.name:track.trackName||'Guitar'
   row.innerHTML='<button class="pickTrack"><b></b><span><strong></strong><small></small></span></button>'+
-   '<button class="mute">Mute</button><button class="solo">Solo</button>'+
+   '<button class="mute" title="Mute">M</button><button class="solo" title="Solo">S</button>'+
    '<input type="range" min="0" max="100" step="1">'+
    '<button class="overview">'+activity(track)+'</button>'
   const pick=row.querySelector('.pickTrack')
   pick.querySelector('b').textContent=i+1
   pick.querySelector('strong').textContent=name
-  pick.querySelector('small').textContent=track.instrument||'Acoustic guitar'
+  pick.querySelector('small').textContent=track.tone!=null?instrumentName({program:track.tone}):track.instrument||instrumentName(track)
   pick.title=name
   pick.onclick=()=>{
    if(!song.tracks||activeTrack()===track)return
@@ -73,7 +73,7 @@ function renderMixer(){
   }
   for(const key of ['mute','solo']){
    const toggle=row.querySelector('.'+key)
-   toggle.setAttribute('aria-label',toggle.textContent+' '+name)
+   toggle.setAttribute('aria-label',toggle.title+' '+name)
    toggle.onclick=()=>{
     track[key]=!track[key]
     if(track[key])track[key==='mute'?'solo':'mute']=false
