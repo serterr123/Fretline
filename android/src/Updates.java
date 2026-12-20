@@ -71,7 +71,7 @@ final class Updates {
         field.setText(source());box.addView(field);
         CheckBox auto=new CheckBox(host);auto.setText("Check once a day when I open Fretline");
         auto.setChecked(prefs.getBoolean("auto",true));box.addView(auto);
-        TextView note=new TextView(host);note.setText("Your tabs and MIDI files stay on this device.");box.addView(note);
+        TextView note=new TextView(host);note.setText("Your tabs and imported files stay on this device.");box.addView(note);
         AlertDialog d=new AlertDialog.Builder(host).setTitle("App updates").setView(box)
             .setPositiveButton("Check now",null).setNeutralButton("Save",null).setNegativeButton("Cancel",null).create();
         d.show();

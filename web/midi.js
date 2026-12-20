@@ -111,10 +111,13 @@ function midiFingering(notes,position,held,at){
 
 function midiToTab(midi,partIndex,shift=0){
  const {ppq,meter}=midi
+ const part=midi.parts[partIndex]
+ const preserveStrings=part?.exact&&!shift
  const notes=partIndex===-1?midi.parts.flatMap(p=>p.notes):midi.parts[partIndex].notes
  if(notes.length>40000)throw Error('Select a smaller part with up to 40,000 notes.')
  let beats=meter.num*4/meter.den,signature=meter.num+'/'+meter.den
  const warnings=[]
+ if(part?.skipped)warnings.push(part.skipped+' muted or unsupported notes skipped.')
  if(beats<1||beats>12||!Number.isInteger(2*beats)){
   beats=4;signature='4/4';warnings.push('Unusual time signature displayed in 4/4.')
  }
@@ -132,7 +135,7 @@ function midiToTab(midi,partIndex,shift=0){
  let excluded=0,rounded=0,last=0
  for(const n of notes){
   const pitch=n.pitch+shift
-  if(pitch<40||pitch>88){excluded++;continue}
+  if(preserveStrings?n.f>24:pitch<40||pitch>88){excluded++;continue}
   const exact=n.tick/ppq*div,slot=Math.round(exact)
   if(Math.abs(exact-slot)>.055)rounded++
   const end=n.end>n.tick?slot+(n.end-n.tick)*div/ppq:slot+1
@@ -142,13 +145,15 @@ function midiToTab(midi,partIndex,shift=0){
  }
  if(!blocks.size)throw Error('No notes fit frets 0–24. Try another part or change the octave.')
  const measures=Math.ceil(last/width)
- if(measures>256||measures*width>4096)throw Error('Choose a shorter MIDI part of up to 256 bars.')
+ if(measures>256||measures*width>4096)throw Error('Choose a shorter part with up to 256 bars and 4,096 steps.')
  const bars=Array.from({length:measures*groups},()=>blank(columns))
  const held=Array(6).fill(0),dynamics={}
  let position=3,kept=0
  for(const at of [...blocks.keys()].sort((a,b)=>a-b)){
   const chord=blocks.get(at).sort((a,b)=>b.pitch-a.pitch)
-  const fingers=midiFingering(chord,position,held,at)
+  // Keep the written fingering, including unisons played on different strings.
+  const fingers=preserveStrings?[...new Map(chord.map(note=>[note.s,{s:note.s,f:note.f,note}])).values()]:
+   midiFingering(chord,position,held,at)
   const fretted=fingers.filter(x=>x.f>0)
   if(fretted.length)position=fretted.reduce((n,x)=>n+x.f,0)/fretted.length
   for(const {s,f,note} of fingers){
@@ -162,5 +167,8 @@ function midiToTab(midi,partIndex,shift=0){
  if(excluded)warnings.push(excluded+' out-of-range '+(excluded===1?'note was':'notes were')+' skipped.')
  if(unmatched)warnings.push(unmatched+' notes could not fit the available strings.')
  if(rounded)warnings.push('Timing rounded to the nearest sixteenth note.')
- return {song:{bars,bpm,signature,groups,columns,div,dynamics},measures,kept,warnings}
+ const song={bars,bpm,signature,groups,columns,div,dynamics}
+ if(preserveStrings){song.tuning=part.strings;song.capo=part.capo}
+ if(midi.gp)song.guitarPro=true
+ return {song,measures,kept,warnings}
 }

@@ -25,9 +25,9 @@ with sync_playwright() as pw:
   if os.environ.get('PREVIOUS'):
    assert p.inner_text('#title')=='Previously saved'
    assert p.locator('.cell').nth(1).inner_text()=='4'
-  p.wait_for_selector('#midi')
+  p.wait_for_selector('#import')
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  with p.expect_file_chooser() as picker:p.click('#midi')
+  with p.expect_file_chooser() as picker:p.click('#import')
   picker.value.set_files(folder/'Fretline-demo.mid')
   p.wait_for_selector('#importTab')
   p.screenshot(path=str(folder/f'MIDI-{w}.png'))

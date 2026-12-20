@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.ActivityNotFoundException;
 import android.net.Uri;
 import android.widget.Toast;
+import android.widget.FrameLayout;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
@@ -14,7 +15,7 @@ import java.io.*;
 public final class MainActivity extends Activity {
     private WebView web;
     private Updates updates;
-    private static final int MIDI_FILE=23;
+    private static final int SCORE_FILE=23;
     private ValueCallback<Uri[]> pending;
     private void completePicker(Uri uri) {
         ValueCallback<Uri[]> reply=pending;
@@ -23,7 +24,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode!=MIDI_FILE)return;
+        if(requestCode!=SCORE_FILE)return;
         Uri uri=resultCode==RESULT_OK && data!=null ? data.getData() : null;
         completePicker(uri!=null && "content".equals(uri.getScheme()) ? uri : null);
     }
@@ -32,12 +33,22 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         updates=new Updates(this);
         web=new WebView(this);
-        if(Build.VERSION.SDK_INT>=35)web.setOnApplyWindowInsetsListener((v,insets)->{
-            android.graphics.Insets edges=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-            v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
-            return WindowInsets.CONSUMED;
-        });
-        setContentView(web);
+        // A WebView can draw through its own padding. Size the entire viewport
+        // inside the status bar and camera cutout, including in landscape.
+        FrameLayout root=new FrameLayout(this);
+        root.addView(web,FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT);
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets safe=insets.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                int keyboard=insets.getInsets(WindowInsets.Type.ime()).bottom;
+                v.setPadding(safe.left,safe.top,safe.right,Math.max(safe.bottom,keyboard));
+                return WindowInsets.CONSUMED;
+            });
+        }
+        setContentView(root);
+        root.requestApplyInsets();
         WebSettings settings=web.getSettings();
         settings.setAllowFileAccess(false);
         settings.setBlockNetworkLoads(true);
@@ -49,12 +60,12 @@ public final class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> reply,FileChooserParams params) {
                 completePicker(null);
                 pending=reply;
-                // MIDI may be reported as generic binary data by document providers.
+                // MIDI and Guitar Pro files may be reported as generic binary data by document providers.
                 Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                try {startActivityForResult(intent,MIDI_FILE);}
+                try {startActivityForResult(intent,SCORE_FILE);}
                 catch(ActivityNotFoundException e) {
                     completePicker(null);
                     Toast.makeText(MainActivity.this,"No document picker is available.",Toast.LENGTH_LONG).show();

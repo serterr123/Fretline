@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Android guitar tab editor with MIDI import, playback and daily update checks. Open the APK and choose Update to keep your tabs. Leave your existing app installed." --latest
+            --notes "Guitar tab editor with MIDI and Guitar Pro import, playback and daily update checks. Open the APK and choose Update to keep your tabs. Leave your existing app installed." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

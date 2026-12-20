@@ -18,9 +18,10 @@ function unlock(){
  if(context.state==='suspended')context.resume()
 }
 function sound(s,fret){
- const key=s+'-'+fret
+ const pitch=(song.tuning||tuning)[s]+(song.capo||0)+fret
+ const key=s+'-'+pitch
  if(soundBank.has(key))return soundBank.get(key)
- const fundamental=440*Math.pow(2,([64,59,55,50,45,40][s]+fret-69)/12)
+ const fundamental=440*Math.pow(2,(pitch-69)/12)
  const sr=context.sampleRate,duration=2.9
  const buffer=context.createBuffer(1,Math.floor(sr*duration),sr),a=buffer.getChannelData(0)
  // Advance each partial with a damped oscillator. Higher overtones die away first.
@@ -48,6 +49,7 @@ function sound(s,fret){
   }
   a[i]*=Math.min(1,t*400,(duration-t)*24)
  }
+ if(soundBank.size>=80)soundBank.delete(soundBank.keys().next().value)
  soundBank.set(key,buffer)
  return buffer
 }

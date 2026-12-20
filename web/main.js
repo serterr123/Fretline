@@ -43,7 +43,17 @@ function timing(n){
  $('#elapsed').textContent=time(n*step())
  $('#total').textContent=time(length()*step())
 }
+function stringNames(t){
+ if(!t.tuning||t.tuning.every((v,i)=>v===tuning[i]))return strings
+ return t.tuning.map(n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12])
+}
+function tuningName(t){
+ const labels=stringNames(t)
+ const name=labels===strings?'Standard tuning':labels.slice().reverse().join(' ')
+ return name+(t.capo?' · Capo '+t.capo:'')
+}
 function headline(){
+ $('#tuning').textContent=tuningName(song)
  $('#title').textContent=song.name
  document.title=song.name+' · Fretline'
  $('#counts').textContent=measures(song)+(measures(song)===1?' bar':' bars')
@@ -82,7 +92,7 @@ function draw(){
  score.style.setProperty('--n',n)
  let html=''
  song.bars.forEach((bar,b)=>{
-  if(b%n===0)html+='<div class="line"><div class="strings">'+strings.map(s=>'<span>'+s+'</span>').join('')+'</div>'
+  if(b%n===0)html+='<div class="line"><div class="strings">'+stringNames(song).map(s=>'<span>'+s+'</span>').join('')+'</div>'
   html+='<div class="bar '+(b===song.bars.length-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button></div><div class="grid">'
   for(let s=0;s<6;s++)html+='<div class="string" style="--s:'+s+'"></div>'
   for(let k=1;k<gridWidth();k++)if((b*gridWidth()+k)%(song.div||2)===0)html+='<div class="beat" style="left:'+k*100/gridWidth()+'%"></div>'
@@ -119,7 +129,7 @@ function openPad(b,s,c,upper=false){
  const cur=song.bars[b][s][c]
  cell.classList.add('chosen')
  const start=upper?12:0
- let body='<div class="row"><strong>Fret · '+strings[s]+' string</strong><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
+ let body='<div class="row"><strong>Fret · '+stringNames(song)[s]+' string</strong><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
  for(let i=start;i<=start+12;i++)body+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
  pad.innerHTML=body+'<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
  pad.hidden=false
