@@ -18,8 +18,8 @@ function loadGuitarPro(bytes){
   worker.postMessage(bytes,[bytes.buffer])
  }).finally(()=>{modal.removeEventListener('close',cancel);clearTimeout(timer);worker?.terminate();URL.revokeObjectURL(url)})
 }
-picker.onchange=async()=>{
- const file=picker.files[0]
+picker.onchange=()=>readScoreFile(picker.files[0])
+async function readScoreFile(file,sectionsOnly=false){
  if(!file)return
  try{
   if(file.size>MIDI_LIMIT)throw Error('Choose a MIDI or Guitar Pro file up to 8 MB.')
@@ -33,11 +33,12 @@ picker.onchange=async()=>{
    score=await loadGuitarPro(bytes)
    if(!score||!modal.open||!loading.isConnected)return
   }else throw Error('Choose a Standard MIDI (.mid, .midi) or Guitar Pro file (.gp3, .gp4, .gp5, .gpx, .gp).')
+  if(sectionsOnly){previewSections(score,file.name);return}
   scorePreview(score,score.title||file.name.replace(/\.(midi|mid|gp[3-8x]?)$/i,'').trim().slice(0,64))
  }catch(error){
   dialog('Couldn’t import file','<p id="err" role="alert"></p><button class="primary wide" id="retry">Choose another file</button>')
   $('#err').textContent=error.message
-  $('#retry').onclick=()=>{modal.close();chooseScore()}
+  $('#retry').onclick=()=>{if(sectionsOnly)sectionPicker();else{modal.close();chooseScore()}}
  }finally{picker.value=''}
 }
 function scorePreview(midi,title){
@@ -92,6 +93,10 @@ function scorePreview(midi,title){
     info.append(summary,names)
    }else if(midi.gp&&!nativePart)info.append(tuningName(t),document.createElement('br'))
    info.append(line,t.signature+' · '+({2:'Eighth notes',3:'Triplets',4:'Sixteenth notes',8:'32nd notes'})[t.div]+(midi.drums&&!all&&!chosen?.percussion?' · Drums excluded':''))
+   if(t.sections){
+    const count=Object.keys(t.sections).length
+    info.append(' · '+count+(count===1?' section':' sections'))
+   }
    if(t.repeats){
     const repeat=document.createElement('div')
     repeat.textContent='Repeats · '+t.repeats.map(([start,end,count])=>(start+1)+'–'+(end+1)+' ×'+count).join(', ')

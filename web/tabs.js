@@ -19,7 +19,7 @@ function demo(){
  bars[4][1][6]=5
  bars[5][0][5]=5
  for(let s=0;s<6;s++)bars[7][s][6]=Number(chords[7][5-s])
- return {name:'Sunset Drive',bpm:96,bars}
+ return {name:'Sunset Drive',bpm:96,bars,sections:{0:'Intro',2:'Verse',4:'Chorus',6:'Outro'}}
 }
 // Six lines form a staff. Whitespace between staves and line labels are optional.
 function parseTab(text){

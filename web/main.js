@@ -42,6 +42,7 @@ const length=()=>blockCount(song)*gridWidth()
 const step=()=>60/(song.bpm*(song.div||2))
 function timing(n,elapsed=writtenAt(elapsedStep)===n?elapsedStep:firstPass(n)){
  const total=playLength()
+ updateSection(n)
  elapsedStep=Math.floor(elapsed)
  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',Math.min(100,n*100/length())+'%')
  seek.max=total;seek.value=elapsed
@@ -77,7 +78,7 @@ function setEditing(on){
  closePad();cancelRange()
  editing=on
  for(const cell of score.querySelectorAll('.cell'))cell.disabled=!editing
- modeControls()
+ sectionHeaders();modeControls()
 }
 $('#viewMode').onclick=()=>setEditing(false)
 $('#editMode').onclick=()=>setEditing(true)
@@ -155,7 +156,7 @@ function draw(refreshMixer=true,keepRange=false){
   html+='</div>'+rhythmLane(track,b,slots,bar)+'</div>'
   if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
  }
- score.innerHTML=html;headline();showCursor(cursor)
+ score.innerHTML=html;sectionHeaders();headline();showCursor(cursor)
  if(rangeStart!==null)markRangeStart()
 }
 function closePad(){
@@ -237,6 +238,11 @@ score.onclick=e=>{
   if(cell)finishRange(b*gridWidth()+Number(cell.dataset.at))
   return
  }
+ if(e.target.closest('.sectionMark')){
+  if(canMark())sectionEditor(b/groups())
+  else goToSection(b/groups())
+  return
+ }
  if(e.target.closest('.number')){jump(b*gridWidth());return}
  const stepButton=e.target.closest('.eventStep')
  if(stepButton){jump(b*gridWidth()+Number(stepButton.dataset.col));return}
@@ -282,6 +288,11 @@ $('#undo').onclick=()=>{
  if(!historyStack.length)return
  stop();closePad()
  const old=historyStack.pop()
+ if(old.sections){
+  song.sections=old.sections
+  save();sectionHeaders();modeControls()
+  return
+ }
  if(song.tracks)song.blocks=old.blocks
  Object.assign(activeTrack(),{dynamics:{},palm:{},fx:{},grids:{}},JSON.parse(old.data))
  cursor=Math.min(old.cursor,length()-1);save();draw()
@@ -355,8 +366,10 @@ seek.oninput=()=>{
  elapsedStep=Math.min(+seek.value,playLength()-1);cursor=writtenAt(elapsedStep);timing(cursor,elapsedStep);showCursor(cursor)
 }
 seek.onchange=()=>{if(resumeSeek)start();else showCursor(cursor,true);resumeSeek=false}
-function dialog(title,content){
- stop();closePad()
+$('#sectionMenu').onclick=sectionPicker
+function dialog(title,content,keepPlaying=false){
+ if(!keepPlaying)stop()
+ closePad()
  $('#body').innerHTML='<div class="row"><h2>'+title+'</h2><button class="square" id="close" aria-label="Close">'+icon('close')+'</button></div>'+content
  $('#close').onclick=()=>modal.close()
  if(!modal.open)modal.showModal()

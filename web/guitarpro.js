@@ -120,7 +120,12 @@ function readGuitarPro(bytes){
   }
  }
  if(!parts.length)throw Error(drums||muted?'unpitched':'empty')
- return {gp:true,repeats:scoreRepeats(score.masterBars),title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums,
+ const markers=[]
+ for(const bar of score.masterBars){
+  const name=bar.section?.text?.trim()||bar.section?.marker?.trim()
+  if(name)markers.push({tick:bar.start,name:name.slice(0,120)})
+ }
+ return {gp:true,markers,repeats:scoreRepeats(score.masterBars),title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums,
   tempoChanges:score.masterBars.some(b=>b.tempoAutomations?.some(t=>t.value!==score.tempo)),
   meterChanges:score.masterBars.some(b=>b.timeSignatureNumerator!==meter.num||b.timeSignatureDenominator!==meter.den)}
 }

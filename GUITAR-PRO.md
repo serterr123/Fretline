@@ -1,4 +1,4 @@
-# Guitar Pro features in Fretline 0.3.10
+# Guitar Pro features in Fretline 0.3.11
 
 The biggest improvement for a fast riff comes from keeping its original timing. A denser grid alone still rounds a slightly early or late pick stroke. Fretline now stores the difference between the displayed position and the original note start, and uses that difference during playback.
 
@@ -12,6 +12,8 @@ The biggest improvement for a fast riff comes from keeping its original timing. 
 6. Try **Bend → Bend & release → Full → Apply** on a half note to raise pitch two semitones and return. Follow the upward arrow to **full** and the downward arrow back to the string. For downward movement try **Tremolo → Tremolo bar → Dip & return**.
 7. Pinch to zoom or use **Pick logo → Sheet zoom**. Try 40% for an overview. In a densely subdivided line, swipe sideways to reach additional frets.
 
+8. Tap the section under the song title and pick a destination by name, bar or start time. In Edit, choose **+ Section** beside a bar number for a new heading. Use **Load from file** in the section list to add missing markers from the original score.
+
 ## Feature review
 
 This review covers the musical tools and workflow relevant to a phone tab editor. GP5 file support was checked against the version-specific reader, its inherited effects and original test scores. The current Guitar Pro guide also describes tools added in later versions. The list distinguishes current Fretline support from ideas for future releases.
@@ -20,7 +22,7 @@ This review covers the musical tools and workflow relevant to a phone tab editor
 | --- | --- | --- |
 | Fretted instruments | Editable tab, chords, imported tuning and capo, bass and extended-range strings | Tuning and capo editor, alternate fingerings, string reassignment and transposition |
 | Rhythm | Whole through 32nd lengths, dotted duration, eighths, triplets, sixteenths and 32nds, imported timing offsets | Independent voices, rest symbols, ties as editable notation, grace-note placement, arbitrary and nested tuplets |
-| Song structure | Starting tempo and meter, editable tempo, seek, bar navigation and simple repeat playback | Tempo changes, mixed meters, pickups, swing settings, repeat editing, alternate endings, markers, segno and coda |
+| Song structure | Starting tempo and meter, editable tempo, seek, bar navigation, section headings and jumps, and simple repeat playback | Tempo changes, mixed meters, pickups, swing settings, repeat editing, alternate endings, segno and coda |
 | Fretting hand | Hammer-on, pull-off, trill with second fret, light and hard vibrato, bend and release presets, pre-bends, shift and legato slides, slides into and out of notes | Freehand curves, pick slides and fret noise |
 | Picking hand | Tapping, tremolo picking, tremolo-bar pitch curves, chords, palm mute and PM ranges | Pick direction, brush strokes, rasgueado, slap and pop |
 | Attack and sustain | Dead strings, ghost notes, accents, staccato, let ring, imported velocity | Editable dynamic levels, heavy accent distinction, crescendo, decrescendo, fades and volume swells |

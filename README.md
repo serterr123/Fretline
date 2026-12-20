@@ -12,6 +12,16 @@ New bars start with eight eighth-note positions in 4/4. The tempo control adjust
 
 My tabs stores changes in the current browser profile or Android app data. Moving the HTML file, clearing site data, private browsing or uninstalling the app may remove access to saved tabs. There is no cloud account or sync.
 
+## Song sections
+
+The name below the song title follows the playback cursor. The number beside it is the current written bar. Tap the name to jump to a section in View or Edit. Choosing a section during playback keeps the music going from that bar. Each occurrence of a name has its own bar number and start time. A jump to a repeated passage selects the first pass.
+
+- Choose **Edit** beside Tracks, then tap **+ Section** next to a bar number. Choose a preset such as Verse or Chorus or type your own heading. Save it to mark that bar across all instruments.
+- Tap a bold heading in Edit to rename, move or remove it. You can also tap the name under the title and use the pencil in the list. Undo reverses a section change.
+- New Guitar Pro and MIDI imports read section markers automatically. A marker applies at the start of its bar. The first nonempty marker in a bar wins. The app uses the starting meter for the whole song.
+- To restore headings to a tab saved in an older version, choose **Edit → Sections → Load from file** and pick the original score. Check the preview and tap **Add sections**. Fretline adds missing headings by written bar number and keeps all existing headings, frets, sounds and tracks. Use the same arrangement so the bars line up.
+- If a song has no markers, the button reads **Sections**. Before the first marker it reads **Start**. Time signature and total bars are available from the pick logo.
+
 ## Sheet zoom and palm muting
 
 Pinch the sheet with two fingers or open **Pick logo → Sheet zoom** and tap **−** or **+**. Tap the percentage to reset to 100%. Zoom ranges from 40% to 150% and is saved on the device. The sheet fits more bars on each line when space allows. The controls and mixer stay the same size. On a computer, hold Ctrl and scroll over the sheet.
@@ -103,3 +113,5 @@ The Android app loads numbered samples from its APK. Desktop builds embed them i
 Run `python3 tests/expression.py` after building to check the phone controls, imported techniques and playback pitch curves.
 
 Run `python3 tests/view_mode.py` to check touch scrolling, switching modes, bend symbols and alignment across zoom levels.
+
+Run `node tests/midi.js` followed by `python3 tests/sections.py` to test section imports, repeated names, playback jumps, marker editing and merging.

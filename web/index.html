@@ -5,7 +5,7 @@
 <body>
 <dialog id="menu" aria-label="Fretline menu">
  <div class="row"><h2>Fretline</h2><button class="square" id="closeMenu" aria-label="Close menu"><i data-i="close"></i></button></div>
- <div class="menuSong"><strong id="menuTitle"></strong><small id="tuning"></small></div>
+ <div class="menuSong"><strong id="menuTitle"></strong><small><span id="meter"></span> · <span id="counts"></span></small><small id="tuning"></small></div>
  <div id="zoomControl" role="group" aria-label="Sheet zoom">
   <strong>Sheet zoom</strong>
   <button id="zoomOut" aria-label="Zoom out"><i data-i="minus"></i></button>
@@ -27,7 +27,9 @@
   <div class="player">
    <div id="rangeHint" role="status" hidden><strong>PM</strong>Tap the last note<button id="cancelRange">Cancel</button></div>
    <button id="logo" title="Fretline menu" aria-label="Fretline menu" aria-haspopup="dialog"><svg viewBox="0 0 36 38" aria-hidden="true"><path fill="#5547ed" d="M2 7C5-1 30-1 34 7c4 8-9 30-16 30S-2 15 2 7"/><path d="m10 18 5-9m-1 15 8-15m-4 19 10-19" stroke="white" stroke-width="2.8" stroke-linecap="round"/></svg><i data-i="down"></i></button>
-   <div class="now"><h1 id="title"></h1><div><span id="meter"></span> · <span id="counts"></span></div></div>
+   <button class="now" id="sectionMenu" aria-haspopup="dialog">
+    <strong id="title"></strong><span class="where"><b id="sectionName">Sections</b><i data-i="down"></i><small id="sectionBar">1</small></span>
+   </button>
    <button id="play" class="primary"><i data-i="play"></i>Play</button>
    <button id="reset" class="square" title="Back to start" aria-label="Back to start"><i data-i="reset"></i></button>
    <div class="timeline"><time id="elapsed">0:00</time><input type="range" min="0" max="63" value="0" step="1" id="seek" aria-label="Playback position"><time id="total"></time></div>

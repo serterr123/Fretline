@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Tabs open in View for scrolling and playback. Tap Edit beside Tracks to change notes. Bends and releases now show curved arrows and pitch amounts directly on the sheet. Waves show vibrato depth and slashes show tremolo picking. Existing saved bends appear automatically. Update in place to keep your tabs." --latest
+            --notes "Bold section headings, a live section name and bar number, and tap-to-jump navigation. Read markers from Guitar Pro and MIDI. In Edit, use Sections → Load from file to add missing headings to a saved tab without replacing your edits. Update in place to keep your tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

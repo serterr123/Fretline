@@ -123,3 +123,11 @@ assert.equal(mixedTab.div,8)
 assert.equal(mixedTab.grids[8],3)
 assert.deepEqual(mixedTab.bars[1][5].slice(0,3),[0,0,0])
 console.log('32nd notes, triplets, MIDI dynamics and unquantized starts passed')
+// Conductor-track markers can be separate from the instrument notes.
+const marker=(dt,text)=>[...vlq(dt),255,6,...vlq(Buffer.byteLength(text)),...Buffer.from(text)]
+const marked=readMidi(file([...conductor,...marker(0,'Verse'),...marker(1920,'Chorus'),...marker(1920,'Verse')],melody,bass))
+assert.deepEqual(arrangement(marked).song.sections,{0:'Verse',1:'Chorus',2:'Verse'})
+assert.deepEqual(midiToTab(marked,0).song.sections,{0:'Verse',1:'Chorus',2:'Verse'})
+assert.deepEqual(arrangement(marked,[marked.parts[1]]).song.sections,{0:'Verse'})
+fs.writeFileSync(__dirname+'/../build/markers.mid',file([...conductor,...marker(0,'Verse'),...marker(1920,'Chorus'),...marker(1920,'Verse')],melody,bass))
+console.log('MIDI section markers passed')

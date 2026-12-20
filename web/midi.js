@@ -29,7 +29,7 @@ function readMidi(bytes){
  if(!trackCount||!ppq||(format===0&&trackCount!==1))bad()
  if(ppq&32768)throw Error('Choose a beat-based MIDI file. SMPTE timing is unsupported.')
  take(header-6)
- const parts=[],tempos=[],meters=[]
+ const parts=[],tempos=[],meters=[],markers=[]
  let drums=0
  for(let track=0;track<trackCount;){
   const chunk=tag(),n=size()
@@ -47,6 +47,7 @@ function readMidi(bytes){
    if(status===255){
     const type=byte(),data=take(variable())
     if(type===47)ended=true
+    if(type===6&&data.length)markers.push({tick,name:new TextDecoder().decode(data.subarray(0,480))})
     if(type===3&&!name)name=new TextDecoder().decode(data.subarray(0,120)).replace(/[\x00-\x1f]/g,'').trim()
     if(type===81&&data.length===3){
      const us=data[0]*65536+data[1]*256+data[2]
@@ -87,7 +88,7 @@ function readMidi(bytes){
  const us=tempos.find(x=>x.tick===0)?.us||500000
  const bpm=Math.round(60000000/us)
  const meter=meters.find(x=>x.tick===0)||{num:4,den:4}
- return {parts,ppq,bpm,meter,drums,tempoChanges:tempos.some(t=>t.us!==us),meterChanges:meters.some(t=>t.num!==meter.num||t.den!==meter.den)}
+ return {parts,ppq,bpm,meter,markers,drums,tempoChanges:tempos.some(t=>t.us!==us),meterChanges:meters.some(t=>t.num!==meter.num||t.den!==meter.den)}
 }
 
 // Dynamic programming over descending pitches and string numbers. Prefer open
@@ -154,7 +155,23 @@ function displaySlot(n,div,ppq,grids){
  const local=Math.round((n.tick/ppq*div-start)*count/div)
  return start+(local===count?div:local)
 }
-function withRepeats(song,midi,measures,warnings){
+// Label a written measure only once even if the score repeats it or
+// displays it in multiple blocks. Use the same mapping for section-only imports.
+function readSections(midi,measures=Infinity){
+ const ticks=midi.ppq*midi.meter.num*4/midi.meter.den
+ const sections={}
+ for(const marker of midi.markers||[]){
+  const bar=Math.floor(marker.tick/ticks)
+  const name=marker.name.replace(/[\x00-\x1f]/g,' ').trim().slice(0,120)
+  if(name&&bar>=0&&bar<measures&&!sections[bar])sections[bar]=name
+ }
+ return sections
+}
+function withStructure(song,midi,measures,warnings){
+ if(midi.markers?.length){
+  const sections=readSections(midi,measures)
+  if(Object.keys(sections).length)song.sections=sections
+ }
  if(midi.repeats===null)warnings.push('Complex repeats play once.')
  else if(midi.repeats?.length){
   // A single imported part can end before the rest of the song.
@@ -225,7 +242,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  if(Object.keys(grids).length)song.grids=grids
  if(preserveStrings){song.tuning=part.strings;song.capo=part.capo}
  if(midi.gp)song.guitarPro=true
- return {song:withRepeats(song,midi,measures,warnings),measures,kept,warnings}
+ return {song:withStructure(song,midi,measures,warnings),measures,kept,warnings}
 }
 
 // Both file readers feed one shared time grid. Never transpose a backing track
@@ -283,7 +300,7 @@ function arrangement(midi,source=midi.parts){
  let selected=tracks.findIndex((t,i)=>t.bars&&parts[i].guitar)
  if(selected<0)selected=Math.max(0,tracks.findIndex(t=>t.bars))
  const song={tracks,selected,bpm,signature,columns,groups,div,blocks:measures*groups}
- return {song:withRepeats(song,midi,measures,warnings),measures,kept:notes.length,warnings}
+ return {song:withStructure(song,midi,measures,warnings),measures,kept:notes.length,warnings}
 }
 
 // Older imports stored non-guitar parts as pitch events. Build a fret grid
