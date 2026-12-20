@@ -1,0 +1,70 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const code=['tabs.js','midi.js'].map(x=>fs.readFileSync(__dirname+'/../web/'+x,'utf8')).join('\n')
+const {readMidi,midiToTab,tuning}=new Function(code+'\nreturn {readMidi,midiToTab,tuning}')()
+function vlq(n){
+ const bytes=[n&127]
+ while(n>>=7)bytes.unshift(128+(n&127))
+ return bytes
+}
+function chunk(tag,body){
+ const n=body.length
+ return [...Buffer.from(tag),n>>>24,n>>>16&255,n>>>8&255,n&255,...body]
+}
+function file(...tracks){
+ return Buffer.from([...chunk('MThd',[0,tracks.length>1?1:0,0,tracks.length,1,224]),
+  ...tracks.flatMap(track=>chunk('MTrk',[...track,0,255,47,0]))])
+}
+function name(s){return [0,255,3,...vlq(Buffer.byteLength(s)),...Buffer.from(s)]}
+const conductor=[0,255,81,3,9,39,192,0,255,88,4,4,2,24,8]
+const melody=[...name('Clean guitar'),0,192,27]
+for(const pitch of [40,47,52,55,59,64,59,55,43,47,50,55,59,67,62,55]){
+ melody.push(0,144,pitch,94,...vlq(240),pitch,0)
+}
+const chord=[40,47,52,55,59,64]
+for(const pitch of chord)melody.push(0,144,pitch,85)
+chord.forEach((p,i)=>melody.push(...vlq(i?0:1920),128,p,0))
+const percussion=[0,153,36,95,120,137,36,0]
+const bass=[...name('Bass'),0,193,33,0,145,35,100,...vlq(480),129,35,0]
+const multi=file(conductor,bass,melody,percussion)
+const midi=readMidi(multi)
+assert.equal(midi.bpm,100)
+assert.equal(midi.parts.length,2)
+assert.equal(midi.parts[0].name,'Clean guitar')
+assert.equal(midi.drums,1)
+const tab=midiToTab(midi,0)
+assert.equal(tab.measures,3)
+assert.equal(tab.kept,22)
+assert.equal(tab.song.div,2)
+assert.deepEqual(tab.song.bars[2].map((r,s)=>r[0]+tuning[s]).reverse(),chord)
+assert.deepEqual(tab.song.dynamics[5],[1,94])
+assert.throws(()=>midiToTab(midi,1),/octave/)
+assert.equal(midiToTab(midi,1,12).kept,1)
+assert.ok(midiToTab(midi,-1).warnings.length)
+const riff=file([0,144,40,90,120,40,0,0,144,45,90,120,45,0])
+const short=midiToTab(readMidi(riff),0)
+assert.equal(short.song.div,4)
+assert.equal(short.song.bars[0][4][1],0)
+assert.equal(short.song.groups,2)
+const triplets=file([0,255,88,4,3,2,24,8,0,144,60,90,...vlq(160),60,0,0,144,62,99,120,62,0])
+const three=midiToTab(readMidi(triplets),0).song
+assert.equal(three.div,3)
+assert.equal(three.signature,'3/4')
+assert.equal(three.columns,3)
+assert.equal(three.groups,3)
+const running=readMidi(file([0,144,60,90,0,64,90,0,67,90,...vlq(480),60,0,0,64,0,0,67,0]))
+assert.equal(midiToTab(running,0).kept,3)
+assert.equal(running.parts[0].notes[2].end,480)
+assert.equal(running.bpm,120)
+assert.throws(()=>readMidi(file(percussion)),/percussion/)
+assert.throws(()=>readMidi(file([0,144,129,20])))
+assert.throws(()=>readMidi(file([0,60,90])))
+assert.throws(()=>readMidi(file([255,255,255,255,127])))
+assert.throws(()=>readMidi(file([0,255,3,127,3])))
+assert.throws(()=>readMidi(file([...vlq(480*4*300),144,66,100])).parts.map((p,i)=>midiToTab({parts:[p],ppq:480,bpm:120,meter:{num:4,den:4}},0)),/shorter/)
+for(let i=0;i<multi.length;i++)assert.throws(()=>readMidi(multi.subarray(0,i)))
+const testdir=__dirname+'/../build/'
+fs.mkdirSync(testdir,{recursive:true})
+fs.writeFileSync(testdir+'Fretline-demo.mid',multi)
+fs.writeFileSync(testdir+'short.midi',riff)
+console.log('MIDI unit tests passed')

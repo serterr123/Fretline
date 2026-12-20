@@ -1,0 +1,94 @@
+name: Fretline Android release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'web/**'
+      - 'apk.sh'
+      - 'build.py'
+      - 'release_config.py'
+      - '.github/workflows/release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fretline-android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && vars.RELEASE_REPO != ''
+    runs-on: ubuntu-latest
+    environment: fretline-release
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      RELEASE_REPO: ${{ vars.RELEASE_REPO }}
+      RELEASE_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare Android tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SDK_DIR="$RUNNER_TEMP/fretline-tools"
+          echo "SDK_DIR=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "KEY_DIR=$RUNNER_TEMP/fretline-signing" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_DIR" build
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+          cd "$SDK_DIR"
+          curl -fsSLo ecj-3.39.0.jar https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar
+          curl -fsSLo json-20250107.jar https://repo.maven.apache.org/maven2/org/json/json/20250107/json-20250107.jar
+          echo '01f5a92ac19bb2b3bf85e295a68f2c73c264369109158b566ce9b490af982948  ecj-3.39.0.jar' | sha256sum -c
+          echo '85d4c1ab192d3117fd02c7fff1ec0fe63ade45cf56def7fe950ef060cf06e99f  json-20250107.jar' | sha256sum -c
+      - name: Check release policy and tab parsers
+        run: |
+          bash tests/releases.sh
+          node tests/checktabs.js
+          node tests/midi.js
+      - name: Build with the original signing certificate
+        shell: bash
+        env:
+          STORE: ${{ secrets.FRETLINE_KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.FRETLINE_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$KEY_DIR/signing.p12" "$KEY_DIR/password"' EXIT
+          test -n "$STORE" && test -n "$PASS" || { echo "Missing signing secrets"; exit 1; }
+          mkdir -p "$KEY_DIR"
+          printf '%s' "$STORE" | base64 --decode > "$KEY_DIR/signing.p12"
+          printf '%s' "$PASS" > "$KEY_DIR/password"
+          unset STORE PASS
+          bash apk.sh
+      - name: Publish only the signed APK
+        shell: bash
+        env:
+          LOCAL_TOKEN: ${{ github.token }}
+          RELEASE_TOKEN: ${{ secrets.FRETLINE_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          target=()
+          if [[ "$RELEASE_REPO" == "$GITHUB_REPOSITORY" ]]; then
+            export GH_TOKEN="$LOCAL_TOKEN"
+            target=(--target "$GITHUB_SHA")
+          else
+            export GH_TOKEN="${RELEASE_TOKEN:?Missing release repository token}"
+          fi
+          test "$(gh api "repos/$RELEASE_REPO" --jq .visibility)" = public
+          code=$((3+RELEASE_NUMBER))
+          artifact="build/Fretline-$code.apk"
+          cp build/Fretline.apk "$artifact"
+          tag="v0.3.$RELEASE_NUMBER"
+          gh release create "$tag" "$artifact" --repo "$RELEASE_REPO" "${target[@]}" --title "Fretline $tag" --notes "Android update for Fretline. Install over your existing version to keep saved tabs." --latest
+          expected="sha256:$(sha256sum "$artifact" | cut -d' ' -f1)"
+          actual=$(gh api "repos/$RELEASE_REPO/releases/tags/$tag" --jq '.assets[0].digest')
+          test "$actual" = "$expected"

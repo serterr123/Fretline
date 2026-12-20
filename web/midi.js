@@ -1,0 +1,166 @@
+// Offline Standard MIDI File reader. A "part" is one pitched channel in one track.
+const MIDI_LIMIT=8*1024*1024
+const tuning=[64,59,55,50,45,40]
+function readMidi(bytes){
+ if(bytes.length>MIDI_LIMIT)throw Error('Choose a MIDI file up to 8 MB.')
+ let pos=0,limit=bytes.length,events=0
+ const bad=()=>{throw Error('This MIDI file is incomplete or damaged. Try exporting it again.')}
+ function take(n){
+  if(n>limit-pos)bad()
+  const i=pos;pos+=n;return bytes.subarray(i,pos)
+ }
+ const byte=()=>{if(pos>=limit)bad();return bytes[pos++]}
+ const word=()=>byte()*256+byte()
+ const size=()=>word()*65536+word()
+ const tag=()=>String.fromCharCode(...take(4))
+ function variable(){
+  let value=0
+  for(let i=0;i<4;i++){
+   const x=byte();value=value*128+(x&127)
+   if(x<128)return value
+  }
+  bad()
+ }
+ if(bytes.length<14||tag()!=='MThd')throw Error('Choose a Standard MIDI file (.mid or .midi).')
+ const header=size()
+ if(header<6||header>limit-pos)bad()
+ const format=word(),trackCount=word(),ppq=word()
+ if(format>1)throw Error('Export your MIDI as type 0 or 1.')
+ if(!trackCount||!ppq||(format===0&&trackCount!==1))bad()
+ if(ppq&32768)throw Error('Choose a beat-based MIDI file. SMPTE timing is unsupported.')
+ take(header-6)
+ const parts=[],tempos=[],meters=[]
+ let drums=0
+ for(let track=0;track<trackCount;){
+  const chunk=tag(),n=size()
+  if(n>bytes.length-pos)bad()
+  if(chunk!=='MTrk'){take(n);continue}
+  track++;limit=pos+n
+  let tick=0,last=0,name='',ended=false
+  const channels=new Map(),active=new Map(),programs=new Uint8Array(16)
+  while(pos<limit&&!ended){
+   if(++events>300000)throw Error('This file has too many events. Export just the guitar part.')
+   tick+=variable()
+   let status=byte()
+   if(status<128){if(!last)bad();pos--;status=last}
+   last=status<240?status:0
+   if(status===255){
+    const type=byte(),data=take(variable())
+    if(type===47)ended=true
+    if(type===3&&!name)name=new TextDecoder().decode(data.subarray(0,120)).replace(/[\x00-\x1f]/g,'').trim()
+    if(type===81&&data.length===3){
+     const us=data[0]*65536+data[1]*256+data[2]
+     if(us)tempos.push({tick,us})
+    }
+    if(type===88&&data.length>=2&&data[0])meters.push({tick,num:data[0],den:2**data[1]})
+    continue
+   }
+   if(status===240||status===247){take(variable());continue}
+   if(status>239)bad()
+   const channel=status&15,kind=status>>4,pitch=byte(),velocity=(kind===12||kind===13)?0:byte()
+   if(pitch>127||velocity>127)bad()
+   if(kind===12)programs[channel]=pitch
+   if(kind!==8&&kind!==9)continue
+   if(channel===9){if(kind===9&&velocity)drums++;continue}
+   const key=channel*128+pitch
+   if(active.has(key)){active.get(key).end=tick;active.delete(key)}
+   if(kind===9&&velocity){
+    if(!channels.has(channel))channels.set(channel,{track,channel,program:programs[channel],notes:[]})
+    const part=channels.get(channel)
+    const note={pitch,tick,velocity}
+    part.notes.push(note);active.set(key,note)
+   }
+  }
+  pos=limit;limit=bytes.length
+  for(const part of channels.values()){
+   part.name=name||'Track '+track
+   if(channels.size>1)part.name+=' · Ch '+(part.channel+1)
+   part.guitar=(part.program>=24&&part.program<=31)||/guitar|gtr|guitare/i.test(name)
+   parts.push(part)
+  }
+ }
+ if(!parts.length)throw Error(drums?'Only percussion was found. Choose a file with pitched notes.':'No MIDI notes found.')
+ parts.sort((a,b)=>Number(b.guitar)-Number(a.guitar)||b.notes.length-a.notes.length)
+ tempos.sort((a,b)=>a.tick-b.tick);meters.sort((a,b)=>a.tick-b.tick)
+ const us=tempos.find(x=>x.tick===0)?.us||500000
+ const bpm=Math.round(60000000/us)
+ const meter=meters.find(x=>x.tick===0)||{num:4,den:4}
+ return {parts,ppq,bpm,meter,drums,tempoChanges:tempos.some(t=>t.us!==us),meterChanges:meters.some(t=>t.num!==meter.num||t.den!==meter.den)}
+}
+
+// Dynamic programming over descending pitches and string numbers. Prefer open
+// strings, low frets, small hand shifts and strings that are no longer sounding.
+function midiFingering(notes,position,held,at){
+ const best=Array(7).fill(null)
+ best[0]={cost:0,frets:[]}
+ for(const note of notes){
+  for(let s=5;s>=0;s--){
+   const f=note.pitch-tuning[s]
+   if(f<0||f>24)continue
+   for(let prev=0;prev<=s;prev++){
+    if(!best[prev])continue
+    const base=best[prev],last=base.frets[base.frets.length-1]?.f
+    const cost=base.cost-1000+f*.75+(f?Math.abs(f-position)*.4:-1)+
+      (last&&f?Math.abs(last-f)*1.6:0)+(held[s]>at?9:0)-note.velocity*.025
+    if(!best[s+1]||cost<best[s+1].cost)best[s+1]={cost,frets:[...base.frets,{s,f,note}]}
+   }
+  }
+ }
+ return best.filter(Boolean).sort((a,b)=>a.cost-b.cost)[0].frets
+}
+
+function midiToTab(midi,partIndex,shift=0){
+ const {ppq,meter}=midi
+ const notes=partIndex===-1?midi.parts.flatMap(p=>p.notes):midi.parts[partIndex].notes
+ if(notes.length>40000)throw Error('Select a smaller part with up to 40,000 notes.')
+ let beats=meter.num*4/meter.den,signature=meter.num+'/'+meter.den
+ const warnings=[]
+ if(beats<1||beats>12||!Number.isInteger(2*beats)){
+  beats=4;signature='4/4';warnings.push('Unusual time signature displayed in 4/4.')
+ }
+ const bpm=Math.min(220,Math.max(40,midi.bpm))
+ if(bpm!==midi.bpm)warnings.push('Tempo adjusted to '+bpm+' BPM.')
+ if(midi.tempoChanges||midi.meterChanges)warnings.push('Only the starting tempo and meter are used.')
+ const fits=div=>Number.isInteger(beats*div)&&notes.every(n=>Math.abs(n.tick/ppq*div-Math.round(n.tick/ppq*div))<.055)
+ const div=fits(2)?2:fits(3)?3:4
+ const width=beats*div
+ // A printed measure may wrap into two or more groups to keep the fret targets large.
+ let groups=Math.ceil(width/8)
+ while(width%groups)groups++
+ const columns=width/groups
+ const blocks=new Map()
+ let excluded=0,rounded=0,last=0
+ for(const n of notes){
+  const pitch=n.pitch+shift
+  if(pitch<40||pitch>88){excluded++;continue}
+  const exact=n.tick/ppq*div,slot=Math.round(exact)
+  if(Math.abs(exact-slot)>.055)rounded++
+  const end=n.end>n.tick?slot+(n.end-n.tick)*div/ppq:slot+1
+  last=Math.max(last,slot+1,Math.ceil(end-1e-6))
+  if(!blocks.has(slot))blocks.set(slot,[])
+  blocks.get(slot).push({...n,pitch,end})
+ }
+ if(!blocks.size)throw Error('No notes fit frets 0–24. Try another part or change the octave.')
+ const measures=Math.ceil(last/width)
+ if(measures>256||measures*width>4096)throw Error('Choose a shorter MIDI part of up to 256 bars.')
+ const bars=Array.from({length:measures*groups},()=>blank(columns))
+ const held=Array(6).fill(0),dynamics={}
+ let position=3,kept=0
+ for(const at of [...blocks.keys()].sort((a,b)=>a-b)){
+  const chord=blocks.get(at).sort((a,b)=>b.pitch-a.pitch)
+  const fingers=midiFingering(chord,position,held,at)
+  const fretted=fingers.filter(x=>x.f>0)
+  if(fretted.length)position=fretted.reduce((n,x)=>n+x.f,0)/fretted.length
+  for(const {s,f,note} of fingers){
+   bars[Math.floor(at/columns)][s][at%columns]=f
+   held[s]=note.end
+   dynamics[at*6+s]=[Math.round((note.end-at)*1000)/1000,note.velocity]
+   kept++
+  }
+ }
+ const unmatched=notes.length-excluded-kept
+ if(excluded)warnings.push(excluded+' out-of-range '+(excluded===1?'note was':'notes were')+' skipped.')
+ if(unmatched)warnings.push(unmatched+' notes could not fit the available strings.')
+ if(rounded)warnings.push('Timing rounded to the nearest sixteenth note.')
+ return {song:{bars,bpm,signature,groups,columns,div,dynamics},measures,kept,warnings}
+}

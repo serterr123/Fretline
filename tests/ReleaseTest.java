@@ -1,0 +1,47 @@
+package app.fretline.tabs;
+import java.io.*;
+import java.net.*;
+import org.json.*;
+
+public final class ReleaseTest{
+    interface Case{void test() throws Exception;}
+    static void fails(Case action)throws Exception{
+        try{action.test();}catch(Exception expected){return;}
+        throw new AssertionError("Invalid input accepted");
+    }
+    static void require(boolean value){if(!value)throw new AssertionError();}
+    public static void main(String[] args)throws Exception{
+        String repo="example/fretline";
+        require(Release.repo("https://github.com/example/fretline/releases/latest").equals(repo));
+        require(Release.repo(repo).equals(repo));
+        for(String invalid:new String[]{"../outside","owner/name?token=abc","https://elsewhere.com/foo","user/..","","user/a/b","name@host/x"})
+            fails(()->Release.repo(invalid));
+        require(Release.allowedRedirect(new URL("https://release-assets.githubusercontent.com/github-production-release-asset/1")));
+        for(String host:new String[]{"http://github.com/","https://github.com.evil.example/","https://github.com:123/","https://user@github.com/"})
+            require(!Release.allowedRedirect(new URL(host)));
+        String digest="sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        JSONObject asset=new JSONObject().put("name","Fretline-4.apk").put("digest",digest).put("size",3)
+            .put("browser_download_url","https://github.com/example/fretline/releases/download/v0.3.1/Fretline-4.apk");
+        JSONObject data=new JSONObject().put("tag_name","v0.3.1").put("assets",new JSONArray().put(asset));
+        require(Release.parse(repo,data,3).code==4);
+        require(Release.parse(repo,data,4)==null);
+        require(Release.parse(repo,data,5)==null);
+        fails(()->Release.parse("example/other",data,3));
+        data.put("prerelease",true);fails(()->Release.parse(repo,data,3));data.remove("prerelease");
+        data.put("draft",true);fails(()->Release.parse(repo,data,3));data.remove("draft");
+        asset.put("size",999999999);fails(()->Release.parse(repo,data,3));asset.put("size",3);
+        asset.put("digest","sha256:invalid");fails(()->Release.parse(repo,data,3));
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        Release.copy(new ByteArrayInputStream("abc".getBytes()),out,3,digest);
+        require(out.toString().equals("abc"));
+        for(String invalid:new String[]{"ab","xyz","abcd"})fails(()->Release.copy(new ByteArrayInputStream(invalid.getBytes()),out,3,digest));
+        byte[] old={1},other={2};
+        require(Release.trusted("app",3,old,"app",4,old,4));
+        require(!Release.trusted("app",3,old,"app",4,other,4));
+        require(!Release.trusted("app",3,old,"app",3,old,3));
+        require(!Release.trusted("app",3,old,"app",5,old,4));
+        require(!Release.trusted("app",3,old,"other",4,old,4));
+        require(!Release.trusted("app",3,old,"app",4,null,4));
+        System.out.println("Release and signature policy tests passed");
+    }
+}

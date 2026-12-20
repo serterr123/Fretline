@@ -1,0 +1,31 @@
+# Fretline 0.3
+
+Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. MIDI import uses the system file picker.
+
+Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. Tap the bar number to start playing there.
+
+Each bar has eight eighth-note positions in 4/4. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Exact timing, playing techniques and Guitar Pro files are outside this version. Playback uses a single synthesized plucked-string sound.
+
+My tabs stores changes in the current browser profile or Android app data. Moving the HTML file, clearing site data, private browsing or uninstalling the app may remove access to saved tabs. There is no cloud account or sync.
+
+## Import a MIDI file
+
+Tap **MIDI** or **Import MIDI**, select a Standard MIDI File (.mid or .midi), choose the instrument part, and tap **Import as new tab**. Fretline suggests a guitar part when possible. For files split across several tracks you can combine all pitched parts. Use the octave menu to bring a high or low part into range. The preview counts only the notes that fit. Imports create new editable tabs and leave existing ones in My tabs.
+
+Type 0 and 1 files with beat-based timing are supported up to 8 MB, 256 measures, 4,096 grid positions and 40,000 notes per selection. MIDI files carry pitches and timing, so string and fret choices are estimates. Fretline uses standard tuning, frets 0–24, and up to six strings at once. Channel 10 percussion is ignored. Dense chords can lose notes. The import summary reports skipped notes. The guitar sound uses the original velocity and shortens notes at note-off, with a natural decay for longer notes. Sustain pedals, bends and program changes are not reproduced.
+
+The display uses eighths, triplets or sixteenths based on note starts. For readability a measure can span multiple groups, e.g. 1a and 1b. Fretline uses the initial meter and rounded tempo within 40–220 BPM. Later meter and tempo changes are omitted. Use the same Android package and signing certificate for updates. Open the APK and choose Update. Keep the existing app installed to preserve local data.
+
+## Android updates
+
+Install 0.3 over the previous APK. Keep your existing installation and its data. Under **My tabs → App updates**, enter the public GitHub release repository as owner/repository if the build has no preset source. Use **Check now** to check immediately. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
+
+When you choose Update, Fretline downloads the APK to its private cache and verifies its size, GitHub checksum, package name, higher version code and matching signing certificate. Android handles installation and asks for confirmation. On first use it may ask you to allow Fretline as an install source. Saved tabs and MIDI files are never sent to GitHub. See RELEASES.md for setup and limitations.
+
+## Build
+
+Run `python3 build.py` from this folder to rebuild the standalone HTML. DM Sans is bundled under the SIL Open Font License in web/OFL.txt.
+
+To rebuild the Android package, use a Linux machine with Java 21, zip, OpenSSL, Google Android SDK platform 35 and build tools 35.0.0, plus Eclipse ECJ 3.39.0. Set SDK_DIR to the directory containing ecj-3.39.0.jar, BUILD_TOOLS to the Android build tools directory and ANDROID_JAR to the platform's android.jar. Run `bash apk.sh`. A local signing key is generated on first build. Keep your key private and reuse it for upgrades. A rebuild with a different key will not update an existing installation.
+
+Run `node tests/checktabs.js` and `node tests/midi.js` to test the parsers and create the MIDI fixtures. Run `python3 tests/check.py` and `python3 tests/import.py` for browser checks with Python Playwright and /usr/bin/chromium. The checks run the built HTML on a temporary loopback server. Set PREVIOUS to the absolute path of the original HTML to test saved tabs across an update.

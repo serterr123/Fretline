@@ -1,0 +1,11 @@
+build/
+__pycache__/
+*.pyc
+*.p12
+*.jks
+*.keystore
+*.key
+password
+.env*
+*.apk
+*.idsig
