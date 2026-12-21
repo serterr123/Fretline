@@ -21,10 +21,10 @@ function updateSection(n){
   list.querySelector('[data-go="'+start+'"]')?.setAttribute('aria-current','location')
  }
 }
-function sectionHeaders(){
+function sectionHeaders(root=score){
  sectionStarts=Object.keys(song.sections||{}).map(Number).sort((a,b)=>a-b)
  shownMeasure=-1
- for(const head of score.querySelectorAll('.barHead')){
+ for(const head of root.querySelectorAll('.barHead')){
   const block=+head.parentElement.dataset.first
   const bar=barOfBlock(block),name=song.sections?.[bar]
   if(block!==firstBlock(bar))continue
@@ -134,8 +134,7 @@ function sectionEditor(bar,adding=false){
 }
 
 function saveSections(next){
- historyStack.push({sections:song.sections||{}})
- if(historyStack.length>40)historyStack.shift()
+ recordChange({sections:song.sections||{}})
  song.sections=next
  save();sectionHeaders();modeControls()
 }

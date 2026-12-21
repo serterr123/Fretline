@@ -81,7 +81,7 @@
    <div class="timeline"><time id="elapsed">0:00</time><input type="range" min="0" max="63" value="0" step="1" id="seek" aria-label="Playback position"><time id="total"></time></div>
   </div>
   <div class="score" id="score" aria-label="Guitar tablature"></div>
-  <div class="below" hidden><button id="add"><i data-i="plus"></i>Add bar</button><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i>Undo</button></div>
+  <div class="below" hidden><button id="add"><i data-i="plus"></i>Add bar</button></div>
  </div>
  <div class="help"><i data-i="cursor"></i><span id="hint">Scroll to read. Choose Edit to change notes.</span></div>
 </main>
@@ -90,7 +90,7 @@
   <div class="mixHead">
    <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
    <button id="toggleMix" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg>Tracks <span id="trackCount"></span><i data-i="down"></i></button>
-   <span id="focusName"></span><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
+   <span id="focusName"></span><div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
    <div id="tabMode" role="group" aria-label="Tab mode">
     <button id="viewMode" aria-pressed="true" aria-controls="score">View</button>
     <button id="editMode" aria-pressed="false" aria-controls="score">Edit</button>

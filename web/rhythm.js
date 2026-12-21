@@ -81,7 +81,7 @@ function slideLabel(fx,fret){
 }
 function fxLabel(fx,fret){
  if(!fx)return ''
- return [fx.tied&&'Tied',fx.arm&&'Tremolo bar',fx.bend&&'Bend '+bendPeak(fx.bend)+' cents',fx.slideIn&&(fx.slideIn<0?'Slide in from below':'Slide in from above'),slideLabel(fx,fret),
+ return [fx.harmonic&&harmonicNames[fx.harmonic.type]+' harmonic',fx.grace&&'Grace fret '+fx.grace.fret,fx.tied&&'Tied',fx.arm&&'Tremolo bar',fx.bend&&'Bend '+bendPeak(fx.bend)+' cents',fx.slideIn&&(fx.slideIn<0?'Slide in from below':'Slide in from above'),slideLabel(fx,fret),
   fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
   fx.repeat&&'1/'+fx.rate,fx.vibrato&&(fx.vibrato==='wide'?'Hard vibrato':'Light vibrato'),fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
 }
@@ -98,7 +98,7 @@ function pitchRows(track,first,count,weights){
    const fx=track.fx[noteId(b,c,s)]
    if(!fx)continue
    if(fx.bend||fx.arm)raised.add(s)
-   if(fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
+   if(fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
       fx.vibrato||fx.ring||fx.short||fx.accent)decorated=true
   }
  }
@@ -169,28 +169,11 @@ function noteMark(fx,fret,row,slots,j){
  const pitch=fx.bend||fx.arm
  const into=fx.slideIn?(fx.slideIn<0?'↗·':'↘·'):''
  const out=fx.slide==null?(fx.toNext?'↝':''):(fx.slide===0?'→':fx.slide<0?'↘':'↗')+(fx.toNext?fret+fx.slide:'')
- const text=(fx.tied?'⌢':'')+label+(fx.bend&&fx.arm?'TB':'')+into+out+vibratoMark(fx.vibrato)+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
+ const text=(fx.harmonic?harmonicShort[fx.harmonic.type]:'')+label+(fx.bend&&fx.arm?'TB':'')+into+out+vibratoMark(fx.vibrato)+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
  const mark=text?'<i class="articulation" aria-hidden="true">'+text+'</i>':''
  const slash=(from,up)=>'<i aria-hidden="true" class="glide '+(from?'from':'to')+(up?' up':' down')+'"></i>'
- return mark+(pitch?pitchMark(pitch,row,slots,j):'')+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide?slash(false,fx.slide>0):'')
-}
-function rhythmLane(track,b,slots,bar){
- if(!bar)return ''
- let html=''
- for(const slot of slots){
-  const {c,left:at,count,j,whole,width:span}=slot
-  const pos='left:'+100*at/gridWidth(b)+'%;'
-  if(whole&&j===0&&count===3)
-   html+='<b class="triplet" style="'+pos+'width:'+100*span*count/gridWidth(b)+'%">3</b>'
-  const labels=new Set()
-  if(track.fx)for(let s=0;s<bar.length;s++){
-   const fx=track.fx[noteId(b,c,s)]
-   if(fx?.len)labels.add(lengthLabel(fx.len)+(fx.dotted?'·':''))
-   else if(fx?.dotted)labels.add('·')
-  }
-  if(labels.size)html+='<em style="'+pos+'width:'+100*span/gridWidth(b)+'%">'+(labels.size>1?'mix':[...labels][0])+'</em>'
- }
- return html?'<div class="rhythmLane">'+html+'</div>':''
+ const grace=fx.grace?'<i class="grace" aria-hidden="true">'+fx.grace.fret+'</i>':''
+ return grace+mark+(pitch?pitchMark(pitch,row,slots,j):'')+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide?slash(false,fx.slide>0):'')
 }
 const trillRates={16:'16th',32:'32nd',64:'64th'}
 function repeatPanel(type){

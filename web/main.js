@@ -26,7 +26,7 @@ let library
 try{library=JSON.parse(localStorage.getItem(key))}catch{}
 if(!library?.songs?.length)library={songs:[demo()],active:0}
 let song=library.songs[library.active],cursor=0,selection=null,historyStack=[],lastLayout=0,noticeTimer
-let edited=false,playing=false,origin=0,scheduled=0,scheduledStart=0,frame,clock,playingStep=-1
+let edited=false,playing=false,origin=0,scheduled=0,scheduledStart=0,clock,playingStep=-1
 function message(t){
  clearTimeout(noticeTimer);$('#notice').textContent=t
  noticeTimer=setTimeout(()=>$('#notice').textContent='',2900)
@@ -78,8 +78,9 @@ function modeControls(){
  $('.below').hidden=events||!editing
  $('#add').disabled=events||!editing
  $('#undo').disabled=events||!editing||!historyStack.length
+ $('#redo').disabled=events||!editing||!redoStack.length
  $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
-  editing?'Tap a string to edit. Hold a note or bar to copy, move or loop it.':'Tap to seek. Double-tap to play. Hold a bar to loop it.'
+  editing?'Hold a fret and choose Note. Tap more frets or drag your selection.':'Tap to seek. Double-tap to play. Hold a bar to loop it.'
 }
 function setEditing(on){
  if(editing===on)return
@@ -117,9 +118,19 @@ function measureLayout(track,index){
   const group=beatSlots(track,b)
   for(const slot of group){
    const {c}=slot
-   const frets=bar?bar.filter(row=>row[c]!=null).map(row=>row[c]):[]
-   const occupied=bar?frets.length:track.events[blockStart(b)+c]?.length
-   slot.ink=occupied?(frets.some(f=>f>=10)?1.35:1):0
+   let occupied=0,large=false
+   if(bar)for(let s=0;s<bar.length;s++){
+    const fret=bar[s][c]
+    if(fret==null)continue
+    occupied++
+    if(fret>=10)large=true
+    if(track.fx){
+     const id=noteId(b,c,s),fx=track.fx[id]
+     if(fx?.links)writtenLinks.push({slot,b,s,fret,fx,dyn:track.dynamics?.[id]})
+     if(fx?.grace)large=true
+    }
+   }else occupied=track.events[blockStart(b)+c]?.length
+   slot.ink=occupied?(large?1.35:1):0
    slot.absolute=blockStart(b)+slot.at
    slots.push(slot)
   }
@@ -158,7 +169,7 @@ function drawBlock(track,{b,bar,group:slots}){
  const w=gridWidth(b)
  const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
  let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="grid-template-columns:'+layout+';--cols:'+slots.length+'">'
- return html+'</div>'+rhythmLane(track,b,slots,bar)+'</div>'
+ return html+'</div></div>'
 }
 function drawCells(track,{b,bar,group:slots}){
  const w=gridWidth(b)
@@ -169,25 +180,46 @@ function drawCells(track,{b,bar,group:slots}){
  if(track.events)html+=eventCells(track,b,slots)
  else bar.forEach((row,s)=>slots.forEach(({c,at,width},j)=>{
   const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
-  const muted=f!=null&&track.palm?.[id]
-  const label='Bar '+(barOfBlock(b)+1)+', step '+(blockStart(b)-sectionStep(barOfBlock(b))+j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
-  html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'"'+(f==null?'':' style="--cols:'+w/width+'"')+'>'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
+  const muted=f!=null&&track.palm?.[id],held=slots[j].continuations?.[s]
+  const label='Bar '+(barOfBlock(b)+1)+', step '+(blockStart(b)-sectionStep(barOfBlock(b))+j+1)+', string '+(s+1)+', '+(f==null?held==null?'empty':'tied fret '+held:'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
+  html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'"'+(f==null?'':' style="--cols:'+w/width+'"')+'>'+(f==null?held==null?'':'<span class="continued">'+held+'</span>':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+(slots[j].arcs?.[s]||'')+'</button>'
  }))
- return html+restSymbols(track,b,slots)
+ return html+restSymbols(track,b,slots)+rhythmMarks(track,b,slots,bar)
 }
+function lineFrame(track,line,i){
+ const weights=line.map(m=>'minmax('+Math.round(m.min)+'px,'+Math.sqrt(m.weight)+'fr)').join(' ')
+ const count=line.at(-1).end-line[0].first
+ let html='<div class="line'+(track.events?'':line.some(m=>m.blocks.some(k=>k.group.some(x=>x.count===3)))?' hasRhythm hasTuplet':' hasRhythm')+'" data-start="'+line[0].first+'"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
+ for(const m of line){
+  const number=i+1
+  const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
+  const warning=m.warning?'<span class="shortfall">'+m.warning+'</span>':''
+  html+='<div class="measure'+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
+  for(const block of m.blocks)html+=drawBlock(track,block)
+  html+='</div></div>'
+  i++
+ }
+ const blocks=line.flatMap(m=>m.blocks)
+ const cells=blocks.reduce((sum,block)=>sum+block.group.length*rows(),0)
+ return {html:html+'</div>',blocks,cells}
+}
+let measureCache=[]
 function draw(refreshMixer=true,keepRange=false){
+ playGrids=new WeakMap()
  tieMaps=new WeakMap()
  plan=null
  if(!keepRange)cancelRange()
  const track=activeTrack()
  ensureTab(song,track)
- if(refreshMixer){renderMixer();prepareSounds()}
+ if(refreshMixer)renderMixer()
  score.classList.toggle('eventScore',!!track.events)
  score.style.setProperty('--rows',rows())
  const n=barsPerLine()
  lastLayout=n
- printedSlots=[]
+ printedSlots=[];writtenLinks=[]
  const all=Array.from({length:measures(song)},(_,i)=>measureLayout(track,i))
+ prepareTies(track)
+ measureCache=all
  barWarnings(track,all)
  const lines=[]
  for(let i=0;i<all.length;){
@@ -200,34 +232,16 @@ function draw(refreshMixer=true,keepRange=false){
    used+=Math.max(210,next.min)
    line.push(next)
   }
-  const weights=line.map(m=>'minmax('+Math.round(m.min)+'px,'+Math.sqrt(m.weight)+'fr)').join(' ')
-  const count=line.at(-1).end-line[0].first
-  let html='<div class="line" data-start="'+line[0].first+'"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
-  for(const m of line){
-   const number=i+1
-   const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
-   const warning=m.warning?'<span class="shortfall">'+m.warning+'</span>':''
-   html+='<div class="measure'+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
-   for(const block of m.blocks)html+=drawBlock(track,block)
-   html+='</div></div>'
-   i++
-  }
-  const blocks=line.flatMap(m=>m.blocks)
-  const cells=blocks.reduce((sum,block)=>sum+block.group.length*rows(),0)
-  lines.push({html:html+'</div>',blocks,cells})
+  lines.push(lineFrame(track,line,i))
+  i+=line.length
  }
  renderSheet(lines);sectionHeaders();headline();showCursor(cursor);markLoop()
  if(rangeStart!==null)markRangeStart()
+ if(refreshMixer)prepareSounds()
 }
 function closePad(){
  pad.hidden=true;selection=null
  score.querySelector('.chosen')?.classList.remove('chosen')
-}
-function remember(){
- const track=activeTrack()
- const {bars,dynamics,palm,fx,grids,rests}=track
- historyStack.push({data:JSON.stringify({bars,dynamics,palm,fx,grids,rests}),cursor,blocks:song.blocks})
- if(historyStack.length>40)historyStack.shift()
 }
 function place(fret){
  if(!selection)return
@@ -235,10 +249,15 @@ function place(fret){
  const track=activeTrack(),id=noteId(b,c,s)
  const muted=fret!==null&&selection.pm
  const fx=fret!==null&&Object.keys(selection.fx).length?selection.fx:undefined
+ if(fx?.harmonic?.type===1&&fret!==track.bars[b]?.[s]?.[c]){
+  if(!nodes[fret]){message('Choose a natural harmonic fret, such as 5, 7 or 12.');return}
+  fx.harmonic={type:1,value:fret,pitch:nodes[fret]}
+ }
  if(fx?.repeat==='trill'){
   if(fx.target==null)fx.target=Math.min(36,fret+2)
   if(fx.target===fret){message('Choose a different second fret for the trill.');repeatPanel('trill');return}
  }
+ const linked=track.fx?.[id]?.tied||fx?.tied||track.fx?.[id]?.links||fx?.links
  const changed=(track.bars[b]?.[s][c]??null)!==fret
  if(changed||muted!==!!track.palm?.[id]||JSON.stringify(fx)!==JSON.stringify(track.fx?.[id])){
   remember()
@@ -254,7 +273,8 @@ function place(fret){
   setPalm(track,id,muted)
   edited=true;save()
  }
- closePad();draw(false)
+ closePad()
+ if(linked||!refreshFret(track,b,s))draw(false)
  // A fret edit can only change activity in this track and measure.
  const bar=barOfBlock(b)
  const hit=track.bars.slice(firstBlock(bar),firstBlock(bar+1)).some(staff=>staff.some(row=>row.some(v=>v!=null)))
@@ -292,6 +312,7 @@ function openPad(b,s,c,upper=false,draft=null){
  body+=choice('slide','Slide',!!(fx.toNext||fx.slide!=null||fx.slideIn))+choice('bend','Bend',!!fx.bend)+choice('trill',fx.repeat==='trill'?'Trill · '+trillRates[fx.rate]:'Trill',fx.repeat==='trill')
  body+=choice('vibrato','Light vibrato',!!fx.vibrato&&fx.vibrato!=='wide')+choice('wide','Hard vibrato',fx.vibrato==='wide')+choice('tremolo','Tremolo',fx.repeat==='tremolo'||!!fx.arm)
  for(const key of ['ghost','ring','dotted'])body+=choice(key,techniques[key],!!fx[key])
+ body+=choice('harmonic','Harmonic',!!fx.harmonic)+choice('grace','Grace note',!!fx.grace)
  body+=choice('rest',restAt(track,b,slot.at)?'Clear rest':'Rest',false)+choice('tie','Tie',!!fx.tied)+choice('fill','Fill rests',false)
  pad.innerHTML=body+'</div>'
  pad.hidden=false
@@ -328,7 +349,8 @@ pad.onclick=e=>{
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
  const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
- if(k==='rest'||k==='fill')editRest(k==='fill')
+ if(k==='grace'||k==='harmonic'||pad.querySelector('.ornament'))editOrnament(k)
+ else if(k==='rest'||k==='fill')editRest(k==='fill')
  else if(k==='tie')editTie()
  else if(k==='bend'||k==='slide'||k==='arm'||pad.querySelector('.pitchPanel'))editPitch(k)
  else if(k==='trill'||k==='tremolo'||pad.querySelector('.repeatPanel'))editRepeat(k)
@@ -359,32 +381,15 @@ pad.onclick=e=>{
 $('#cancelRange').onclick=cancelRange
 document.addEventListener('pointerdown',e=>{if(!pad.hidden&&!pad.contains(e.target))closePad()})
 window.addEventListener('scroll',()=>{if(!pad.hidden)closePad()},{passive:true})
-$('#undo').onclick=()=>{
- if(!historyStack.length)return
- stop();closePad()
- clearSelection();clip=null;clearLoop()
- const old=historyStack.pop()
- if(old.score){
-  library.songs[library.active]=song=JSON.parse(old.score)
-  cursor=old.cursor;plan=null;elapsedStep=firstPass(cursor)
-  save();draw();return
- }
- if(old.sections){
-  song.sections=old.sections
-  save();sectionHeaders();modeControls()
-  return
- }
- if(song.tracks)song.blocks=old.blocks
- Object.assign(activeTrack(),{dynamics:{},palm:{},fx:{},grids:{},rests:undefined},JSON.parse(old.data))
- cursor=Math.min(old.cursor,length()-1);save();draw()
-}
+$('#undo').onclick=()=>restoreChange(historyStack,redoStack)
+$('#redo').onclick=()=>restoreChange(redoStack,historyStack)
 $('#add').onclick=addMeasure
 function stop(){
  const loopWasPlaying=playing&&ab
  if(playing)rememberPosition()
  loadId++
  stopClicks();highlightMeasure(-1)
- playing=false;clearInterval(clock);cancelAnimationFrame(frame);silence()
+ playing=false;clearTimeout(clock);silence();restAudio()
  if(loopWasPlaying){elapsedStep=firstPass(cursor);timing(cursor,elapsedStep)}
  $('#play').innerHTML=icon('play')+'Play'
 }
@@ -412,10 +417,10 @@ function schedule(){
 function tick(){
  if(!playing)return
  if(counting(context.currentTime)||context.currentTime<origin+secondsAt(scheduledStart)){
-  frame=requestAnimationFrame(tick);return
+  return
  }
  const elapsed=Math.max(0,stepsAt(context.currentTime-origin))
- if(ab&&elapsed>=ab.end){nextPass();showCursor(cursor,practice.follow);frame=requestAnimationFrame(tick);return}
+ if(ab&&elapsed>=ab.end){nextPass();showCursor(cursor,practice.follow);return}
  if(elapsed>=playLength()){
   stop();cursor=0;rememberPosition();timing(0,0);showCursor(0);return
  }
@@ -429,7 +434,22 @@ function tick(){
  }
  cursor=n
  if(elapsedStep!==Math.floor(elapsed))timing(t,Math.floor(elapsed))
- frame=requestAnimationFrame(tick)
+}
+// One wake-up drives the display and the audio lookahead. On a slow beat
+// the cursor can sleep until the next column, even on a 120 Hz screen.
+function transportPulse(){
+ if(!playing)return
+ schedule()
+ tick()
+ if(!playing)return
+ const now=context.currentTime
+ const position=Math.max(scheduledStart,stepsAt(now-origin))
+ let next=Math.min(loopEnd(),Math.floor(position)+1)
+ const at=writtenAt(position),b=blockAt(at),local=at-blockStart(b)
+ const slot=printedSlots[b]?.find(x=>x.at>local+.00001)
+ if(slot)next=Math.min(next,position+slot.at-local)
+ const wait=1000*(origin+secondsAt(next)-now)
+ clock=setTimeout(transportPulse,Math.max(4,Math.min(55,Math.ceil(wait))))
 }
 async function start(withCount=true){
  clearSelection();cancelRange();closePad();unlock();silence()
@@ -449,7 +469,7 @@ async function start(withCount=true){
  playingStep=-1;scheduledStart=elapsedStep;scheduled=Math.floor(elapsedStep)
  origin=startClicks(withCount)-secondsAt(elapsedStep)
  showCursor(cursor,practice.follow)
- schedule();clock=setInterval(schedule,35);frame=requestAnimationFrame(tick)
+ transportPulse()
 }
 $('#play').onclick=()=>playing?stop():start()
 $('#reset').onclick=()=>{stop();jump(ab?.start??0);showCursor(cursor,true)}
@@ -474,11 +494,12 @@ function dialog(title,content,keepPlaying=false){
  if(!modal.open)modal.showModal()
 }
 modal.addEventListener('click',e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}})
-function selectSong(i){
+function selectSong(i,alreadySaved=false){
  rememberPosition();clearSelection();clip=null;clearLoop()
  closePad();editing=false
- edited=false;library.active=i;song=library.songs[i];historyStack=[];cursor=0;elapsedStep=0
- save();modal.close();draw();window.scrollTo(0,0);restorePosition()
+ edited=false;library.active=i;song=library.songs[i];historyStack=[];redoStack=[];cursor=0;elapsedStep=0
+ if(!alreadySaved)save()
+ modal.close();draw();window.scrollTo(0,0);restorePosition()
 }
 function writeTitle(create){
  dialog(create?'New tab':'Rename tab','<form id="form"><label for="name">Tab name</label><input id="name" type="text" maxlength="64" required placeholder="Untitled riff">'+
@@ -567,7 +588,9 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(!editing)return
- if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#undo').click();return}
+ if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
+  e.preventDefault();$(e.shiftKey||e.key.toLowerCase()==='y'?'#redo':'#undo').click();return
+ }
  if(selection){
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();place(null)}
   else if(/^[0-9]$/.test(e.key))place(+e.key)

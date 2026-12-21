@@ -230,9 +230,7 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 .triplet:before,.triplet:after{content:'';flex:1;height:4px;border-bottom:1px solid}
 .triplet:before{border-left:1px solid}
 .triplet:after{border-right:1px solid}
-.line:has(.rhythmLane){padding-bottom:9px}
-.line:has(.triplet) .rhythmLane em{top:9px}
-.line:has(.triplet):has(.rhythmLane em){padding-bottom:18px}
+
 .padOptions{grid-template-columns:48px repeat(4,minmax(0,1fr))}
 .padOptions.lengths{grid-template-columns:48px repeat(7,minmax(0,1fr));gap:3px}
 #pad .lengths button{font-size:clamp(10px,3.2vw,12px);letter-spacing:-.4px}
@@ -595,3 +593,41 @@ body:has(#selectionBar:not([hidden])) #notice{bottom:calc(var(--mixHeight) + 139
  .opList{display:flex;overflow-x:auto}
  .opList button{flex:1}
 }
+
+.historyTools{display:none}
+.editing .historyTools{display:flex;flex:none}
+.historyTools button{height:34px;width:35px;padding:0;color:var(--link)}
+.historyTools #redo svg{transform:scaleX(-1)}
+.editing #focusName{min-width:0}
+@media(max-width:410px){
+ .editing .mixHead{gap:2px}
+ .editing #toggleMix{gap:3px;padding:0 2px}
+ .editing #clearMix{padding:0 3px}
+ .editing .historyTools button{width:32px}
+}
+#score .cell.markedNote{touch-action:none;cursor:grab}
+#score .cell.dropTarget{outline:2px dashed #11a573;outline-offset:-2px;background:#1ab67630}
+#selectionBar{max-height:46dvh;overflow-y:auto}
+#selectionBar .opList,#selectionBar .quickRow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+#selectionBar .quickRow{margin-top:5px;border-top:1px solid var(--edge);padding-top:5px}
+#selectionBar :is(.opList,.quickRow) button{flex:1 0 auto;white-space:nowrap;padding:0 6px}
+@media(max-width:405px){
+ #selectionBar :is(.opList,.quickRow) button{padding:0 4px;font-size:12px}
+ #selectionBar .opList,#selectionBar .quickRow{gap:3px}
+}
+#selectionBar .quickRow button{background:var(--surface);border:1px solid var(--edge);color:var(--ink)}
+#selectionBar .quickRow button[aria-pressed=true]{color:white;background:var(--accent)}
+body:has(#selectionBar .quickRow){padding-bottom:calc(var(--mixHeight) + 175px)}
+
+.line.hasRhythm{padding-bottom:18px}
+.line.hasTuplet{padding-bottom:29px}
+.rhythmLane{left:0;top:calc(100% - 5px);height:22px}
+.rhythmLane .triplet{top:21px}
+.notation{inset:0;width:100%;height:22px;fill:var(--ink);stroke:var(--ink)}
+.notation .stem{stroke-width:1.35;fill:none}
+.notation .beam{stroke-width:3}
+.cell .continued{font-size:13px;font-weight:600;color:var(--soft)}
+.cell .tieArc{position:absolute;height:8px;top:calc(50% + 8px);pointer-events:none;z-index:2;fill:none;stroke:var(--ink);stroke-width:1.6;overflow:visible}
+.cell .grace{font:italic 600 11px DM,sans-serif;position:absolute;top:0;left:2%;color:var(--link);background:var(--surface);padding:0 1px;border-radius:4px}
+.cell .grace:after{content:'';position:absolute;width:8px;border-top:1px solid;transform:rotate(-40deg);left:0;bottom:1px}
+#pad .ornament [hidden]{display:none}

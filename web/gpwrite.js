@@ -50,9 +50,27 @@ function writeGP(data){
      active.set(n.s,n)
     }
     let until=Math.min(spec.end,part.notes[j]?.start??Infinity)
-    for(const n of active.values())until=Math.min(until,n.end)
+    for(const n of active.values()){
+     until=Math.min(until,n.end)
+     // Preserve written ties within one beat as well as over bar lines.
+     for(const link of n.fx?.links||[]){
+      const boundary=n.start+Math.round(link*48)
+      if(boundary>at){until=Math.min(until,boundary);break}
+     }
+    }
     const [span,value,dots,tuplet]=lengths.find(x=>x[0]<=until-at)
     if(++size>120000)throw Error('limit')
+    const ornaments=[...active.values()].filter(n=>n.start===at&&n.fx?.grace)
+    if(ornaments.length){
+     const grace=new M.Beat()
+     grace.graceType=M.GraceType.OnBeat;grace.duration=32
+     voice.addBeat(grace)
+     for(const n of ornaments){
+      const small=new M.Note()
+      small.string=part.strings.length-n.s;small.fret=n.fx.grace.fret
+      grace.addNote(small)
+     }
+    }
     const beat=new M.Beat()
     beat.duration=value;beat.dots=dots
     if(tuplet>1){beat.tupletNumerator=3;beat.tupletDenominator=2}
@@ -67,6 +85,10 @@ function writeGP(data){
      const prev=origins.get(n.s)
      if(prev&&(at>n.start||fx.tied&&prev.fret===n.f)){
       note.isTieDestination=true;note.tieOrigin=prev;prev.tieDestination=note
+     }
+     if(fx.harmonic){
+      note.harmonicType=fx.harmonic.type
+      note.harmonicValue=fx.harmonic.value
      }
      note.isPalmMute=!!n.pm
      note.isGhost=!!fx.ghost;note.isDead=!!fx.dead;note.isLetRing=!!fx.ring

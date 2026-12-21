@@ -132,7 +132,7 @@ function renderMixer(){
    if(!song.tracks||activeTrack()===track)return
    closePad()
    clearSelection();clip=null
-   song.selected=i;historyStack=[];save();draw(false);refreshMix()
+   song.selected=i;historyStack=[];redoStack=[];save();draw(false);refreshMix()
    showCursor(cursor,true)
   }
   for(const key of ['mute','solo']){
@@ -146,7 +146,12 @@ function renderMixer(){
   }
   const vol=row.querySelector('input')
   vol.setAttribute('aria-label',name+' volume')
-  vol.oninput=()=>{track.volume=+vol.value;refreshMix()}
+  vol.oninput=()=>{
+   track.volume=+vol.value
+   vol.style.setProperty('--progress',vol.value+'%')
+   vol.title=vol.value+'%'
+   mix()
+  }
   vol.onchange=save
   const chart=row.querySelector('.overview')
   if(measures(song)>54)chart.style.gap='0'

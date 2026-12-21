@@ -23,8 +23,10 @@ My tabs stores changes in the current browser profile or Android app data. Movin
 
 - Select **Edit**, then tap a string. Choose **Length** and optionally **Dotted** before inserting a fret or **Rest**. Tap inside a rest to clear it. **Fill rests** completes all gaps in that bar. Tapping the red shortfall in Edit does the same.
 - To sustain a note, tap the next position on the same string, choose its length and tap **Tie**. This repeats the previous fret without picking again. Tap **Tie** on a linked note to unlink it.
-- Hold a fret and choose **Note** to work on one note. Hold a bar and tap a second bar to select a passage. **Copy** and **Move** ask for a destination on the active track. For bars, select a destination with matching lengths. **Paste** reuses a copy.
-- **Duplicate** and **Delete** change whole bars across all tracks after confirmation. Duplicating one note fills the next empty position if it is free. **Undo** reverses the last operation.
+- Hold a fret in **Edit**, choose **Note**, then tap other frets to add or remove them from the selection. Drag any selected fret to move the group. The frets keep their relative timing and spacing. Moving to a different string changes the pitch. A move onto existing notes asks for confirmation. Incompatible grids and out-of-range moves leave the original intact.
+- Use the quick buttons below the selection to apply or remove palm muting, accent, staccato, vibrato, let ring or ghost notes together. A selected group can also be copied, moved, duplicated, deleted or looped.
+- Hold a bar and tap a second bar to select a passage. **Copy** and **Move** ask for a destination on the active track. For bars, select a destination with matching lengths. **Paste** reuses a copy.
+- **Duplicate** and **Delete** change whole bars across all tracks after confirmation. Duplicating one note fills the next empty position if it is free. The arrows beside View and Edit give you **Undo** and **Redo**. A new edit clears Redo. History stays with the current editing session and clears when switching tracks or tabs. Keyboard shortcuts include Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z.
 - Choose the mixer settings beside a guitar track in Edit to turn **Guitar amp & cabinet** on or off. Guitar programs use EQ, with added drive on overdriven and distorted sounds and subtle modulation on clean electric guitar. These effects apply during playback.
 
 ## Landscape, metronome and count-in
@@ -70,10 +72,18 @@ Pinch the sheet with two fingers or open **Pick logo → Sheet zoom** and tap **
 
 Guitar Pro imports now read palm-mute markings. For songs imported before 0.3.5, import the original file again as a new tab to recover the markings. You can also add them manually to existing tabs and MIDI imports.
 
+## Reading rhythm and ties
+
+Stems and beams below the fret numbers show note lengths. A single beam means eighth notes, two mean sixteenths and three mean 32nds. Dots add half the original length. For chords with different durations the shortest written length sets the shared stem. Complex independent voices are simplified.
+
+Curved ties connect notes on the same string, splitting at line and block boundaries. On new Guitar Pro imports the smaller continuation frets show where each tied segment starts. They play as one sustained note. Older saved tabs keep the combined durations they already have. Import the original file as a separate tab to recover the written tie positions and ornaments.
+
 ## Note techniques and rhythm
 
 In **Edit**, tap a string. For a new note, choose any options first, then tap a fret. For an existing note, tap an option to apply it and hear a preview. Tap an active technique again to clear it.
 
+- Tap **Harmonic** and select natural, artificial, pinch, tapped or semi. Try frets 5, 7 and 12 for natural harmonics. The other types let you select an interval above the fretted pitch. Playback uses the guitar sample at the harmonic pitch. The five markings share the same underlying instrument sound.
+- **Grace note** adds one small fret at the start of the beat. It takes up to a 32nd note or 40% of the main note, whichever is shorter. Before-beat grace notes and more elaborate ornaments may be simplified on import. Use **Remove** in either panel to clear it.
 - Mark the **destination** note on the same string with **Hammer-on** (H) for a higher fret or **Pull-off** (P) for a lower fret. These soften the attack. **Tapping** (T) gives the note a bright, percussive attack. Choose one of these three at a time.
 - **Staccato** (•) cuts the note short. **Accent** (>) adds emphasis. Both can combine with palm muting and a playing technique.
 - **Length** sets how long the note rings, from a whole note to a 32nd. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Damping and the end of playback can also limit sustain.
@@ -160,7 +170,7 @@ Run `python3 tests/repeats.py` after building to test repeat counts, seeking, dr
 - Type 1 MIDI at 960 ticks per quarter note includes all tracks, even muted ones, with tempo, meter, section markers, programs, levels and played repetitions. Tremolos and trills become notes. Slides, bends and vibrato use pitch wheels on isolated notes only, since a wheel affects an entire MIDI channel. Drum tone and drum tuning are playback settings. Players that ignore MIDI port events may share sounds across parts in large scores.
 - MIDI cannot restore exact string positions, fret numbers or technique markings. Keep the original Guitar Pro file and the editable tab. GP5.2 export is not included.
 
-Run `python3 tests/studio.py` for gestures, clipboard, rhythm, practice, restore and editable export checks. Run `python3 tests/mobile_tools.py` after the HTML build and `tests/sections.py` for the touch controls, folder interface with a simulated Android provider, and MIDI export. See [practice feature research](PRACTICE-FEATURES.md) for further ideas.
+Run `python3 tests/notation.py` for harmonic pitches, grace timing, tie curves, dragging, grouped edits, Redo and audio sleep/resume. Run `python3 tests/studio.py` for gestures, clipboard, rhythm, practice, restore and editable export checks. Run `python3 tests/mobile_tools.py` after the HTML build and `tests/sections.py` for the touch controls, folder interface with a simulated Android provider, and MIDI export. See [practice feature research](PRACTICE-FEATURES.md) for further ideas.
 
 ## Instrument sounds
 

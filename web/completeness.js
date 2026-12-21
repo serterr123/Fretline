@@ -42,14 +42,15 @@ function beatText(n){
  if(index>0)return (Math.floor(n)||'')+fractions[index]
  return String(+n.toFixed(3))
 }
-function barWarnings(track,all){
+function barWarnings(track,all,first=0,heldUntil=0){
  const div=song.div||2
  // MIDI and older imports have no explicit rest symbols. Capture their
  // original gaps once, before editing, so deleting a note still shows up.
  const infer=!track.rests&&!!(track.events||track.dynamics&&song.div)
  if(infer)track.rests={}
- let heldUntil=0
- for(const [i,m] of all.entries()){
+ for(const [index,m] of all.entries()){
+  const i=index+first
+  m.heldIn=heldUntil
   const start=sectionStep(i)/div,end=sectionStep(i+1)/div
   const notes=writtenSpans(track,m)
   let missing
@@ -60,6 +61,7 @@ function barWarnings(track,all){
     spans.push([a-start,b-start])
     heldUntil=Math.max(heldUntil,b)
    }
+   m.heldOut=heldUntil
    if(infer){
     const rests=gaps(spans,end-start)
     if(rests.length)track.rests[i]=rests

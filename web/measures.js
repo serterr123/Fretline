@@ -80,10 +80,6 @@ function addMeasure(){
  }
  edited=true;cursor=sectionStep(last+1);save();draw();showCursor(cursor,true)
 }
-function rememberScore(){
- historyStack.push({score:JSON.stringify(song),cursor})
- if(historyStack.length>40)historyStack.shift()
-}
 function measureEditor(bar){
  if(!editing)return
  const start=sectionStep(bar),meter=meterAt(bar)

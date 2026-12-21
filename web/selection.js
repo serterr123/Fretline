@@ -12,10 +12,11 @@ function pointFor(target){
 }
 function selectPoint(point,note=false){
  stop();closePad();cancelRange();lastTap=null
- picked={point,first:point.bar,last:point.bar,note}
+ picked={point,points:[point],first:point.bar,last:point.bar,note}
  showSelection()
 }
 function clearSelection(){
+ endNoteDrag()
  if(clip?.waiting)clip=null
  picked=null
  $('#selectionBar').hidden=true
@@ -23,59 +24,67 @@ function clearSelection(){
 }
 function paintSelection(){
  if(!picked)return
- const {point:p,first,last,note}=picked
+ const {first,last,note}=picked
  if(note){
-  barNodes[p.b]?.querySelector('[data-col="'+p.c+'"][data-string="'+p.s+'"]')?.classList.add('markedNote')
+  for(const p of picked.points)barNodes[p.b]?.querySelector('[data-col="'+p.c+'"][data-string="'+p.s+'"]')?.classList.add('markedNote')
  }else for(let i=first;i<=last;i++)barNodes[firstBlock(i)]?.closest('.measure').classList.add('markedBar')
 }
 function showSelection(){
  const {first,last,point:p,note}=picked
  const box=$('#selectionBar')
  const button=(key,name)=>'<button data-op="'+key+'">'+name+'</button>'
- const label=note?'Note · '+(p.bar+1):first===last?'Bar '+(first+1):'Bars '+(first+1)+'–'+(last+1)
+ const label=note?picked.points.length+' note'+(picked.points.length===1?'':'s'):
+  first===last?'Bar '+(first+1):'Bars '+(first+1)+'–'+(last+1)
  const canEdit=editing&&!activeTrack().events
  let tools=button('loop','Loop')
  if(canEdit){
-  if(p.s!=null&&first===last)tools+=button('toggle',note?'Bar':'Note')
+  if(p.s!=null&&first===last&&(note||hasFret(p)))tools+=button('toggle',note?'Bar':'Note')
   if(!note||activeTrack().bars[p.b]?.[p.s]?.[p.c]!=null)
    tools+=button('copy','Copy')+button('move','Move')+button('duplicate','Duplicate')+button('delete','Delete')
   if(clip)tools+=button('paste','Paste')
  }
- box.innerHTML='<div class="row"><strong>'+label+'</strong><small>'+(note?'Choose an action':'Tap another bar to extend')+'</small>'+button('cancel','×')+'</div><div class="opList">'+tools+'</div>'
+ box.innerHTML='<div class="row"><strong>'+label+'</strong><small>'+(note?'Tap more frets or drag to move':'Tap another bar to extend')+'</small>'+button('cancel','×')+'</div><div class="opList">'+tools+'</div>'+(note?quickButtons():'')
  box.hidden=false
  markLoop()
 }
 function initSelection(){
  score.oncontextmenu=e=>e.preventDefault()
+ score.addEventListener('touchmove',e=>{if(dragging&&e.cancelable)e.preventDefault()},{passive:false})
  score.addEventListener('pointerdown',e=>{
   clearTimeout(holdTimer);held=false
   if(!e.isPrimary||e.button!==0||chooseAB||rangeStart||clip?.waiting||e.target.closest('.sectionMark'))return
   const p=pointFor(e.target)
-  if(!p)return
+  if(!p||beginNoteDrag(e,p))return
   holdStart=[e.clientX,e.clientY]
   holdTimer=setTimeout(()=>{held=true;selectPoint(p)},450)
  })
  score.addEventListener('pointermove',e=>{
+  if(dragging){moveNoteDrag(e);return}
   if(holdStart&&Math.hypot(e.clientX-holdStart[0],e.clientY-holdStart[1])>9)clearTimeout(holdTimer)
  })
- for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>clearTimeout(holdTimer),true)
+ for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{clearTimeout(holdTimer);endNoteDrag(e)},true)
  $('#selectionBar').onclick=e=>{
+  if(e.target.dataset.quick){quickApply(e.target.dataset.quick);return}
   const op=e.target.closest('button')?.dataset.op
   if(!op)return
   if(op==='cancel'){clearSelection();return}
   const {point,first,last,note}=picked
-  if(op==='loop'){setLoop(note?point.at:sectionStep(first),note?point.end:sectionStep(last+1));return}
+  if(op==='loop'){
+   if(note)setLoop(Math.min(...picked.points.map(p=>p.at)),Math.max(...picked.points.map(p=>p.end)))
+   else setLoop(sectionStep(first),sectionStep(last+1))
+   return
+  }
   if(!editing||activeTrack().events)return
-  if(op==='toggle'){picked.note=!note;showSelection();return}
+  if(op==='toggle'){picked.note=!note;picked.points=[point];picked.first=picked.last=point.bar;showSelection();return}
   if(op==='paste'){pasteAt(point);return}
   if(op==='delete'||op==='duplicate'){
-   if(note)editOne(op,point)
+   if(note)editSelected(op)
    else confirmChange(op==='delete'?'Remove bars':'Duplicate bars','This changes bars '+(first+1)+'–'+(last+1)+' on every track. You can undo it.',()=>spliceMeasures(first,last,op==='delete'))
    return
   }
   const track=activeTrack()
-  clip={note,point,first,last,move:op==='move',track,waiting:true,
-   data:note?readOne(track,point):Array.from({length:last-first+1},(_,i)=>packBar(track,first+i))}
+  clip=note?grabNotes(op==='move'):{note,point,first,last,move:op==='move',track,waiting:true,
+   data:Array.from({length:last-first+1},(_,i)=>packBar(track,first+i))}
   $('#selectionBar').innerHTML='<div class="row"><strong>Tap destination '+(note?'note or space':'bar')+'</strong><button data-op="cancel">Cancel</button></div>'
  }
 }
@@ -86,6 +95,7 @@ function handlePoint(target){
  if(chooseAB){loopPoint(p);return true}
  if(clip?.waiting){pasteAt(p);return true}
  if(picked){
+  if(picked.note){togglePoint(p);return true}
   picked.first=Math.min(p.bar,picked.point.bar);picked.last=Math.max(p.bar,picked.point.bar)
   picked.note=false;showSelection();return true
  }
@@ -120,20 +130,6 @@ function putOne(track,p,data){
   cutRest(track,p.bar,start,start+noteSteps(data.meta[0],data.meta[1],p.end-p.at)/div)
  }
 }
-function editOne(op,p){
- const track=activeTrack()
- let to=p,data=null
- if(op==='duplicate'){
-  let b=p.b,slot=printedSlots[b].find(x=>x.at+blockStart(b)>p.at+.00001)
-  if(!slot)slot=printedSlots[++b]?.[0]
-  if(!slot){message('Add a bar first.');return}
-  const at=blockStart(b)+slot.at
-  to={b,c:slot.c,s:p.s,bar:barOfBlock(b),at,end:at+slot.span}
-  data=readOne(track,p)
-  if(track.bars[b]?.[p.s][slot.c]!=null){message('The next note is occupied. Use Copy to choose a destination.');return}
- }
- remember();putOne(track,to,data);finishEdit(to.at)
-}
 function finishEdit(at){
  if(clip)clip.waiting=false
  clearSelection();edited=false;cursor=at;elapsedStep=firstPass(cursor)
@@ -143,17 +139,7 @@ function finishEdit(at){
 function pasteAt(p){
  const track=activeTrack(),src=clip
  if(!editing||track!==src.track){clip=null;clearSelection();return}
- if(src.note){
-  if(p.s==null){message('Tap a string.');return}
-  const apply=()=>{
-   remember()
-   if(src.move)putOne(track,src.point,null)
-   putOne(track,p,src.data);finishEdit(p.at)
-  }
-  if(track.bars[p.b]?.[p.s][p.c]!=null)confirmChange('Replace note','Replace the note at the destination?',apply)
-  else apply()
-  return
- }
+ if(src.note){pasteNotes(src,p);return}
  const end=p.bar+src.data.length
  if(end>measures(song)||src.data.some((d,i)=>d.width!==sectionStep(p.bar+i+1)-sectionStep(p.bar+i))){
   message('Choose bars with matching lengths. Duplicate inserts new bars.');return

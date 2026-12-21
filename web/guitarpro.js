@@ -92,18 +92,29 @@ function readGuitarPro(bytes){
   for(const staff of track.staves){
    const percussion=staff.isPercussion
    if(percussion)drums=true
-   const notes=[],ties=new Map()
+   const notes=[],ties=new Map(),graces=new Map()
    const strings=Array.from(staff.tuning),capo=staff.capo||0
    let skipped=0
    for(const bar of staff.bars)for(const voice of bar.voices)for(const beat of voice.beats){
-    const tick=Math.max(0,beat.absolutePlaybackStart)
-    const end=tick+Math.max(1,beat.playbackDuration)
+    const grace=!percussion&&(beat.graceType===1||beat.graceType===2)
+    const preceding=graces.get(beat)
+    const tick=Math.max(0,preceding?beat.absoluteDisplayStart:beat.absolutePlaybackStart)
+    const end=tick+Math.max(1,preceding?beat.displayDuration:beat.playbackDuration)
     for(const n of beat.notes){
      if(++count>150000)throw Error('limit')
      if(n.isDead&&(percussion||!n.string)){skipped++;muted++;continue}
+     if(grace&&beat.nextBeat?.notes.some(other=>other.string===n.string)&&n.fret>=0){
+      if(!graces.has(beat.nextBeat))graces.set(beat.nextBeat,new Map())
+      graces.get(beat.nextBeat).set(n.string,n.fret);continue
+     }
      const prev=ties.get(n.tieOrigin)
      if(n.isTieDestination&&prev){
-      if(!percussion&&end>prev.end)appendBend(prev,n,tick,end)
+      if(!percussion&&end>prev.end){
+       appendBend(prev,n,tick,end)
+       const fx=prev.fx??={}
+       fx.links??=[]
+       fx.links.push((tick-prev.tick)/960)
+      }
       prev.end=Math.max(prev.end,end);ties.set(n,prev);continue
      }
      const pitch=n.realValueWithoutHarmonic
@@ -112,6 +123,8 @@ function readGuitarPro(bytes){
      if(!percussion){
       if(n.isPalmMute)note.pm=true
       const fx={}
+      if(n.harmonicType&&n.harmonicPitch)fx.harmonic={type:n.harmonicType,value:n.harmonicValue,pitch:n.harmonicPitch}
+      if(preceding?.has(n.string))fx.grace={fret:preceding.get(n.string)}
       if(beat.tap||n.isLeftHandTapped)fx.kind='T'
       else if(n.hammerPullOrigin)fx.kind=n.fret>n.hammerPullOrigin.fret?'H':'P'
       if(n.isTrill&&Number.isInteger(n.trillFret)&&n.trillFret>=0&&n.trillFret<=36){

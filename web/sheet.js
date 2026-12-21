@@ -52,6 +52,16 @@ function renderSheet(lines){
  clearCursor()
  const lazy=!activeTrack().events&&lines.reduce((n,line)=>n+line.cells,0)>1600
  const next=[]
+ // Parse changed rows in one pass on startup, imports and major reflows.
+ // Unchanged rows retain scroll position, focus and mounted fret buttons.
+ let batch
+ if(lines.length>18){
+  const changed=lines.filter((item,i)=>sheetLines[i]?.frame!==item.html)
+  if(changed.length>12){
+   batch=document.createElement('template')
+   batch.innerHTML=changed.map(item=>item.html).join('')
+  }
+ }
  // A single edit usually changes one line. Reuse all matching frames and
  // compare only the mounted cells, including slides into a changed fret.
  for(const [i,{html,blocks}] of lines.entries()){
@@ -61,12 +71,14 @@ function renderSheet(lines){
    if(old){
     lineObserver.unobserve(old)
     nearLines.delete(old)
-    old.insertAdjacentHTML('beforebegin',html)
+    if(batch)old.before(batch.content.firstElementChild)
+    else old.insertAdjacentHTML('beforebegin',html)
     line=old.previousElementSibling
     if(old.savedLeft&&old.dataset.start===line.dataset.start)line.savedLeft=old.savedLeft
     old.remove()
    }else{
-    score.insertAdjacentHTML('beforeend',html)
+    if(batch)score.append(batch.content.firstElementChild)
+    else score.insertAdjacentHTML('beforeend',html)
     line=score.lastElementChild
    }
    line.frame=html
@@ -153,4 +165,52 @@ function showCursor(n,follow=false){
   if(area.bottom>innerHeight-$('#mixer').offsetHeight-8||area.top<$('.player').offsetHeight)
    window.scrollBy({top:area.top-$('.player').offsetHeight-(innerHeight<500?5:18),behavior:'smooth'})
  }
+}
+
+// A normal fret edit cannot change the number of grid columns in Edit.
+// Rebuild its row only. A changed tie or sustain may affect other rows.
+function refreshFret(track,b,s){
+ const i=barOfBlock(b),old=measureCache[i]
+ if(!editing||!old||tiesFor(track).arcs||old.blocks.some(k=>k.group.some(x=>x.arcs||x.continuations)))return false
+ const line=barNodes[b]?.closest('.line')
+ if(!line?.ready)return false
+ const first=barOfBlock(line.blocks[0].b),last=barOfBlock(line.blocks.at(-1).b)
+ const updated=measureLayout(track,i)
+ barWarnings(track,[updated],i,old.heldIn)
+ const end=sectionStep(i+1)/(song.div||2)
+ if(Math.max(end,old.heldOut||0)!==Math.max(end,updated.heldOut||0))return false
+ measureCache[i]=updated
+ const frame=lineFrame(track,measureCache.slice(first,last+1),first)
+ clearCursor()
+ if(line.frame!==frame.html){
+  const template=document.createElement('template')
+  template.innerHTML=frame.html
+  const next=template.content.firstElementChild
+  line.style.cssText=next.style.cssText
+  line.className=next.className
+  line.toggleAttribute('data-decorated',next.hasAttribute('data-decorated'))
+  line.replaceChildren(...next.childNodes)
+  line.frame=frame.html
+  for(const node of line.querySelectorAll('.bar'))barNodes[+node.dataset.bar]=node
+  line.revision=-1
+  sectionHeaders(line)
+ }
+ line.blocks=frame.blocks
+ fillLine(line,true)
+ // A previous slide may now have a different target, even across a rest.
+ if(track.fx){
+  for(let k=firstBlock(first)-1;k>=0;k--){
+   const row=track.bars[k]?.[s]
+   const slot=row&&printedSlots[k].findLast(x=>row[x.c]!=null)
+   if(!slot)continue
+   if(track.fx[noteId(k,slot.c,s)]?.toNext){
+    const previous=barNodes[k].closest('.line')
+    if(previous.ready)fillLine(previous,true)
+   }
+   break
+  }
+ }
+ modeControls();showCursor(cursor)
+ if(ab)markLoop()
+ return true
 }

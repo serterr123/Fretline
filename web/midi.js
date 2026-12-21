@@ -163,7 +163,8 @@ function scoreGrid(midi,notes){
  const bpm=Math.min(999,Math.max(4,midi.bpm))
  if(bpm!==midi.bpm)warnings.push('Tempo adjusted to '+bpm+' BPM.')
  const fits=div=>map.every(m=>Math.abs(m.duration*div/ppq-Math.round(m.duration*div/ppq))<.00001)&&
-  notes.every(n=>n.triplet&&div>=4||Math.abs(n.tick/ppq*div-Math.round(n.tick/ppq*div))<.055)
+  notes.every(n=>(n.triplet&&div>=4||Math.abs(n.tick/ppq*div-Math.round(n.tick/ppq*div))<.055)&&
+   (!n.fx?.links||n.fx.links.every(q=>Math.abs(q*div-Math.round(q*div))<.055)))
  const div=fits(2)?2:fits(3)?3:fits(4)?4:8
  const widths=map.map(m=>Math.round(m.duration*div/ppq))
  if(map.some((m,i)=>!widths[i]||Math.abs(widths[i]-m.duration*div/ppq)>.00001))

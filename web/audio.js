@@ -1,5 +1,17 @@
 // A plucked string with a short pick transient, a decaying harmonic series and a small room.
 let context, output, reverb, compressor, soundBank=new Map()
+// Let the Android audio device sleep after the last preview or room tail.
+let idleAudio
+function restAudio(){
+ clearTimeout(idleAudio)
+ if(!context||context.state==='closed'||typeof context.startRendering==='function')return
+ idleAudio=setTimeout(()=>{
+  if(playing)return
+  if(channels.some(ch=>ch.sources.size)){restAudio();return}
+  silence()
+  if(context.state==='running')context.suspend().catch(()=>{})
+ },3000)
+}
 function unlock(){
  if(!context){
   context=new (window.AudioContext||window.webkitAudioContext)()
@@ -16,6 +28,7 @@ function unlock(){
   const wet=context.createGain();wet.gain.value=.18;reverb.connect(wet);wet.connect(compressor)
  }
  if(context.state==='suspended')context.resume()
+ restAudio()
 }
 function sound(s,fret,track=activeTrack()){
  const pitch=(track.tuning||tuning)[s]+(track.capo||0)+fret
@@ -437,18 +450,32 @@ function perform(track,ch,b,c,s,fret,when,span,real){
   if(ch)duration=Math.min(duration,(followingNote(track,b,c,s,duration/step())?.steps??Infinity)*step())
   else {connectTracks();ch=channels[song.selected||0]}
  }
+ if(fx?.grace&&!fx.dead){
+  duration??=span*step()
+  const lead=Math.min(step()*(song.div||2)/8,duration*.4)
+  const grace=fx.grace.fret
+  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+grace,when,lead,velocity*.78,false,null,s)
+  else{
+   if(!ch){connectTracks();ch=channels[song.selected||0]}
+   const t=real?real(when):when
+   const end=real?Math.min(real.until??Infinity,real(when+lead)):when+lead
+   if(end>t)pluck(s,grace,Math.max(context.currentTime,t),end-t,velocity*.78,track,ch)
+  }
+  when+=lead;duration-=lead
+ }
  strokes(fx,duration,(i,delay,hold)=>{
   const trill=i>0&&fx.repeat==='trill',target=trill&&i%2?fx.target:fret
   const kind=(target>fret||target===fret&&fx?.target<fret)?'H':'P'
   let effect=trill?{...fx,kind}:fx
   if(fx?.repeat&&(fx.bend||fx.arm))effect={...effect,repeatOffset:delay,repeatDuration:duration}
-  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+target,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s)
+  const pitchFret=soundingFret(target,fx?.harmonic)
+  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+pitchFret,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s)
   else{
    const onset=real?real(when+delay):when+delay
    if(onset>=real?.until)return
    if(real&&hold!=null)hold=Math.max(.001,real(when+delay+hold)-onset)
    if(real?.until)hold=Math.min(hold??Infinity,real.until-onset)
-   pluck(s,target,real?Math.max(onset,context.currentTime):onset,hold,velocity,track,ch,track.palm?.[id],effect)
+   pluck(s,pitchFret,real?Math.max(onset,context.currentTime):onset,hold,velocity,track,ch,track.palm?.[id],effect)
   }
  })
  if(fx?.legato&&ch?.voices?.[s])ch.voices[s].legatoEnd=when+duration
@@ -469,6 +496,18 @@ function playEvent(track,ch,event,when,real){
   }
  })
 }
+// Group each subdivided block once. Rebuild only after the grid changes.
+let playGrids=new WeakMap()
+function playColumns(track,b,col){
+ let cache=playGrids.get(track)
+ if(!cache){cache=[];playGrids.set(track,cache)}
+ if(!cache[b]){
+  const columns=Array.from({length:gridWidth(b)},()=>[])
+  for(const slot of beatSlots(track,b))columns[Math.floor(slot.at)].push(slot)
+  cache[b]=columns
+ }
+ return cache[b][col]
+}
 function playStep(track,ch,i,when,skip=0,real){
  if(track.events){
   for(const event of track.events[i]||[])if(!skip||(event[5]||0)>=skip-.00001)playEvent(track,ch,event,when,real)
@@ -478,7 +517,7 @@ function playStep(track,ch,i,when,skip=0,real){
  const b=blockAt(i),bar=track.bars[b]
  if(!bar)return
  const col=i-blockStart(b)
- const slots=track.grids?beatSlots(track,b).filter(x=>Math.floor(x.at)===col):[{c:col,at:col,span:1}]
+ const slots=track.grids?playColumns(track,b,col):[{c:col,at:col,span:1}]
  for(const {c,at,span} of slots){
   if(at-col<skip-.00001)continue
   let spread=0

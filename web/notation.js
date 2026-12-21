@@ -88,6 +88,7 @@ function tiesFor(track){
  const map=new Map(),last=[]
  tieMaps.set(track,map)
  if(!track.bars||!track.fx||!Object.values(track.fx).some(f=>f.tied))return map
+ map.arcs=[]
  for(const [b,staff] of track.bars.entries())for(const slot of beatSlots(track,b)){
   for(let s=0;s<staff.length;s++){
    const f=staff[s][slot.c]
@@ -96,9 +97,11 @@ function tiesFor(track){
    const at=blockStart(b)+slot.at+(dyn?.[2]||0)
    const prev=last[s]
    if(fx?.tied&&prev?.f===f){
+    map.arcs.push([prev.link,{b,c:slot.c,s}])
+    prev.link={b,c:slot.c,s}
     prev.end=at+noteSteps(fx,dyn,slot.span)
     map.set(prev.id,prev);map.set(id,prev)
-   }else last[s]={id,f,at}
+   }else last[s]={id,f,at,link:{b,c:slot.c,s}}
   }
  }
  return map

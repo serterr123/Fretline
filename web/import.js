@@ -126,7 +126,7 @@ function scorePreview(midi,title){
    $('#err').textContent='Not enough local storage. Choose a smaller file or one instrument.'
    return
   }
-  library.songs.unshift(imported);selectSong(0)
+  library.songs.unshift(imported);selectSong(0,true)
  }
  update()
 }
