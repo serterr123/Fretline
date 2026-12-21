@@ -25,7 +25,7 @@ function sectionHeaders(){
  sectionStarts=Object.keys(song.sections||{}).map(Number).sort((a,b)=>a-b)
  shownMeasure=-1
  for(const head of score.querySelectorAll('.barHead')){
-  const block=+head.parentElement.dataset.bar
+  const block=+head.parentElement.dataset.first
   const bar=barOfBlock(block),name=song.sections?.[bar]
   if(block!==firstBlock(bar))continue
   let button=head.querySelector('.sectionMark')
@@ -45,7 +45,7 @@ function goToSection(bar){
  modal.close()
  jump(sectionStep(bar))
  const block=score.querySelector('[data-bar="'+firstBlock(bar)+'"]')
- const top=block.getBoundingClientRect().top-$('.player').offsetHeight-12
+ const top=block.closest('.measure').getBoundingClientRect().top-$('.player').offsetHeight-12
  window.scrollBy({top,behavior:'instant'})
 }
 function sectionPicker(){

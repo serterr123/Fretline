@@ -24,6 +24,36 @@
  </div>
 </dialog>
 <input type="file" id="file" accept=".mid,.midi,.gp3,.gp4,.gp5,.gpx,.gp,.gp6,.gp7,.gp8,audio/midi,audio/x-midi" hidden>
+<button id="edgeHandle" aria-label="Playback controls" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
+<dialog id="playback" aria-labelledby="playbackTitle">
+ <div class="edgeCard">
+  <div class="drawerTitle"><h2 id="playbackTitle">Playback</h2><button class="square" id="done" aria-label="Close playback controls"><i data-i="close"></i></button></div>
+  <div class="drawerTransport">
+   <button id="sidePlay" class="primary" aria-label="Play"></button>
+   <div><strong id="sideSection"></strong><small id="sidePosition"></small></div>
+   <button id="sideReset" class="square" aria-label="Back to start"><i data-i="reset"></i></button>
+  </div>
+  <div class="tempoPanel">
+   <div class="tempoLabel"><label for="speed">Tempo</label><button id="originalSpeed" aria-label="Restore original tempo"><i data-i="restore"></i><span></span></button></div>
+   <div class="tempoSteps">
+    <button id="slower" class="square" aria-label="Slower"><i data-i="minus"></i></button>
+    <strong id="rate"></strong>
+    <button id="faster" class="square" aria-label="Faster"><i data-i="plus"></i></button>
+   </div>
+   <input id="speed" type="range" min="40" max="220" aria-label="Starting tempo">
+  </div>
+  <div class="practice">
+   <label class="clickRow">Metronome<input id="clickOn" role="switch" type="checkbox"></label>
+   <label class="volumeRow">Click volume<input id="clickVolume" type="range" min="1" max="100"></label>
+   <div class="countRow"><span>Count-in</span>
+    <div id="countBars" role="group" aria-label="Count-in">
+     <button data-bars="0">Off</button><button data-bars="1">1 bar</button><button data-bars="2">2 bars</button>
+    </div>
+   </div>
+   <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
+  </div>
+ </div>
+</dialog>
 <main class="wrap">
  <div class="paper">
   <div class="player">
@@ -44,6 +74,7 @@
 <aside id="mixer" aria-label="Instrument mixer">
  <div class="mixWrap">
   <div class="mixHead">
+   <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
    <button id="toggleMix" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg>Tracks <span id="trackCount"></span><i data-i="down"></i></button>
    <span id="focusName"></span><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
    <div id="tabMode" role="group" aria-label="Tab mode">

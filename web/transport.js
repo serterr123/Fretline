@@ -91,7 +91,7 @@ function repeatBadge(block){
    ending='<span class="volta" aria-label="Ending '+label+'">'+label+'</span>'
   }
  }
- const tempos=song.tempos?.filter(([t])=>t>=at&&t<blockStart(block+1))
+ const tempos=song.tempos?.filter(([t])=>t>=at&&t<sectionStep(bar+1))
  if(tempos?.length||!block&&song.tempos?.length){
   const values=tempos.map(([,bpm])=>Math.round(bpm*tempoScale()))
   if(!block)values.unshift(song.bpm)
@@ -99,7 +99,7 @@ function repeatBadge(block){
  }
  for(const [a,b,n] of song.repeats||[]){
   if(block===firstBlock(a))marks.push('↻')
-  if(block===firstBlock(b+1)-1)marks.push('↶ '+(a+1)+' ×'+n)
+  if(bar===b)marks.push('↶ '+(a+1)+' ×'+n)
  }
  return ending+(marks.length?'<span class="repeatBadge">'+marks.join(' · ')+'</span>':'')
 }

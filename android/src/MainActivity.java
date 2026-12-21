@@ -48,6 +48,16 @@ public final class MainActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
+        // Reserve only the short handle on the left edge for the app.
+        // Leave the rest of Android's Back gesture available.
+        if(Build.VERSION.SDK_INT>=29){
+            web.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+                float d=getResources().getDisplayMetrics().density;
+                int y=Math.round(v.getHeight()*.36f),half=Math.round(44*d);
+                v.setSystemGestureExclusionRects(java.util.Collections.singletonList(
+                    new android.graphics.Rect(0,Math.max(0,y-half),Math.round(22*d),Math.min(v.getHeight(),y+half))));
+            });
+        }
         setContentView(root);
         root.requestApplyInsets();
         WebSettings settings=web.getSettings();
@@ -106,7 +116,7 @@ public final class MainActivity extends Activity {
         } catch(IOException e){throw new IllegalStateException(e);}
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else return false;return true})()",r->{
+        web.evaluateJavascript("(()=>{if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else return false;return true})()",r->{
             if(!"true".equals(r))finish();
         });
     }

@@ -50,6 +50,7 @@ function timing(n,elapsed=writtenAt(elapsedStep)===n?elapsedStep:firstPass(n)){
  if($('#meter').textContent!==signature)$('#meter').textContent=signature
  if($('#bpm').textContent!==rate)$('#bpm').textContent=rate
  elapsedStep=elapsed
+ if(playback.open)syncTransport()
  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',Math.min(100,n*100/length())+'%')
  seek.max=total;seek.value=elapsed
  seek.style.setProperty('--progress',100*elapsed/total+'%')
@@ -82,8 +83,13 @@ function modeControls(){
 function setEditing(on){
  if(editing===on)return
  closePad();cancelRange()
+ const anchor=visibleBar()?.dataset.bar
  editing=on
- sectionHeaders();modeControls()
+ draw(false)
+ if(anchor&&scrollY){
+  const el=score.querySelector('[data-bar="'+anchor+'"]').closest('.measure')
+  window.scrollBy(0,el.getBoundingClientRect().top-$('.player').offsetHeight-6)
+ }
 }
 $('#viewMode').onclick=()=>setEditing(false)
 $('#editMode').onclick=()=>setEditing(true)
@@ -121,23 +127,83 @@ function showCursor(n,follow=false){
  bar.classList.add('active')
  const grid=bar.querySelector('.grid'),mark=document.createElement('div')
  const b=blockAt(index),pos=index-blockStart(b)
- const slot=beatSlots(activeTrack(),+bar.dataset.bar).filter(x=>x.at<=pos+.00001).at(-1)
+ const slot=printedSlots[b].filter(x=>x.at<=pos+.00001).at(-1)
  mark.className='cursor';mark.style.left=slot.left*100/gridWidth(b)+'%';mark.style.width=slot.width*100/gridWidth(b)+'%';grid.append(mark)
  grid.querySelectorAll('[data-col="'+slot.c+'"]').forEach(c=>c.classList.add('here'))
- const line=bar.parentElement
+ const line=bar.closest('.line')
  if(line.scrollWidth>line.clientWidth){
   const area=line.getBoundingClientRect(),pos=mark.getBoundingClientRect()
   if(pos.left<area.left+25||pos.right>area.right)line.scrollLeft+=(pos.left-area.left-38)/(sheetZoom/100)
  }
  if(follow){
-  const pos=bar.getBoundingClientRect()
+  const pos=bar.closest('.measure').getBoundingClientRect()
   if(pos.bottom>innerHeight-$('#mixer').offsetHeight-8||pos.top<$('.player').offsetHeight)
    window.scrollBy({top:pos.top-$('.player').offsetHeight-(innerHeight<500?5:18),behavior:'smooth'})
  }
 }
-function barLabel(b){
- const i=barOfBlock(b),first=firstBlock(i)
- return String(1+i)+(firstBlock(i+1)>first+1?String.fromCharCode(97+b-first):'')
+// Storage blocks keep note IDs stable across upgrades. The sheet lays out
+// complete measures, using the same spacing for the strings in a chord.
+let printedSlots=[]
+function measureLayout(track,index){
+ const first=firstBlock(index),end=firstBlock(index+1),slots=[],blocks=[]
+ const base=song.div||2
+ for(let b=first;b<end;b++){
+  const bar=track.events?null:track.bars[b]||blank(gridWidth(b),rows())
+  const group=beatSlots(track,b)
+  for(const slot of group){
+   const {c}=slot
+   const frets=bar?bar.filter(row=>row[c]!=null).map(row=>row[c]):[]
+   const occupied=bar?frets.length:track.events[blockStart(b)+c]?.length
+   slot.ink=occupied?(frets.some(f=>f>=10)?1.35:1):0
+   slot.absolute=blockStart(b)+slot.at
+   slots.push(slot)
+  }
+  printedSlots[b]=group
+  blocks.push({b,bar,group})
+ }
+ // Give a longer interval more space without making long rests as wide
+ // as a run of individual notes. Retain every empty tap target and onset.
+ for(let i=0;i<slots.length;){
+  let j=i+1
+  while(j<slots.length&&!slots[j].ink)j++
+  const duration=(slots[j]?.absolute??sectionStep(index+1))-slots[i].absolute
+  const gap=Math.sqrt(duration*2/base)
+  for(let k=i;k<j;k++){
+   const s=slots[k]
+   s.weight=editing?1:s.ink*.9+gap*s.span/duration
+  }
+  i=j
+ }
+ let weight=0
+ for(const block of blocks){
+  const total=block.group.reduce((sum,s)=>sum+s.weight,0)
+  block.weight=total
+  weight+=total
+  let left=0
+  for(const slot of block.group){
+   slot.left=left
+   slot.width=slot.weight*gridWidth(block.b)/total
+   left+=slot.width
+  }
+ }
+ const min=editing?slots.length*23:slots.reduce((sum,s)=>sum+(s.ink?s.ink*13:2),0)
+ return {first,end,blocks,min,weight:Math.max(7,weight)}
+}
+function drawBlock(track,{b,bar,group:slots}){
+ const w=gridWidth(b)
+ const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
+ let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="grid-template-columns:'+layout+';--cols:'+slots.length+'">'
+ if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
+ for(const slot of slots)if(slot.j===0&&(slot.at>0||b!==firstBlock(barOfBlock(b))))
+  html+='<div class="beat" style="left:'+slot.left*100/w+'%"></div>'
+ if(track.events)html+=eventCells(track,b,slots)
+ else bar.forEach((row,s)=>slots.forEach(({c,at,width},j)=>{
+  const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
+  const muted=f!=null&&track.palm?.[id]
+  const label='Bar '+(barOfBlock(b)+1)+', step '+(blockStart(b)-sectionStep(barOfBlock(b))+j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
+  html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'"'+(f==null?'':' style="--cols:'+w/width+'"')+'>'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
+ }))
+ return html+'</div>'+rhythmLane(track,b,slots,bar)+'</div>'
 }
 function draw(refreshMixer=true,keepRange=false){
  plan=null
@@ -147,30 +213,35 @@ function draw(refreshMixer=true,keepRange=false){
  if(refreshMixer){renderMixer();prepareSounds()}
  score.classList.toggle('eventScore',!!track.events)
  score.style.setProperty('--rows',rows())
- score.style.setProperty('--cols',gridWidth())
  const n=barsPerLine()
  lastLayout=n
- score.style.setProperty('--n',n)
+ printedSlots=[]
+ const all=Array.from({length:measures(song)},(_,i)=>measureLayout(track,i))
+ barWarnings(track,all)
  let html=''
- for(let b=0;b<blockCount(song);b++){
-  const bar=track.events?null:track.bars[b]||blank(gridWidth(b),rows())
-  const slots=beatSlots(track,b)
-  const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
-  const density=gridWidth(b)/Math.min(...slots.map(x=>x.width))
-  if(b%n===0)html+='<div class="line"'+pitchRows(track,b,n)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
-  const size=slots.length>12?' style="min-width:'+slots.length*22+'px"':''
-  html+='<div'+size+' class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button>'+repeatBadge(b)+'</div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
-  if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
-  for(const slot of slots)if(slot.at>0&&slot.j===0)html+='<div class="beat" style="left:'+slot.left*100/gridWidth(b)+'%"></div>'
-  if(track.events)html+=eventCells(track,b,slots)
-  else bar.forEach((row,s)=>slots.forEach(({c,at},j)=>{
-   const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
-   const muted=f!=null&&track.palm?.[id]
-   const label='Bar '+barLabel(b)+', step '+(j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
-   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'">'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
-  }))
-  html+='</div>'+rhythmLane(track,b,slots,bar)+'</div>'
-  if((b+1)%n===0||b===blockCount(song)-1)html+='</div>'
+ for(let i=0;i<all.length;){
+  // Pack whole measures. A dense passage takes the space of two sparse ones.
+  const line=[all[i]]
+  let used=Math.max(210,all[i].min)
+  while(line.length<n&&i+line.length<all.length){
+   const next=all[i+line.length]
+   if(used+Math.max(210,next.min)>n*241)break
+   used+=Math.max(210,next.min)
+   line.push(next)
+  }
+  const weights=line.map(m=>'minmax('+Math.round(m.min)+'px,'+Math.sqrt(m.weight)+'fr)').join(' ')
+  const count=line.at(-1).end-line[0].first
+  html+='<div class="line"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
+  for(const m of line){
+   const number=i+1
+   const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
+   const warning=m.warning?'<span class="shortfall">'+m.warning+'</span>':''
+   html+='<div class="measure'+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
+   for(const block of m.blocks)html+=drawBlock(track,block)
+   html+='</div></div>'
+   i++
+  }
+  html+='</div>'
  }
  litMeasure=-1;score.innerHTML=html;sectionHeaders();headline();showCursor(cursor)
  if(rangeStart!==null)markRangeStart()
@@ -200,7 +271,7 @@ function place(fret){
   remember()
   while(track.bars.length<=b)track.bars.push(blank(gridWidth(track.bars.length),rows()))
   track.bars[b][s][c]=fret
-  if(changed&&track.dynamics)delete track.dynamics[id]
+  if(fret===null&&track.dynamics)delete track.dynamics[id]
   if(fx)(track.fx??={})[id]=fx
   else if(track.fx)delete track.fx[id]
   setPalm(track,id,muted)
@@ -247,9 +318,9 @@ function openPad(b,s,c,upper=false,draft=null){
  pad.style.top=Math.max(5,Math.min(innerHeight-h-6,a.bottom+10+h>innerHeight&&a.top>innerHeight-a.bottom?a.top-h-8:a.bottom+9))+'px'
 }
 score.onclick=e=>{
- const cell=e.target.closest('.cell'),bar=e.target.closest('.bar')
+ const cell=e.target.closest('.cell'),bar=e.target.closest('.bar,.measure')
  if(!bar)return
- const b=+bar.dataset.bar
+ const b=+(bar.dataset.bar??bar.dataset.first)
  if(rangeStart!==null){
   if(cell)finishRange(blockStart(b)+Number(cell.dataset.at))
   return
@@ -359,7 +430,7 @@ function tick(){
  const phase=beat+Math.floor((t-beat)*count/base)*base/count
  if(playingStep!==phase){
   playingStep=phase
-  showCursor(t,phase===blockStart(blockAt(n)))
+  showCursor(t,practice.follow&&phase===blockStart(blockAt(n)))
  }
  cursor=n;timing(t,Math.floor(elapsed))
  frame=requestAnimationFrame(tick)
@@ -378,7 +449,7 @@ async function start(withCount=true){
  connectTracks()
  playingStep=-1;scheduledStart=elapsedStep;scheduled=Math.floor(elapsedStep)
  origin=startClicks(withCount)-secondsAt(elapsedStep)
- showCursor(cursor,true)
+ showCursor(cursor,practice.follow)
  schedule();clock=setInterval(schedule,35);frame=requestAnimationFrame(tick)
 }
 $('#play').onclick=()=>playing?stop():start()
@@ -486,9 +557,9 @@ $('#library').onclick=()=>{
   $('#list').append(row)
  })
 }
-$('#tempo').onclick=practicePanel
+$('#tempo').onclick=()=>practicePanel()
 document.addEventListener('keydown',e=>{
- if(modal.open||menu.open||e.target.tagName==='INPUT')return
+ if(playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(!editing)return
@@ -505,10 +576,11 @@ window.addEventListener('resize',()=>{
  const anchor=playing?blockAt(cursor):Number(visibleBar()?.dataset.bar||0)
  draw(false,true)
  const bar=score.querySelector('[data-bar="'+anchor+'"]')
- if(bar&&(scrollY||playing))window.scrollBy({top:bar.getBoundingClientRect().top-$('.player').offsetHeight-6,behavior:'instant'})
+ if(bar&&(scrollY||playing))window.scrollBy({top:bar.closest('.measure').getBoundingClientRect().top-$('.player').offsetHeight-6,behavior:'instant'})
 })
 window.addEventListener('pagehide',()=>stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 initMixer()
+initDrawer()
 initZoom()
 draw()

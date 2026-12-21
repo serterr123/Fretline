@@ -1,4 +1,4 @@
-# Guitar Pro features in Fretline 0.3.13
+# Guitar Pro features in Fretline 0.3.14
 
 The biggest improvement for a fast riff comes from keeping its original timing. A denser grid alone still rounds a slightly early or late pick stroke. Fretline now stores the difference between the displayed position and the original note start, and uses that difference during playback.
 
@@ -13,6 +13,9 @@ The biggest improvement for a fast riff comes from keeping its original timing. 
 7. Pinch to zoom or use **Pick logo → Sheet zoom**. Try 40% for an overview. In a densely subdivided line, swipe sideways to reach additional frets.
 
 8. Tap the section under the song title and pick a destination by name, bar or start time. In Edit, choose **+ Section** beside a bar number for a new heading. Use **Load from file** in the section list to add missing markers from the original score.
+
+9. Swipe right from the left handle to open playback controls. Drag the short handle above Tracks to resize the mixer.
+10. Enter three quarter notes in 4/4. The red bar shows **3/4 · 1 beat missing**. Enter the last quarter note to clear the warning.
 
 ## Feature review
 

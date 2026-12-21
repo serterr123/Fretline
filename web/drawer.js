@@ -1,0 +1,169 @@
+// One set of playback controls, reachable from the edge and the pick menu.
+const playback=document.querySelector('#playback')
+let drawerDrag=null,drawerTimer=0,tempoDirty=false
+function syncTransport(){
+ if(!playback.open)return
+ const button=$('#sidePlay')
+ const count=$('#play strong')?.textContent
+ const label=count?'Pause count-in':playing?'Pause':'Play'
+ if(button.getAttribute('aria-label')!==label||button.dataset.count!==(count||'')){
+  button.setAttribute('aria-label',label)
+  button.dataset.count=count||''
+  button.innerHTML=count||icon(playing?'pause':'play')
+ }
+ const bar=measureAt(cursor)
+ const name=song.sections?.[sectionAt(bar)]||song.name
+ const position='Bar '+(bar+1)+' · '+meterAt(bar)+' · '+Math.round(bpmAt(elapsedStep))+' BPM'
+ if($('#sideSection').textContent!==name)$('#sideSection').textContent=name
+ if($('#sidePosition').textContent!==position)$('#sidePosition').textContent=position
+}
+function showRate(){
+ const speed=$('#speed')
+ const base=song.baseBpm||song.bpm
+ speed.min=Math.min(40,song.bpm,base)
+ speed.max=Math.max(220,song.bpm,base)
+ speed.value=song.bpm
+ speed.style.setProperty('--progress',100*(song.bpm-speed.min)/(speed.max-speed.min)+'%')
+ $('#rate').innerHTML=song.bpm+' <small>BPM</small>'
+ $('.tempoLabel label').textContent=song.tempos?.length?'Starting tempo':'Tempo'
+ $('#originalSpeed span').textContent=base+' BPM'
+ $('#originalSpeed').disabled=song.bpm===base
+}
+function changeRate(value){
+ if(song.bpm===value)return
+ // Keep the audio clock continuous, including the current repeat pass.
+ // A count-in already in progress finishes its announced beats.
+ const running=playing&&channels.length
+ const oldTime=running?context.currentTime-origin:0
+ const position=running?Math.max(scheduledStart,stepsAt(oldTime)):0
+ const before=running?secondsAt(position):0
+ song.baseBpm??=song.bpm
+ song.bpm=value
+ if(running)origin+=before-secondsAt(position)
+ tempoDirty=true
+ showRate();timing(cursor,elapsedStep)
+}
+function updatePractice(){
+ const volume=$('#clickVolume')
+ volume.value=practice.volume
+ volume.style.setProperty('--progress',practice.volume+'%')
+ $('#clickOn').checked=practice.click
+ $('#followPlay').checked=practice.follow
+ for(const button of playback.querySelectorAll('[data-bars]'))
+  button.setAttribute('aria-pressed',+button.dataset.bars===practice.bars)
+}
+function storePractice(){
+ updatePractice()
+ try{localStorage.setItem('fretline-practice',JSON.stringify(practice))}catch{}
+}
+function drawerProgress(progress,dragging=false){
+ playback.classList.toggle('dragging',dragging)
+ playback.style.setProperty('--open',Math.min(1,Math.max(0,progress)))
+}
+function practicePanel(dragging=false){
+ if(playback.open||modal.open)return
+ closePad()
+ showRate();updatePractice()
+ drawerProgress(0,true)
+ playback.showModal()
+ $('.edgeCard').scrollTop=0
+ $('#edgeHandle').setAttribute('aria-expanded','true')
+ syncTransport()
+ if(!dragging){
+  playback.offsetWidth
+  drawerProgress(1)
+ }
+}
+function closePlayback(){
+ drawerDrag=null
+ drawerProgress(0)
+ clearTimeout(drawerTimer)
+ drawerTimer=setTimeout(()=>playback.close(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:175)
+}
+function initDrawer(){
+ const edge=$('#edgeHandle'),card=$('.edgeCard')
+ $('#sidePlay').onclick=()=>$('#play').click()
+ $('#sideReset').onclick=()=>$('#reset').click()
+ new MutationObserver(syncTransport).observe($('#play'),{childList:true})
+ $('#speed').oninput=e=>changeRate(+e.target.value)
+ $('#speed').onchange=save
+ for(const [id,direction] of [['slower',-1],['faster',1],['originalSpeed',0]]){
+  $('#'+id).onclick=()=>{
+   const r=$('#speed')
+   if(direction>0)r.stepUp()
+   else if(direction<0)r.stepDown()
+   else r.value=song.baseBpm||song.bpm
+   changeRate(+r.value);save()
+  }
+ }
+ $('#clickOn').onchange=e=>{
+  practice.click=e.target.checked
+  if(playing&&channels.length){
+   if(practice.click)alignClick(Math.max(scheduledStart,stepsAt(context.currentTime-origin)))
+   else for(const click of regularClicks)click.stop()
+  }
+  storePractice()
+ }
+ $('#followPlay').onchange=e=>{
+  practice.follow=e.target.checked
+  if(playing&&practice.follow)showCursor(cursor,true)
+  storePractice()
+ }
+ $('#clickVolume').oninput=e=>{practice.volume=+e.target.value;storePractice()}
+ for(const button of playback.querySelectorAll('[data-bars]'))
+  button.onclick=()=>{practice.bars=+button.dataset.bars;storePractice()}
+ $('#done').onclick=closePlayback
+ playback.oncancel=e=>{e.preventDefault();closePlayback()}
+ playback.onclose=()=>{
+  clearTimeout(drawerTimer);drawerTimer=0;drawerDrag=null
+  edge.setAttribute('aria-expanded','false')
+  if(tempoDirty){
+   tempoDirty=false;save()
+   // Only the tempo labels need refreshing. Keep the current scroll position.
+   for(const head of score.querySelectorAll('.barHead')){
+    const block=Number(head.parentElement.dataset.first)
+    head.querySelectorAll('.repeatBadge,.volta').forEach(mark=>mark.remove())
+    head.insertAdjacentHTML('beforeend',repeatBadge(block))
+   }
+  }
+ }
+ let suppressClick=false
+ edge.onclick=()=>{if(!suppressClick)practicePanel()}
+ playback.onclick=e=>{if(e.target===playback&&!suppressClick)closePlayback()}
+ function begin(e,opening){
+  if(e.button!==0||!e.isPrimary||drawerTimer)return
+  suppressClick=false
+  if(!opening&&e.target.closest('input,button,label'))return
+  drawerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false}
+ }
+ edge.onpointerdown=e=>begin(e,true)
+ playback.onpointerdown=e=>begin(e,false)
+ document.addEventListener('pointermove',e=>{
+  const d=drawerDrag
+  if(!d||d.id!==e.pointerId)return
+  const dx=e.clientX-d.x,dy=e.clientY-d.y
+  if(!d.moving){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<6)return
+   if(Math.abs(dy)>Math.abs(dx)||d.opening!==(dx>0)){
+    drawerDrag=null;return
+   }
+   d.moving=true
+   if(d.opening)practicePanel(true)
+   playback.setPointerCapture(e.pointerId)
+  }
+  drawerProgress((d.opening?0:1)+dx/card.offsetWidth,true)
+ },true)
+ function finish(e){
+  const d=drawerDrag
+  if(!d||d.id!==e.pointerId)return
+  drawerDrag=null
+  if(!d.moving)return
+  suppressClick=true
+  setTimeout(()=>suppressClick=false,250)
+  const moved=e.type==='pointerup'&&Math.abs(e.clientX-d.x)>34
+  if(d.opening===moved)drawerProgress(1)
+  else closePlayback()
+ }
+ document.addEventListener('pointerup',finish,true)
+ document.addEventListener('pointercancel',finish,true)
+}

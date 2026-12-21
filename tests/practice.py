@@ -61,7 +61,7 @@ with sync_playwright() as pw:
  page.select_option('#orientation','landscape')
  assert page.evaluate('orientationChoice==="landscape"')
  page.tap('#logo');page.tap('#tempo')
- page.check('#clickOn');page.select_option('#countBars','1')
+ page.check('#clickOn');page.tap('[data-bars="1"]')
  page.screenshot(path=folder/'practice.png')
  page.tap('#done')
  page.reload()

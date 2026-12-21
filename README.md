@@ -4,7 +4,7 @@
 
 Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. Import uses the system file picker.
 
-**View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tap a fret or an empty string position in View to move there. Playing continues from the tapped spot. When paused, tap Play to start there. A soft yellow highlight follows the whole current measure, even when it spans multiple rows. Choose **Edit** beside Tracks to enter notes, change techniques, add bars or undo. Return to **View** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
+**View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tap a fret or an empty string position in View to move there. Playing continues from the tapped spot. When paused, tap Play to start there. A soft yellow highlight follows the whole current measure. Choose **Edit** beside Tracks to enter notes, change techniques, add bars or undo. Return to **View** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
 
 Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Practice & tempo, Dark mode, Connect folder, Export MIDI and Android App updates. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Select **Edit** and tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. In View, tap a bar number to move there. In Edit, the same number opens shared bar settings.
 
@@ -15,9 +15,17 @@ My tabs stores changes in the current browser profile or Android app data. Movin
 ## Landscape, metronome and count-in
 
 - On Android, open the pick menu and choose **Landscape**, **Portrait** or **Auto-rotate** at the top. Auto-rotate follows your device settings. The app remembers your choice. In landscape the sheet fits more bars on a line and the note keypad puts techniques beside the fret numbers. Collapse **Tracks** for extra reading space.
-- Open **Pick logo → Practice & tempo**. Choose a metronome, count-in of one or two bars, or both. Adjust the click volume. The buttons save your choices on this device. Play shows the beats remaining. Tap again to cancel. Jumping while the song is playing skips the count-in.
+- Swipe right from the slim blue handle on the left edge, tap it or open **Pick logo → Practice & tempo**. Play, pause, restart or adjust BPM directly in the panel. Switch off **Follow playback** to read ahead. Swipe left on the heading or tap outside to close. Choose a metronome, count-in of one or two bars, or both. Adjust the click volume. The buttons save your choices on this device. Play shows the beats remaining. Tap again to cancel. Jumping while the song is playing skips the count-in.
 - The downbeat has a higher click. In 6/8, 9/8 and 12/8 the click groups eighths in threes. In 7/8 it plays each eighth. BPM remains quarter notes per minute. Clicks stay out of exported MIDI.
-- On songs with tempo changes, adjusting the starting tempo scales each change by the same ratio. Use **Reset** in Practice & tempo to restore the starting BPM.
+- On songs with tempo changes, adjusting the starting tempo scales each change by the same ratio. Tap the original BPM beside the reset arrow to restore the starting BPM.
+
+## Reading the sheet
+
+Each written measure has one number and a continuous staff. At 100% a phone in portrait usually shows one measure per row. Landscape or a smaller zoom can fit several whole measures per row. View mode gives dense passages more room and compresses long gaps. Edit keeps the empty positions large enough to tap. Swipe sideways within a very dense line to reach every fret.
+
+A red bar shows how much time is missing on the selected track. **3/4 · 1 beat missing** means three of the four beats in a 4/4 bar are filled. Three quarter notes in 3/4 already fill the bar. Chords count once. Dotted lengths and triplets count at their written durations. A short articulation like staccato still occupies the full written length. This check leaves playback and exported timing unchanged.
+
+New Guitar Pro imports count written rests and tied notes. The check combines voices on a track and uses rests from its longest active voice. Changing a fret preserves the note’s imported duration, velocity and timing. Erasing it clears those details. MIDI and older imports treat existing silence as rests, so reimport the original Guitar Pro file as a separate tab to check unfinished bars in an older score.
 
 ## Edit a measure
 
@@ -73,6 +81,8 @@ Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave *
 
 ### Tracks panel
 
+Drag the short horizontal handle above **Tracks** up or down. The height snaps to whole track rows. Drag all the way down to collapse the panel. The phone remembers separate heights for portrait and landscape.
+
 - Press **Play** to hear the tracks together. Tap a track name to display its part without changing playback position. Every pitched part uses an editable fret grid, including older multitrack imports. Where the source has no playable fingering, the app estimates string positions and may add strings to fit the pitch range. Notes that cannot fit a 12-string grid remain in playback. Drums keep their beat grid.
 - **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
 - Each row shows the track name and sound on one line. In **Edit**, open **Tracks** and tap the small sliders button beside a name. Choose a General MIDI sound or restore **Original**. Choose a tuning preset or set each string, then **Apply to track**. String 1 is at the top. Retuning keeps the frets and changes the sounding pitches. Drums offer Standard, Bright and Warm with a pitch adjustment.
@@ -86,7 +96,7 @@ Guitar Pro imports keep fretted slides, both vibrato widths, tremolo picking, tr
 
 Import limits are 256 measures, 8,192 steps, 96 tracks and 100,000 notes per arrangement, or 40,000 notes for individual guitar conversions. Available device storage also limits the size of the library.
 
-The display uses eighths, triplets, sixteenths or 32nds based on note starts. Playback retains the timing offsets of imported notes between grid positions. For readability a measure can span multiple groups, e.g. 1a and 1b. The app reads discrete tempo changes, including changes within a bar, and meter changes that fit its grid. Continuous tempo ramps are approximated as steps. Use the same Android package and signing certificate for updates. Open the APK and choose Update. Keep the existing app installed to preserve local data.
+The display uses eighths, triplets, sixteenths or 32nds based on note starts. Playback retains the timing offsets of imported notes between grid positions. The app reads discrete tempo changes, including changes within a bar, and meter changes that fit its grid. Continuous tempo ramps are approximated as steps. Use the same Android package and signing certificate for updates. Open the APK and choose Update. Keep the existing app installed to preserve local data.
 
 ## Android updates
 
@@ -117,6 +127,8 @@ Run `python3 tests/palm.py` after the HTML build to test zoom, Guitar Pro PM imp
 Run `python3 tests/techniques.py` to test editing, note timing, Guitar Pro effects, layout, undo and playback. It generates build/techniques.gp.
 
 Run `python3 tools/gp5_study.py` with PyGuitarPro 0.11 installed, then `python3 tests/precision.py` after the MIDI tests and HTML build. This checks GP5 techniques, dense beats and MIDI timing.
+
+Run `python3 tests/edge_controls.py` and `python3 tests/completeness.py` after building to exercise touch gestures, bar feedback and rest handling.
 
 Run `python3 tools/meter_study.py` with PyGuitarPro 0.11 to include GP5 coverage, then `python3 tests/practice.py` for GP7, meter and tempo changes, repeat endings, audio, orientation and MIDI round trips.
 

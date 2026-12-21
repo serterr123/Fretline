@@ -22,12 +22,70 @@ function activity(track){
 function mixHeight(){
  document.body.style.setProperty('--mixHeight',$('#mixer').offsetHeight+'px')
 }
+// Height is measured in complete rows. Keep independent sizes for the two
+// phone orientations and keep each song's existing open/closed state.
+const mixSizes={}
+try{Object.assign(mixSizes,JSON.parse(localStorage.getItem('fretline-mixer-rows')))}catch{}
+const mixOrientation=()=>innerWidth>innerHeight?'landscape':'portrait'
+function mixLimits(){
+ const list=$('#trackList')
+ const row=innerWidth>680?36:34
+ const available=Math.min(innerHeight*.54,innerHeight-$('.player').offsetHeight-142)
+ const max=Math.min(list.childElementCount,Math.max(1,Math.floor(available/row)))
+ return {row,max}
+}
+function fitMixer(request=mixSizes[mixOrientation()]){
+ const list=$('#trackList'),grip=$('#mixResize'),{row,max}=mixLimits()
+ list.style.maxHeight=request?Math.max(1,Math.min(request,max))*row+'px':''
+ const shown=list.hidden?0:Math.round(list.offsetHeight/row)
+ grip.setAttribute('aria-valuemax',max)
+ grip.setAttribute('aria-valuenow',shown)
+ grip.setAttribute('aria-valuetext',shown?shown+(shown===1?' track':' tracks'):'Collapsed')
+ mixHeight()
+}
+function initMixGrip(){
+ const grip=$('#mixResize'),list=$('#trackList')
+ let drag=null
+ function set(rows){
+  const n=Math.max(0,Math.min(rows,mixLimits().max))
+  if(n)mixSizes[mixOrientation()]=n
+  if(list.hidden===(n>0))expandMix(n>0)
+  else fitMixer()
+ }
+ function commit(){
+  song.mixOpen=!list.hidden
+  try{localStorage.setItem('fretline-mixer-rows',JSON.stringify(mixSizes))}catch{}
+  save()
+  if(!list.hidden)$('#mixer').style.setProperty('--pos',Math.min(100,cursor*100/length())+'%')
+ }
+ grip.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  drag={id:e.pointerId,y:e.clientY,start:list.offsetHeight,row:mixLimits().row}
+  grip.setPointerCapture(e.pointerId)
+ }
+ grip.onpointermove=e=>{
+  if(drag?.id!==e.pointerId||Math.abs(drag.y-e.clientY)<4&&!drag.moved)return
+  drag.moved=true
+  set(Math.round((drag.start+drag.y-e.clientY)/drag.row))
+ }
+ grip.onlostpointercapture=()=>{
+  if(drag?.moved)commit()
+  drag=null
+ }
+ grip.onkeydown=e=>{
+  const n=Number(grip.getAttribute('aria-valuenow'))
+  const next={ArrowUp:n+1,ArrowDown:n-1,Home:0,End:mixLimits().max}[e.key]
+  if(next==null)return
+  e.preventDefault();set(next);commit()
+ }
+ window.addEventListener('resize',()=>{drag=null;fitMixer()})
+}
 function expandMix(open){
  document.body.classList.toggle('mixOpen',open)
  $('#trackList').hidden=!open
  $('#toggleMix').setAttribute('aria-expanded',String(open))
  $('#clearMix').hidden=!open
- mixHeight()
+ fitMixer()
 }
 function refreshMix(){
  const all=tracks(),solo=all.some(t=>t.solo)
@@ -105,6 +163,7 @@ function renderMixer(){
  refreshMix()
 }
 function initMixer(){
+ initMixGrip()
  $('#toggleMix').onclick=()=>{
   song.mixOpen=$('#trackList').hidden;expandMix(song.mixOpen);save();timing(cursor)
  }

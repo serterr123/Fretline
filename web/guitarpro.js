@@ -64,6 +64,23 @@ function loadScore(bytes,settings){
   return score
  }finally{env.buildImporters=build}
 }
+// Ignore unused voices. Their automatic full-bar rests would hide an
+// unfinished measure in the voice that actually contains the music.
+function writtenRests(staff){
+ const rests={}
+ for(const bar of staff.bars){
+  if(bar.isEmpty){rests[bar.index]=[[0,bar.masterBar.calculateDuration()/960]];continue}
+  const played=bar.voices.filter(v=>v.beats.some(b=>b.notes.length))
+  const voices=played.length?played:bar.voices.filter(v=>!v.isEmpty)
+  const voice=voices.sort((a,b)=>b.calculateDuration()-a.calculateDuration())[0]
+  for(const beat of voice?.beats||[]){
+   if(!beat.isRest||beat.isEmpty)continue
+   const start=beat.playbackStart/960
+   ;(rests[bar.index]??=[]).push([start,start+beat.playbackDuration/960])
+  }
+ }
+ return rests
+}
 function readGuitarPro(bytes){
  const settings=new alphaTab.Settings()
  settings.importer.maxDecodingBufferSize=24*1024*1024
@@ -134,7 +151,7 @@ function readGuitarPro(bytes){
    let name=(track.name||'').trim().slice(0,100)||'Track '+(track.index+1)
    if(track.staves.length>1)name+=' · Staff '+(staff.index+1)
    const program=track.playbackInfo.program
-   parts.push({name,notes,skipped,exact,strings,capo,percussion,program,order:track.index,
+   parts.push({name,notes,rests:writtenRests(staff),skipped,exact,strings,capo,percussion,program,order:track.index,
     guitar:!percussion&&(program>=24&&program<32||/guitar|gtr/i.test(name))})
   }
  }

@@ -87,8 +87,9 @@ function fxLabel(fx,fret){
 }
 // Only the strings with a pitch arrow need extra clearance. All bars on
 // the same line share these row sizes, including the tuning at the left.
-function pitchRows(track,first,count){
- if(track.events||!track.fx)return ''
+function pitchRows(track,first,count,weights){
+ const style=' style="--measures:'+weights+';'
+ if(track.events||!track.fx)return style+'"'
  const raised=new Set()
  for(let b=first;b<first+count&&b<track.bars.length;b++){
   const bar=track.bars[b]
@@ -97,9 +98,9 @@ function pitchRows(track,first,count){
    if(fx?.bend||fx?.arm)raised.add(s)
   }
  }
- if(!raised.size)return ''
+ if(!raised.size)return style+'"'
  const heights=Array.from({length:rows()},(_,s)=>raised.has(s)?'calc(var(--height) + var(--rise))':'var(--height)')
- return ' style="--raised:'+raised.size+';--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+'"'
+ return style+'--raised:'+raised.size+';--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+'"'
 }
 // Keep pitch reversals, skip redundant points and show the held part of a
 // pre-bend with a dashed line. Playback still uses the complete source curve.

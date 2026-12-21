@@ -51,11 +51,19 @@ with sync_playwright() as pw:
   assert p.evaluate('playing && cursor>=2 && context.state==="running"')
   p.click('#play');p.click('#reset')
   p.click('#editMode')
+  before=p.evaluate('song.dynamics[5]')
+  assert before and before[0]>0
   p.click('.cell >> nth=40');p.click('[data-key="2"]')
   p.reload()
   assert p.inner_text('#title')=='Guitar lead'
   assert p.locator('.cell').nth(40).inner_text()=='2'
+  # A pitch correction must not create a gap in a complete measure.
+  assert p.evaluate('song.dynamics[5]')==before
+  p.click('#editMode')
+  p.click('.cell >> nth=40');p.click('[data-key="erase"]')
   assert p.evaluate('song.dynamics[5]===undefined')
+  p.click('#undo')
+  assert p.evaluate('song.dynamics[5]')==before
   p.set_input_files('#file',folder/'short.midi')
   p.click('#importTab')
   assert p.locator('.grid').count()==2

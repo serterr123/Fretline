@@ -1,11 +1,13 @@
 // Palm mute is stored by absolute time step and string, just like dynamics.
 let rangeStart=null
-function palmLane(track,bar,b,slots){
- if(!bar||!track.palm)return ''
+function palmLane(track,measure){
+ if(track.events||!track.palm)return ''
  const runs=[]
- let run
- for(const {c,left:at,width:span} of slots){
-  const mid=at+span/2
+ let run,at=0
+ const total=measure.blocks.reduce((sum,block)=>sum+block.weight,0)
+ for(const {b,bar,group} of measure.blocks)for(const {c,weight} of group){
+  const mid=(at+weight/2)/total
+  at+=weight
   if(!bar.some(row=>row[c]!=null))continue
   if(!bar.some((row,s)=>row[c]!=null&&track.palm[noteId(b,c,s)])){
    run=null
@@ -16,7 +18,7 @@ function palmLane(track,bar,b,slots){
  }
  if(!runs.length)return ''
  return '<div class="pmLane" aria-hidden="true">'+runs.map(({first,last})=>{
-  const style='left:'+100*first/gridWidth(b)+'%;width:'+100*(last-first)/gridWidth(b)+'%'
+  const style='left:'+100*first+'%;width:'+100*(last-first)+'%'
   return '<span class="pmRun'+(first===last?' single':'')+'" style="'+style+'"><b>PM</b></span>'
  }).join('')+'</div>'
 }

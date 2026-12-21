@@ -322,6 +322,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  if(Object.keys(fx).length)song.fx=fx
  if(Object.keys(grids).length)song.grids=grids
  if(preserveStrings){song.tuning=part.strings;song.capo=part.capo}
+ if(part?.rests)song.rests=part.rests
  if(midi.gp)song.guitarPro=true
  return {song:withStructure(song,midi,measures,warnings,layout),measures,kept,warnings}
 }
@@ -358,7 +359,7 @@ function arrangement(midi,source=midi.parts){
  if(skipped)warnings.push(skipped+' muted or unsupported notes skipped.')
  const tracks=parts.map(part=>{
   const instrument=instrumentName(part)
-  const track={name:part.name,instrument,program:part.program,percussion:part.percussion,volume:85,mute:false,solo:false}
+  const track={name:part.name,rests:part.rests,instrument,program:part.program,percussion:part.percussion,volume:85,mute:false,solo:false}
   if((part.exact||part.guitar)&&part.notes.length<=40000&&part.notes.some(n=>part.exact?n.f<=36:n.pitch>=40&&n.pitch<=88)){
    const tab=midiToTab({...midi,parts:[part]},0,0,grid)
    if(tab.kept===part.notes.length){
