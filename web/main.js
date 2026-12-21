@@ -80,7 +80,7 @@ function modeControls(){
  $('#undo').disabled=events||!editing||!historyStack.length
  $('#redo').disabled=events||!editing||!redoStack.length
  $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
-  editing?'Hold a fret and choose Note. Tap more frets or drag your selection.':'Tap to seek. Double-tap to play. Hold a bar to loop it.'
+  editing?'Hold a fret and choose Note. Tap more frets or drag your selection.':'Tap to seek. Double-tap to play. Hold and drag across bars to loop.'
 }
 function setEditing(on){
  if(editing===on)return
@@ -124,13 +124,16 @@ function measureLayout(track,index){
     if(fret==null)continue
     occupied++
     if(fret>=10)large=true
+    if(track.palm?.[noteId(b,c,s)])slot.room=Math.max(slot.room||0,24)
     if(track.fx){
      const id=noteId(b,c,s),fx=track.fx[id]
      if(fx?.links)writtenLinks.push({slot,b,s,fret,fx,dyn:track.dynamics?.[id]})
      if(fx?.grace)large=true
+     if(fx)slot.room=Math.max(slot.room||0,techniqueRoom(fx,fret))
     }
    }else occupied=track.events[blockStart(b)+c]?.length
    slot.ink=occupied?(large?1.35:1):0
+   slot.room=Math.max(slot.room||0,large?26:occupied?18:2)
    slot.absolute=blockStart(b)+slot.at
    slots.push(slot)
   }
@@ -146,7 +149,9 @@ function measureLayout(track,index){
   const gap=Math.sqrt(duration*2/base)
   for(let k=i;k<j;k++){
    const s=slots[k]
-   s.weight=editing?1:s.ink*.9+gap*s.span/duration
+   // Reserve enough width for the actual marks in a chord, including
+   // the pitch label and any incoming or outgoing slide.
+   s.weight=editing?Math.max(1,s.room/23):Math.max(s.room/11,s.ink*.9+gap*s.span/duration)
   }
   i=j
  }
@@ -162,8 +167,9 @@ function measureLayout(track,index){
    left+=slot.width
   }
  }
- const min=editing?slots.length*23:slots.reduce((sum,s)=>sum+(s.ink?s.ink*13:2),0)
- return {first,end,blocks,min,weight:Math.max(7,weight)}
+ const min=Math.max(editing?185:112,weight*(editing?23:11))
+ const ideal=editing?Math.max(220,min):Math.max(134,min,55+weight*10)
+ return {first,end,blocks,min,ideal,weight:Math.max(7,weight)}
 }
 function drawBlock(track,{b,bar,group:slots}){
  const w=gridWidth(b)
@@ -187,14 +193,15 @@ function drawCells(track,{b,bar,group:slots}){
  return html+restSymbols(track,b,slots)+rhythmMarks(track,b,slots,bar)
 }
 function lineFrame(track,line,i){
- const weights=line.map(m=>'minmax('+Math.round(m.min)+'px,'+Math.sqrt(m.weight)+'fr)').join(' ')
+ const weights=line.map(m=>'minmax('+Math.round(m.min)+'px,'+m.ideal+'fr)').join(' ')
  const count=line.at(-1).end-line[0].first
  let html='<div class="line'+(track.events?'':line.some(m=>m.blocks.some(k=>k.group.some(x=>x.count===3)))?' hasRhythm hasTuplet':' hasRhythm')+'" data-start="'+line[0].first+'"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
  for(const m of line){
   const number=i+1
   const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
+  const duplicate=editing&&!track.events?'<button class="duplicateBar" aria-label="Duplicate bar '+number+' on all tracks" title="Duplicate bar on all tracks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2M11 14.5h7m-3.5-3.5v7"/></svg></button>':''
   const warning=m.warning?'<span class="shortfall">'+m.warning+'</span>':''
-  html+='<div class="measure'+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
+  html+='<div class="measure'+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+duplicate+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
   for(const block of m.blocks)html+=drawBlock(track,block)
   html+='</div></div>'
   i++
@@ -204,40 +211,63 @@ function lineFrame(track,line,i){
  return {html:html+'</div>',blocks,cells}
 }
 let measureCache=[]
-function draw(refreshMixer=true,keepRange=false){
- playGrids=new WeakMap()
- tieMaps=new WeakMap()
- plan=null
+// Keep only the three most recently displayed parts. Each snapshot owns
+// geometry and headings, never DOM nodes. Invalidate before any score edit.
+const recentLayouts=new Map()
+let layoutWidth=0
+function staffWidth(){
+ const style=getComputedStyle(score)
+ return Math.floor(score.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-parseFloat(style.getPropertyValue('--label')))
+}
+function arrangeMeasures(track,all,available){
+ const lines=[]
+ for(let i=0;i<all.length;){
+  const line=[all[i]]
+  let used=all[i].ideal
+  while(line.length<8&&i+line.length<all.length){
+   const next=all[i+line.length]
+   if(used+next.ideal>available)break
+   used+=next.ideal
+   line.push(next)
+  }
+  lines.push(lineFrame(track,line,i))
+  i+=line.length
+ }
+ return lines
+}
+function draw(refreshMixer=true,keepRange=false,switching=false){
+ if(!switching){
+  recentLayouts.clear();markupCache.clear()
+  playGrids=new WeakMap()
+  tieMaps=new WeakMap()
+  plan=null
+ }
  if(!keepRange)cancelRange()
  const track=activeTrack()
  ensureTab(song,track)
  if(refreshMixer)renderMixer()
  score.classList.toggle('eventScore',!!track.events)
  score.style.setProperty('--rows',rows())
- const n=barsPerLine()
- lastLayout=n
- printedSlots=[];writtenLinks=[]
- const all=Array.from({length:measures(song)},(_,i)=>measureLayout(track,i))
- prepareTies(track)
- measureCache=all
- barWarnings(track,all)
- const lines=[]
- for(let i=0;i<all.length;){
-  // Pack whole measures. A dense passage takes the space of two sparse ones.
-  const line=[all[i]]
-  let used=Math.max(210,all[i].min)
-  while(line.length<n&&i+line.length<all.length){
-   const next=all[i+line.length]
-   if(used+Math.max(210,next.min)>n*241)break
-   used+=Math.max(210,next.min)
-   line.push(next)
-  }
-  lines.push(lineFrame(track,line,i))
-  i+=line.length
+ lastLayout=barsPerLine()
+ layoutWidth=staffWidth()
+ let snapshot=recentLayouts.get(track)
+ recentLayouts.delete(track)
+ if(snapshot&&snapshot.width===layoutWidth){
+  printedSlots=snapshot.slots
+  measureCache=snapshot.all
+ }else{
+  printedSlots=[];writtenLinks=[]
+  measureCache=Array.from({length:measures(song)},(_,i)=>measureLayout(track,i))
+  prepareTies(track)
+  barWarnings(track,measureCache)
+  for(const m of measureCache)if(m.warning)m.ideal=Math.max(m.ideal,editing?305:224)
+  snapshot={slots:printedSlots,all:measureCache,lines:arrangeMeasures(track,measureCache,layoutWidth),width:layoutWidth}
  }
- renderSheet(lines);sectionHeaders();headline();showCursor(cursor);markLoop()
+ recentLayouts.set(track,snapshot)
+ if(recentLayouts.size>3)recentLayouts.delete(recentLayouts.keys().next().value)
+ renderSheet(snapshot.lines);sectionHeaders();headline();showCursor(cursor);markLoop()
  if(rangeStart!==null)markRangeStart()
- if(refreshMixer)prepareSounds()
+ if(refreshMixer)warmSounds()
 }
 function closePad(){
  pad.hidden=true;selection=null
@@ -245,7 +275,7 @@ function closePad(){
 }
 function place(fret){
  if(!selection)return
- const {s,c,b,span}=selection
+ const {s,c,b,span,proposed}=selection
  const track=activeTrack(),id=noteId(b,c,s)
  const muted=fret!==null&&selection.pm
  const fx=fret!==null&&Object.keys(selection.fx).length?selection.fx:undefined
@@ -261,6 +291,11 @@ function place(fret){
  const changed=(track.bars[b]?.[s][c]??null)!==fret
  if(changed||muted!==!!track.palm?.[id]||JSON.stringify(fx)!==JSON.stringify(track.fx?.[id])){
   remember()
+  if(proposed&&fret!==null){
+   const slot=printedSlots[b].find(x=>x.c===c)
+   ;(track.grids??={})[slot.step]=proposed
+   playGrids.delete(track)
+  }
   while(track.bars.length<=b)track.bars.push(blank(gridWidth(track.bars.length),rows()))
   track.bars[b][s][c]=fret
   if(fret===null&&track.dynamics)delete track.dynamics[id]
@@ -292,13 +327,20 @@ function openPad(b,s,c,upper=false,draft=null){
  const slot=printedSlots[b].find(x=>x.c===c)
  cursor=blockStart(b)+Math.floor(slot.at);elapsedStep=firstPass(cursor);showCursor(blockStart(b)+slot.at);timing(cursor)
  const pm=draft?.pm??!!track.palm?.[id]
- const fx={...(draft?.fx??track.fx?.[id])}
- selection={b,s,c,pm,fx,at:slot.at,span:slot.span}
- const cell=barNodes[b].querySelector('[data-string="'+s+'"][data-col="'+c+'"]')
  const cur=track.bars[b]?.[s][c]
+ const proposed=draft?draft.proposed:suggestedBeat(track,b,slot)
+ const span=proposed?(song.div||2)/proposed:slot.span
+ const fx={...(draft?.fx??track.fx?.[id])}
+ if(!draft&&cur==null){
+  const defaults=entryFor(track)
+  if(defaults.len)fx.len=defaults.len
+  if(defaults.dotted)fx.dotted=true
+ }
+ selection={b,s,c,pm,fx,at:slot.at,span,proposed,inherit:draft?draft.inherit:cur==null}
+ const cell=barNodes[b].querySelector('[data-string="'+s+'"][data-col="'+c+'"]')
  cell.classList.add('chosen')
  if(!draft)padPage='frets'
- notePages(track,b,s,c,slot,cur,fx,pm,upper)
+ notePages(track,b,s,c,proposed?{...slot,count:proposed}:slot,cur,fx,pm,upper)
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
  const a=cell.getBoundingClientRect(),width=pad.offsetWidth,h=pad.offsetHeight
@@ -320,6 +362,12 @@ score.onclick=e=>{
   else goToSection(barOfBlock(b))
   return
  }
+ if(editing&&e.target.closest('.duplicateBar')){
+  stop();closePad()
+  const i=barOfBlock(b)
+  spliceMeasures(i,i,false,true)
+  return
+ }
  if(e.target.closest('.number')){if(editing)measureEditor(barOfBlock(b));else jump(blockStart(b));return}
  const stepButton=e.target.closest('.eventStep')
  if(stepButton){jump(blockStart(b)+Number(stepButton.dataset.col));return}
@@ -336,6 +384,14 @@ pad.onclick=e=>{
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
  const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
+ // The remembered length applies to new attacks. A rest or a tie
+ // uses the tapped grid slot unless its length was explicitly selected.
+ if((k==='tie'||k==='rest')&&selection.inherit){
+  delete fx.len;delete fx.dotted
+  selection.span=printedSlots[b].find(x=>x.c===c).span
+  selection.proposed=null
+ }
+ if(k==='dotted'||k.startsWith('len'))selection.inherit=false
  if(k==='grace'||k==='harmonic'||pad.querySelector('.ornament'))editOrnament(k)
  else if(k==='rest'||k==='fill')editRest(k==='fill')
  else if(k==='tie')editTie()
@@ -351,6 +407,7 @@ pad.onclick=e=>{
    else fx.vibrato=depth
   }else if(k.startsWith('len')){
    const len=+k.slice(3)
+   entryFor(activeTrack()).len=len
    if(len)fx.len=len
    else delete fx.len
   }else if(k.length===1){
@@ -358,6 +415,7 @@ pad.onclick=e=>{
    else fx.kind=k
   }else if(fx[k])delete fx[k]
   else fx[k]=true
+  if(k==='dotted')entryFor(activeTrack()).dotted=!!fx.dotted
   if(cur!=null||k==='dead')place(cur??0)
   else openPad(b,s,c,pad.dataset.upper==='yes',selection)
  }
@@ -567,7 +625,7 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('resize',()=>{
  closePad()
- if(barsPerLine()===lastLayout)return
+ if(barsPerLine()===lastLayout&&layoutWidth===staffWidth())return
  // Reflow only the sheet. Keep the playing pass, mixer and audio clock.
  const anchor=playing?blockAt(cursor):Number(visibleBar()?.dataset.bar||0)
  draw(false,true)

@@ -29,14 +29,38 @@ function beatSlots(track,b){
  })
  return slots
 }
+// Carry rhythm choices only within the current part. A repeated beat is
+// proposed on a blank downbeat and committed with the fret, never on tap.
+const entryDefaults=new WeakMap()
+function entryFor(track){
+ if(!entryDefaults.has(track))entryDefaults.set(track,{})
+ return entryDefaults.get(track)
+}
+function suggestedBeat(track,b,slot){
+ const count=entryFor(track).count
+ if(!count||!slot.whole||slot.j||slot.count===count||track.grids?.[slot.step])return
+ const group=printedSlots[b].filter(x=>x.step===slot.step)
+ if(group.some(x=>track.bars[b]?.some(row=>row[x.c]!=null)||x.continuations||restAt(track,b,x.at)))return
+ return count
+}
 function changeBeat(count){
  const {b,c,s}=selection,track=activeTrack(),slots=beatSlots(track,b)
  const chosen=slots.find(slot=>slot.c===c)
- if(!chosen.whole||count===chosen.count)return
+ if(!chosen.whole)return
+ if(count===chosen.count){
+  entryFor(track).count=count
+  if(selection.proposed){
+   selection.proposed=null
+   openPad(b,s,c,pad.dataset.upper==='yes',selection)
+  }
+  return
+ }
  const group=slots.filter(slot=>slot.step===chosen.step)
  const bar=track.bars[b]
  const occupied=group.filter(slot=>bar?.some(row=>row[slot.c]!=null))
  if(occupied.length>count){message('Clear a note column before reducing the beat.');return}
+ entryFor(track).count=count
+ selection.proposed=null
  // Keep the downbeat fixed and preserve straight eighths when switching to sixteenths.
  const map=new Map()
  let last=-1
@@ -87,10 +111,24 @@ function fxLabel(fx,fret){
 }
 // Only the strings with a pitch arrow need extra clearance. All bars on
 // the same line share these row sizes, including the tuning at the left.
+function techniqueRoom(fx,fret){
+ // Estimate the space used by the single shared articulation line.
+ let marks=fx.vibrato?25:0
+ if(fx.repeat)marks+=fx.repeat==='trill'?21:15
+ else if(fx.kind)marks+=9
+ if(fx.harmonic)marks+=23
+ if(fx.slideIn)marks+=14
+ if(fx.toNext||fx.slide!=null)marks+=fx.toNext?25:12
+ if(fx.bend&&fx.arm)marks+=15
+ if(fx.short||fx.ring||fx.accent)marks+=12
+ const wide=fx.ghost||fret>=10
+ const space=(wide?29:19)+(fx.grace?25:0)+(fx.slideIn||fx.toNext||fx.slide!=null?17:0)
+ return Math.max(space,marks+5,fx.bend||fx.arm?34:0)
+}
 function pitchRows(track,first,count,weights){
  const style=' style="--measures:'+weights+';'
  if(track.events||!track.fx)return style+'"'
- const raised=new Set()
+ const raised=new Set(),marked=new Set()
  let decorated=false
  for(let b=first;b<first+count&&b<track.bars.length;b++){
   const bar=track.bars[b]
@@ -99,13 +137,14 @@ function pitchRows(track,first,count,weights){
    if(!fx)continue
    if(fx.bend||fx.arm)raised.add(s)
    if(fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
-      fx.vibrato||fx.ring||fx.short||fx.accent)decorated=true
+      fx.vibrato||fx.ring||fx.short||fx.accent){decorated=true;marked.add(s)}
   }
  }
  const attrs=decorated?'" data-decorated':'"'
- if(!raised.size)return style+attrs
- const heights=Array.from({length:rows()},(_,s)=>raised.has(s)?'calc(var(--height) + var(--rise))':'var(--height)')
- return style+'--raised:'+raised.size+';--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+attrs
+ if(!raised.size&&!marked.size)return style+attrs
+ const extra=s=>(raised.has(s)?' + var(--rise)':'')+(marked.has(s)?' + var(--markGap,0px)':'')
+ const heights=Array.from({length:rows()},(_,s)=>'calc(var(--height)'+extra(s)+')')
+ return style+'--raised:'+raised.size+';--marked:'+marked.size+';--rowSizes:'+heights.join(' ')+';--firstRise:calc(0px'+extra(0)+')'+attrs
 }
 // Keep pitch reversals, skip redundant points and show the held part of a
 // pre-bend with a dashed line. Playback still uses the complete source curve.

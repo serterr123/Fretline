@@ -12,8 +12,27 @@ function sectionColor(name){
  for(const c of text.replace(/[\d\s]+$/g,''))hash=(31*hash+c.charCodeAt(0))>>>0
  return sectionPalette[hash%sectionPalette.length]
 }
+// Pick the longest legible name using the actual font and segment width.
+const labelMeter=document.createElement('canvas').getContext('2d')
+function fitSectionLabels(){
+ const map=document.getElementById('sectionMap')
+ if(!map.clientWidth||!map.firstElementChild)return
+ const widths=Array.from(map.children,b=>b.clientWidth-4)
+ labelMeter.font='750 '+getComputedStyle(map.firstElementChild).fontSize+' DM, sans-serif'
+ for(const [i,button] of Array.from(map.children).entries()){
+  const label=button.firstElementChild
+  const text=button.options.find(v=>labelMeter.measureText(v).width<=widths[i])||button.options.at(-1)
+  if(label.textContent!==text)label.textContent=text
+ }
+}
+new ResizeObserver(fitSectionLabels).observe(document.getElementById('sectionMap'))
+document.fonts.ready.then(fitSectionLabels)
+let lastSectionMap
 function buildSectionMap(){
  const map=$('#sectionMap')
+ const key=JSON.stringify([length(),sectionStarts.map(i=>[i,sectionStep(i),song.sections[i]])])
+ if(key===lastSectionMap)return
+ lastSectionMap=key
  map.replaceChildren()
  map.hidden=!sectionStarts.length
  if(map.hidden)return
@@ -22,29 +41,33 @@ function buildSectionMap(){
  const seen=new Map()
  const names=starts.map(bar=>song.sections[bar]||'Start')
  for(const [i,bar] of starts.entries()){
-  const name=song.sections[bar]||'Start',end=starts[i+1]??measures(song)
+  const name=names[i],end=starts[i+1]??measures(song)
   const button=document.createElement('button')
   button.dataset.jump=bar
   button.style.flexGrow=sectionStep(end)-sectionStep(bar)
   button.style.setProperty('--segment',sectionColor(name))
   button.title=name+' · Bar '+(bar+1)
   button.setAttribute('aria-label',button.title)
-  const label=document.createElement('span')
   const n=(seen.get(name)||0)+1
   seen.set(name,n)
-  const letters=Array.from(name.trim())
-  const number=name.match(/\d+$/)?.[0]
-  const suffix=number||((n>1||names.includes(name,i+1))?n:'')
-  const short=(letters[0]||'·')+(suffix||letters[1]||'')
+  const base=name.replace(/[\s#-]*\d+$/,'').trim()||name
+  const suffix=name.match(/\d+$/)?.[0]||((n>1||names.includes(name,i+1))?String(n):'')
+  const words=base.match(/[\p{L}\p{N}]+/gu)||[base]
+  const initials=words.map(w=>Array.from(w)[0]).join('').toUpperCase()
+  const short=({verse:'V',chorus:'Ch',intro:'In',bridge:'Br',breakdown:'Bd',outro:'Out',solo:'So',
+   'pre-chorus':'PC','pre chorus':'PC',hook:'H'})[base.toLowerCase()]
+  const letters=Array.from(base)
+  const abbr=typeof short==='string'?short:words.length>1?initials:letters.slice(0,3).join('')
+  button.options=[name,base+suffix,words[0]+suffix,abbr+suffix,initials.slice(0,2)+suffix,
+   Array.from(words[0]).slice(0,2).join('')+suffix,letters[0]+suffix,suffix||letters[0]]
+  button.style.minWidth=Math.max(22,Math.min(42,Math.min(3,initials.length+suffix.length)*7+6))+'px'
+  const label=document.createElement('span')
   label.textContent=name
-  label.classList.toggle('brief',letters.length<=5)
-  label.dataset.short=short
-  label.dataset.mid=suffix?short:letters.slice(0,4).join('')
-  button.classList.toggle('longName',letters.length>8)
   button.append(label)
   button.onclick=()=>goToSection(bar)
   map.append(button)
  }
+ fitSectionLabels()
 }
 function markSection(start){
  const map=$('#sectionMap')

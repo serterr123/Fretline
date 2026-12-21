@@ -325,7 +325,7 @@ function switchPart(i,fromSwipe=false){
  if(!all[i]||i===(song.selected||0))return
  closePad();clearSelection();clip=null
  song.selected=i;historyStack=[];redoStack=[];save()
- draw(false);refreshMix();showCursor(cursor,true)
+ draw(false,false,true);refreshMix();showCursor(cursor,true)
  if(fromSwipe){
   if(compactMix)mixerDetails()
   const list=$('#trackList')

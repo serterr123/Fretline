@@ -118,7 +118,7 @@ function initDrawer(){
   clearTimeout(drawerTimer);drawerTimer=0;drawerDrag=null
   edge.setAttribute('aria-expanded','false')
   if(tempoDirty){
-   tempoDirty=false;save()
+   tempoDirty=false;recentLayouts.clear();save()
    // Only the tempo labels need refreshing. Keep the current scroll position.
    for(const head of score.querySelectorAll('.barHead')){
     head.closest('.line').frame=null

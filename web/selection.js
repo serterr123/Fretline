@@ -16,6 +16,7 @@ function selectPoint(point,note=false){
  showSelection()
 }
 function clearSelection(){
+ if(loopDrag)finishLoopDrag(false,true)
  endNoteDrag()
  if(clip?.waiting)clip=null
  picked=null
@@ -49,20 +50,23 @@ function showSelection(){
 }
 function initSelection(){
  score.oncontextmenu=e=>e.preventDefault()
- score.addEventListener('touchmove',e=>{if(dragging&&e.cancelable)e.preventDefault()},{passive:false})
+ window.addEventListener('blur',()=>{clearTimeout(holdTimer);finishLoopDrag(true)})
+ score.addEventListener('touchmove',e=>{if((dragging||loopDrag)&&e.cancelable)e.preventDefault()},{passive:false})
  score.addEventListener('pointerdown',e=>{
   clearTimeout(holdTimer);held=false
-  if(!e.isPrimary||e.button!==0||chooseAB||rangeStart||clip?.waiting||e.target.closest('.sectionMark'))return
+  finishLoopDrag(true)
+  if(!e.isPrimary||e.button!==0||chooseAB||rangeStart||clip?.waiting||e.target.closest('.sectionMark,.duplicateBar'))return
   const p=pointFor(e.target)
   if(!p||beginNoteDrag(e,p))return
   holdStart=[e.clientX,e.clientY]
-  holdTimer=setTimeout(()=>{held=true;selectPoint(p)},450)
+  holdTimer=setTimeout(()=>{held=true;selectPoint(p);beginLoopDrag(e,p)},450)
  })
  score.addEventListener('pointermove',e=>{
+  if(loopDrag){moveLoopDrag(e);return}
   if(dragging){moveNoteDrag(e);return}
   if(holdStart&&Math.hypot(e.clientX-holdStart[0],e.clientY-holdStart[1])>9)clearTimeout(holdTimer)
  })
- for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{clearTimeout(holdTimer);endNoteDrag(e)},true)
+ for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{clearTimeout(holdTimer);endNoteDrag(e);if(loopDrag?.id===e.pointerId)finishLoopDrag(event==='pointercancel')},true)
  $('#selectionBar').onclick=e=>{
   if(e.target.dataset.quick){quickApply(e.target.dataset.quick);return}
   const op=e.target.closest('button')?.dataset.op
@@ -193,7 +197,7 @@ function unpackBars(next,track,bars){
   }
  })
 }
-function spliceMeasures(first,last,remove){
+function spliceMeasures(first,last,remove,quick=false){
  const order=Array.from({length:measures(song)},(_,i)=>i),count=last-first+1
  if(remove)order.splice(first,count)
  else order.splice(last+1,0,...order.slice(first,last+1))
@@ -209,7 +213,7 @@ function spliceMeasures(first,last,remove){
  tracks().forEach((track,k)=>unpackBars(next,parts[k],order.map(i=>packBar(track,i))))
  next.sections={};next.tempos=[];next.endings={}
  order.forEach((i,j)=>{
-  if(song.sections?.[i])next.sections[j]=song.sections[i]
+  if(song.sections?.[i]&&(!quick||j!==last+1))next.sections[j]=song.sections[i]
   if(!remove&&j===last+1){
    const initial=song.baseBpm||song.bpm
    const before=song.tempos?.findLast(([at])=>at<sectionStep(first))?.[1]??initial
@@ -254,4 +258,60 @@ function spliceMeasures(first,last,remove){
  rememberScore();clearLoop();clip=null
  library.songs[library.active]=song=next;plan=null
  finishEdit(sectionStep(Math.min(order.length-1,remove?first:last+1)))
+ if(quick)message('Bar '+(first+1)+' duplicated on all tracks · Undo available')
+}
+
+// A normal vertical swipe remains native scrolling. Once a stationary hold
+// has selected a bar, the same pointer may extend the loop in either direction.
+let loopDrag=null
+function beginLoopDrag(e,p){
+ if(editing)return
+ loopDrag={id:e.pointerId,first:p.bar,last:p.bar,x:e.clientX,y:e.clientY}
+ if(e.pointerType==='mouse')score.setPointerCapture(e.pointerId)
+}
+function extendLoop(){
+ const d=loopDrag
+ if(!d||!d.moving||!picked)return
+ const top=$('.player').offsetHeight+3,bottom=innerHeight-(fullSheet?65:$('#mixer').offsetHeight)-3
+ const y=Math.min(bottom,Math.max(top,d.y))
+ const delta=y<top+32?-9:y>bottom-32?9:0
+ if(delta)window.scrollBy(0,delta)
+ const el=document.elementFromPoint(Math.max(32,Math.min(innerWidth-20,d.x)),y)
+ const line=el?.closest('.line')
+ const bar=el?.closest('.measure')||line&&Array.from(line.querySelectorAll('.measure')).find(m=>m.getBoundingClientRect().right>=d.x)
+ if(bar){
+  const target=barOfBlock(+bar.dataset.first)
+  if(target!==d.last){
+   d.last=target
+   picked.first=Math.min(target,d.first);picked.last=Math.max(target,d.first)
+   for(const node of score.querySelectorAll('.markedBar'))node.classList.remove('markedBar')
+   paintSelection()
+   $('#dragRange').textContent='Loop · '+(picked.first+1)+'–'+(picked.last+1)
+  }
+ }
+ if(delta)d.frame=requestAnimationFrame(extendLoop)
+}
+function moveLoopDrag(e){
+ const d=loopDrag
+ if(!d||d.id!==e.pointerId||!picked)return
+ if(!d.moving&&Math.hypot(d.x-e.clientX,d.y-e.clientY)<9)return
+ d.x=e.clientX;d.y=e.clientY
+ if(!d.moving){
+  d.moving=true
+  $('#selectionBar').hidden=true
+  $('#dragRange').hidden=false
+  $('#dragRange').textContent='Loop · '+(d.first+1)
+ }
+ cancelAnimationFrame(d.frame)
+ extendLoop()
+}
+function finishLoopDrag(cancel,discard=false){
+ const d=loopDrag
+ if(!d)return
+ loopDrag=null
+ cancelAnimationFrame(d.frame)
+ $('#dragRange').hidden=true
+ if(discard)return
+ if(cancel){clearSelection();return}
+ if(d.moving&&picked)setLoop(sectionStep(picked.first),sectionStep(picked.last+1))
 }

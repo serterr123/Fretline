@@ -3,12 +3,21 @@
 let sheetLines=[],barNodes=[],currentBar=null,litMeasure=-1
 const cursorMark=document.createElement('div')
 cursorMark.className='cursor'
-const nearLines=new Set()
+const nearLines=new Set(),markupCache=new Map()
 function fillLine(line,refresh=false){
  if(line.ready&&!refresh)return
  for(const block of line.blocks){
   const grid=barNodes[block.b].firstElementChild
-  const cells=drawCells(activeTrack(),block)
+  const cells=markupCache.get(block)??drawCells(activeTrack(),block)
+  // Reuse markup on return to nearby measures. Cap memory for long tabs.
+  if(!editing){
+   markupCache.delete(block)
+   markupCache.set(block,cells)
+   if(markupCache.size>48){
+    const oldest=markupCache.keys().next().value
+    markupCache.delete(oldest)
+   }
+  }
   if(grid.cellsHTML!==cells){
    grid.innerHTML=cells
    grid.cellsHTML=cells
@@ -145,7 +154,7 @@ function showCursor(n,follow=false){
   if(oldLine!==line)releaseLine(oldLine)
  }
  highlightMeasure(playing?measureAt(n):-1)
- if(cursorMark.slotRef!==slot){
+ if(cursorMark.slotRef!==slot||cursorMark.parentElement!==grid){
   cursorMark.slotRef=slot
   cursorMark.style.left=slot.left*100/gridWidth(b)+'%'
   cursorMark.style.width=slot.width*100/gridWidth(b)+'%'
@@ -164,7 +173,7 @@ function showCursor(n,follow=false){
  }
  if(follow){
   const area=bar.closest('.measure').getBoundingClientRect()
-  if(area.bottom>innerHeight-$('#mixer').offsetHeight-8||area.top<$('.player').offsetHeight)
+  if(area.bottom>innerHeight-(fullSheet?65:$('#mixer').offsetHeight)-8||area.top<$('.player').offsetHeight)
    window.scrollBy({top:area.top-$('.player').offsetHeight-(innerHeight<500?5:18),behavior:'smooth'})
  }
 }

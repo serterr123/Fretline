@@ -1,6 +1,7 @@
 // Store just the changed part. Capture the reverse operation at undo time.
 let redoStack=[]
 function recordChange(entry){
+ recentLayouts.clear()
  redoStack.length=0
  historyStack.push(entry)
  if(historyStack.length>40)historyStack.shift()

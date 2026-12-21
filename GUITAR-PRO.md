@@ -1,4 +1,4 @@
-# Guitar Pro features in Fretline 0.3.19
+# Guitar Pro features in Fretline 0.3.20
 
 The biggest improvement for a fast riff comes from keeping its original timing. A denser grid alone still rounds a slightly early or late pick stroke. Fretline now stores the difference between the displayed position and the original note start, and uses that difference during playback.
 
@@ -30,7 +30,7 @@ This review covers the musical tools and workflow relevant to a phone tab editor
 | Picking hand | Tapping, tremolo picking, tremolo-bar pitch curves, chords, palm mute and PM ranges | Pick direction, brush strokes, rasgueado, slap and pop |
 | Attack and sustain | Dead strings, ghost notes, accents, staccato, let ring, imported velocity | Editable dynamic levels, heavy accent distinction, crescendo, decrescendo, fades and volume swells |
 | Harmonics | Natural, artificial, pinch, tapped and semi-harmonic markings and pitch playback | Dedicated harmonic samples and picking noise |
-| Notation and layout | Dark mode, fullscreen, measure highlight, smooth cursor, upcoming notes, tab zoom, string names, bar numbers, technique marks, drum grid | Standard notation, chord diagrams, fingerings, lyrics, text, page layout and print settings |
+| Notation and layout | Dark mode, performance mode, adaptive measure widths, optional rhythm notation, measure highlight, smooth cursor, upcoming notes, tab zoom, string names, bar numbers, technique marks, drum grid | Standard notation, chord diagrams, fingerings, lyrics, text, page layout and print settings |
 | Multitrack | Swipe to switch instruments, compact mixer, volume, mute, solo, track overview and 128 General MIDI programs plus a drum kit, optional guitar amp processing | Add and reorder instruments, drum-note editing, pan, effect sends, patch changes, amp and pedal models |
 | Practice | Start from a tapped position, change tempo, isolate an instrument, metronome, count-in, A–B loop and progressive speed trainer | Tuner, scale and chord tools, fretboard or piano display |
 | Editing and files | Local library, undo, redo, multi-note selection, drag to move, technique shortcuts, note and passage copy, move, duplication and deletion, ASCII tab paste, folder access, MIDI and GP7 export, MIDI and GP3–GP8 import | GP5.2 export, portable backup, audio, PDF, MusicXML and image export |

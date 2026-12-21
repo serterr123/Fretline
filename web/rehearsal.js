@@ -75,9 +75,11 @@ function setFull(on){
  clearSelection();closePad()
  if(on&&editing)setEditing(false)
  fullSheet=on;document.body.classList.toggle('fullSheet',on)
- $('#fullScreen').textContent=on?'Exit fullscreen':'Fullscreen'
+ $('#fullScreen').textContent=on?'Exit performance mode':'Performance mode'
  window.FretlineFiles?.fullscreen?.(on)
  mixHeight()
+ if(layoutWidth!==staffWidth())draw(false,true)
+ showCursor(cursor,true)
 }
 function rememberPosition(){
  if(!song||!length())return
@@ -103,6 +105,21 @@ function restorePosition(){
 function initRehearsal(){
  $('#fullScreen').onclick=()=>{setFull(!fullSheet);closePlayback()}
  $('#exitFull').onclick=()=>setFull(false)
+ $('#liveSection').onclick=sectionPicker
+ $('#liveReset').onclick=()=>$('#reset').click()
+ const rhythm=$('#notationToggle')
+ function notation(on){
+  rhythm.setAttribute('aria-checked',on)
+  document.body.classList.toggle('noRhythm',!on)
+ }
+ try{notation(localStorage.getItem('fretline-rhythm')!=='off')}catch{}
+ rhythm.onclick=()=>{
+  const bar=visibleBar(),before=bar?.getBoundingClientRect().top
+  const on=rhythm.getAttribute('aria-checked')!=='true'
+  notation(on)
+  if(bar&&scrollY)window.scrollBy(0,bar.getBoundingClientRect().top-before)
+  try{localStorage.setItem('fretline-rhythm',on?'on':'off')}catch{}
+ }
  $('#floatPlay').onclick=()=>$('#play').click()
  const sync=()=>{
   $('#floatPlay').innerHTML=icon(playing?'pause':'play')

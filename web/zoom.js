@@ -26,7 +26,7 @@ function setSheetZoom(request,anchor,saveZoom=true){
  if(saveZoom)try{localStorage.setItem(zoomKey,String(percent))}catch{}
  if(oldBar){
   closePad()
-  if(barsPerLine()!==lastLayout)draw(false,true)
+  if(layoutWidth!==staffWidth())draw(false,true)
   const bar=score.querySelector('[data-bar="'+id+'"]')
   if(bar&&scrollY>0)window.scrollBy(0,bar.getBoundingClientRect().top-top)
  }

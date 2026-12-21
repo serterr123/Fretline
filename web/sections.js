@@ -13,6 +13,9 @@ function updateSection(n){
  const start=sectionAt(bar)
  markSection(start)
  const name=song.sections?.[start]||(sectionStarts.length?'Start':'Sections')
+ $('#liveSection strong').textContent=sectionStarts.length?name:song.name
+ $('#liveSection small').textContent='Bar '+(bar+1)+' / '+measures(song)
+ $('#liveSection').setAttribute('aria-label',name+', bar '+(bar+1)+'. Choose a section')
  $('#sectionName').textContent=name
  $('#sectionBar').textContent=bar+1
  $('#sectionMenu').setAttribute('aria-label',name+', bar '+(bar+1)+'. Choose a section')

@@ -1,6 +1,6 @@
 # Fretline
 
-[Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The online version loads instrument samples as needed. Your library stays in that browser on that device. Use **Pick logo → Share app** to send the same public link without including your songs.
+[Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → Share app** to send the same public link without including your songs.
 
 The six-step quick tour highlights the main controls on first launch, including the first time you open the app after this update. Choose **Skip** or **Done** to dismiss it. Choose **Pick logo → Quick tour** to see it again. Clearing site or app data also resets the tour.
 
@@ -25,11 +25,15 @@ Use **•••** beside a tab to change the title or artist and assign a folder
 ## Practice a riff
 
 - In **View**, double-tap the position where you want playback to start. Reopening a saved tab restores your last position on this device.
-- Hold a bar, tap another to extend the selection, then choose **Loop**. For a shorter riff, open the left handle, choose **Pick A–B** and tap the first and last positions. The green band includes the final position. **Current bar** loops just one measure. Tap the green label to clear the loop.
+- In View, press and hold a bar until it highlights. Drag to another bar and release to loop the range. Drag near the top or bottom edge to scroll. You can also hold one bar, release, tap another and choose **Loop**. For a shorter riff, open the left handle, choose **Pick A–B** and tap the first and last positions. The green band includes the final position. **Current bar** loops just one measure. Tap the green label to clear the loop.
 - Enable **Speed trainer** in the left panel. The default starts at 60% of the current tempo and adds five percentage points after each full loop up to 100%. Change **Start** or **Step** to suit the passage. The trainer counts passes and uses no microphone. Loops play the written range straight through. Exports keep the song's tempo and repetitions.
-- Choose **Fullscreen** in the same panel to hide the header and mixer. Use the floating button to play or pause and **Exit** to return.
+- Choose **Performance mode** in the same panel to hide the header and mixer. The floating controls show the current section and bar. Tap the section to jump, use restart or play/pause, and choose **Exit** to return.
 
 ## Editing notes and passages
+
+Each instrument remembers the length, dot and beat subdivision you select during entry. New frets inherit the length. The next empty beat proposes the same subdivision at its first position. Closing the keypad leaves that beat untouched. Existing notes and populated beats keep their own timing. Choose **Auto** for grid-based note length. Ties and rests use the tapped slot unless you explicitly select a duration for them.
+
+In Edit, tap the overlapping squares beside a bar heading to insert a copy immediately after it on every track. This keeps instruments aligned. The section heading stays on the original. Tap **Undo** to reverse the insertion.
 
 The floating keypad keeps your current note while you switch between **Frets** (numbers and erase), **Rhythm** (length, subdivisions, rests, ties and grace notes), **Techniques** (slides, hammer-ons, palm mute and harmonics) and **Effects** (bends, trills, tremolo and vibrato). For example, choose a length in **Rhythm**, turn on palm mute in **Techniques**, then enter a number in **Frets**.
 
@@ -38,7 +42,7 @@ The floating keypad keeps your current note while you switch between **Frets** (
 - Hold a fret in **Edit**, choose **Note**, then tap other frets to add or remove them from the selection. Drag any selected fret to move the group. The frets keep their relative timing and spacing. Moving to a different string changes the pitch. A move onto existing notes asks for confirmation. Incompatible grids and out-of-range moves leave the original intact.
 - Use the quick buttons below the selection to apply or remove palm muting, accent, staccato, vibrato, let ring or ghost notes together. A selected group can also be copied, moved, duplicated, deleted or looped.
 - Hold a bar and tap a second bar to select a passage. **Copy** and **Move** ask for a destination on the active track. For bars, select a destination with matching lengths. **Paste** reuses a copy.
-- **Duplicate** and **Delete** change whole bars across all tracks after confirmation. Duplicating one note fills the next empty position if it is free. The arrows beside View and Edit give you **Undo** and **Redo**. A new edit clears Redo. History stays with the current editing session and clears when switching tracks or tabs. Keyboard shortcuts include Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z.
+- In the hold menu, **Duplicate** and **Delete** change whole bars across all tracks after confirmation. Duplicating one note fills the next empty position if it is free. The arrows beside View and Edit give you **Undo** and **Redo**. A new edit clears Redo. History stays with the current editing session and clears when switching tracks or tabs. Keyboard shortcuts include Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z.
 - Choose the mixer settings beside a guitar track in Edit to turn **Guitar amp & cabinet** on or off. Guitar programs use EQ, with added drive on overdriven and distorted sounds and subtle modulation on clean electric guitar. These effects apply during playback.
 
 ## Landscape, metronome and count-in
@@ -49,6 +53,8 @@ The floating keypad keeps your current note while you switch between **Frets** (
 - On songs with tempo changes, adjusting the starting tempo scales each change by the same ratio. Tap the original BPM beside the reset arrow to restore the starting BPM.
 
 ## Reading the sheet
+
+Use **Pick logo → Rhythm notation** to hide or show stems, beams, triplet brackets and rest symbols. This display preference leaves playback, bar checks and exports unchanged. The sheet reserves space for bends, slides, palm mutes and vibrato. The section timeline uses full names where they fit and initials or abbreviations for narrow segments.
 
 Each written measure has one number and a continuous staff. At 100% a phone in portrait usually shows one measure per row. Landscape or a smaller zoom can fit several whole measures per row. View mode gives dense passages more room and compresses long gaps. Edit keeps the empty positions large enough to tap. Swipe sideways within a very dense line to reach every fret.
 
@@ -151,7 +157,7 @@ Keep [Google Play Protect](https://support.google.com/googleplay/answer/2812853)
 
 ## Build
 
-The hosted version uses `build/index.html` and `build/sounds/*.ogg`. Publish those together at the site root. The standalone HTML embeds its own sounds and Android bundles the samples in the APK. Run `python3 tests/tour.py` after building to exercise the tour, sharing, demo playback and editing.
+Publish only `index.html`, `manifest.webmanifest`, `sw.js`, `instruments.bin`, `pick192.png`, `pick512.png` and `sounds/*.ogg` from the build directory to the HTTPS site root. The worker caches only the public player and sounds. Run `python3 tests/offline.py` for offline startup and playback, and `python3 tests/reading.py` for gestures, layout and editing. The standalone HTML embeds its own sounds and Android bundles the samples in the APK. Run `python3 tests/tour.py` after building to exercise the tour, sharing, demo playback and editing.
 
 Run `python3 build.py` from this folder to rebuild the standalone HTML. DM Sans is bundled under the SIL Open Font License in web/OFL.txt.
 

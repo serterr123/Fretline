@@ -362,12 +362,12 @@ body:not(.editing) .beat{display:none}
 .dark #midiInfo p{color:#ffd98e}
 .dark .cell .glide{background:var(--link)}
 .dark #logo path:first-child{fill:#8276ff}
-#theme{width:100%;height:44px;font-size:15px;justify-content:flex-start;gap:12px;padding:0 10px}
-#theme i{color:var(--link)}
-#theme span{margin-left:auto;background:var(--staff);border-radius:16px;width:38px;height:22px;padding:3px}
-#theme span:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
-#theme[aria-checked=true] span{background:var(--accent)}
-#theme[aria-checked=true] span:before{transform:translateX(16px)}
+:is(#theme,#notationToggle){width:100%;height:44px;font-size:15px;justify-content:flex-start;gap:12px;padding:0 10px}
+:is(#theme,#notationToggle) i{color:var(--link)}
+:is(#theme,#notationToggle) span{margin-left:auto;background:var(--staff);border-radius:16px;width:38px;height:22px;padding:3px}
+:is(#theme,#notationToggle) span:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
+:is(#theme,#notationToggle)[aria-checked=true] span{background:var(--accent)}
+:is(#theme,#notationToggle)[aria-checked=true] span:before{transform:translateX(16px)}
 .bar.sounding{--surface:var(--measure);background:var(--measure);border-radius:5px}
 .bar.sounding .grid{background:var(--measure);border-radius:4px}
 .bar.sounding .cell.here span{background:var(--accent);color:white}
@@ -436,7 +436,7 @@ body:not(.editing) .beat{display:none}
  #menu{width:min(720px,97%);padding:10px}
  #menu[open]{display:grid;grid-template-columns:42% 1fr;column-gap:12px;align-items:center}
  #menu .row{grid-column:1/-1}
- #menu .actions{grid-area:2/2/6/3}
+ #menu .actions{grid-area:2/2/8/3}
  #menu .actions button{height:35px;font-size:14px}
  #menu .appUpdates{margin:0;grid-column:1}
  .menuSong{margin:4px 0}
@@ -715,21 +715,6 @@ body:not(.mixOpen) #miniMix{display:none}
  #body:has(#catalog)>.row{grid-column:span 2}
  #body:has(#catalog) #list{max-height:64dvh}
 }
-#sectionMap button{container-type:inline-size}
-#sectionMap span{max-width:100%;text-overflow:clip}
-@container (max-width:52px){
- #sectionMap span:not(.brief){font-size:0}
- #sectionMap span:not(.brief):after{content:attr(data-mid);font-size:10px}
-}
-@container (max-width:33px){
- #sectionMap span.brief{font-size:0}
- #sectionMap span.brief:after,#sectionMap span:not(.brief):after{content:attr(data-short);font-size:10px}
-}
-@container (min-width:53px) and (max-width:86px){
- #sectionMap .longName span{font-size:0}
- #sectionMap .longName span:after{content:attr(data-mid);font-size:11px}
-}
-
 .tourLinks{display:flex;gap:6px;border-top:1px solid var(--edge);padding:7px 0}
 .tourLinks button{flex:1;padding:0 3px;color:var(--link);font-size:14px;gap:6px}
 .tourLinks svg{width:17px}
@@ -758,3 +743,54 @@ html:has(#tour[open]){overflow:hidden}
  #tourNext,.tourActions button{height:38px}
 }
 .tourActions [hidden]{display:none}
+#installPanel{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1;border-top:1px solid var(--edge);padding:8px 2px 0}
+#installApp{background:var(--chip);color:var(--link);font-size:14px;flex:none}
+#installApp[hidden]{display:none}
+#offlineState{font-size:13px;color:var(--soft)}
+
+.noRhythm .rhythmLane,.noRhythm .restMark{display:none}
+.noRhythm .line.hasRhythm{padding-bottom:5px}
+#sectionMap span{font-size:inherit;text-overflow:clip}
+#liveSection{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:0;align-content:center;padding:0 10px 0 14px;width:min(38vw,210px)}
+#liveSection strong{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}
+#liveSection small{color:var(--soft);font-size:12px}
+#liveReset{width:34px;padding:0;color:var(--link)}
+.fullSheet #loopFlag:not([hidden]){bottom:72px;max-width:calc(100% - 24px)}
+.fullSheet #selectionBar{bottom:73px}
+.fullSheet #floating{max-width:calc(100% - 16px);right:8px;bottom:max(9px,env(safe-area-inset-bottom))}
+#floatPlay,#exitFull{flex:none}
+@media(max-width:350px){#exitFull{padding:0 8px}#liveReset{width:29px}}
+.duplicateBar{height:24px;width:28px;flex:none;padding:0;color:var(--link);background:var(--chip);border-radius:6px}
+.duplicateBar svg{width:16px;height:16px}
+.barHead{min-width:0}
+.editing .barHead:has(.shortfall,.repeatBadge,.volta){flex-wrap:wrap;height:auto;min-height:44px;row-gap:1px}
+.editing .barHead:has(.shortfall) .shortfall{order:1;width:100%;text-align:right}
+.cell .articulation{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:1px;top:-2px}
+.cell:has(.articulation) .pitchMark{bottom:calc(50% + 21px)}
+.line[data-decorated]{--rise:46px}
+.cell .grace{top:calc(50% - 6px);left:0}
+.cell .glide{width:20%;top:58%}
+.cell:has(.grace) .glide.from{top:80%}
+.pitchMark:not(.compact) strong{max-width:100%;white-space:nowrap}
+@media(orientation:landscape) and (max-height:500px){
+ .score .line[data-decorated]{--markGap:10px;--height:clamp(18px,calc((100dvh - 211px - var(--marked,0) * 10px - var(--raised,0) * var(--rise)) / var(--rows,6)),24px)}
+ .score .line[data-decorated] .articulation{top:auto;bottom:calc(50% + 8px)}
+ .score .line[data-decorated] .cell .pitchMark{bottom:calc(50% + 10px)}
+ .score .line[data-decorated] .cell:has(.articulation) .pitchMark{bottom:calc(50% + 20px)}
+ .fullSheet .score .line[data-decorated]{--height:25px}
+ .cell .articulation{top:-3px}
+}
+#dragRange{pointer-events:none;position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;padding:8px 18px;font-weight:700;color:white;background:#086748;border-radius:20px;box-shadow:0 3px 12px #1113}
+
+.cell.here .glide,.cell.chosen .glide{background:var(--link)}
+
+@media(max-height:500px) and (orientation:landscape){
+ .score .line.hasTuplet .rhythmLane .triplet{top:18px}
+ .score .line.hasTuplet .rhythmLane{top:calc(100% - 8px)}
+}
+@media(max-height:790px) and (orientation:portrait){
+ #menu{padding-block:8px;max-height:92dvh}
+ #menu .menuSong{padding-block:6px;margin-block:5px}
+ #menu #zoomControl{margin-block:4px}
+ #menu .tourLinks{padding-block:4px}
+}

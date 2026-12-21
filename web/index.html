@@ -15,6 +15,7 @@
   <button id="zoomIn" aria-label="Zoom in"><i data-i="plus"></i></button>
  </div>
  <button id="theme" role="switch" aria-checked="false"><i data-i="moon"></i>Dark mode<span></span></button>
+ <button id="notationToggle" role="switch" aria-checked="true"><i data-i="note"></i>Rhythm notation<span></span></button>
  <div class="actions">
   <button id="library"><i data-i="library"></i>My tabs</button>
   <button id="import"><i data-i="import"></i>Import MIDI or Guitar Pro</button>
@@ -77,12 +78,13 @@
     <small>Each full loop speeds up until 100%.</small>
    </div>
    <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
-   <button id="fullScreen" class="wide">Fullscreen</button>
+   <button id="fullScreen" class="wide">Performance mode</button>
   </div>
  </div>
 </dialog>
 <button id="loopFlag" hidden></button>
-<div id="floating"><button id="floatPlay" class="primary"></button><button id="exitFull">Exit</button></div>
+<div id="floating"><button id="liveSection" aria-label="Choose a section"><strong></strong><small></small></button><button id="liveReset" aria-label="Back to start"><i data-i="reset"></i></button><button id="floatPlay" class="primary"></button><button id="exitFull">Exit</button></div>
+<div id="dragRange" role="status" hidden></div>
 <div id="selectionBar" hidden></div>
 <main class="wrap">
  <div class="paper">

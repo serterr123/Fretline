@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "A short tour highlights playback, navigation, practice, the mixer, editing and the pick menu. Skip it or replay it from the pick logo. Choose Share app to send friends a browser demo with guitar, bass and drums. Your tabs stay on your device. Update in place to keep them." --latest
+            --notes "Adaptive bar widths, clearer techniques and section labels, optional rhythm notation and a performance view. Hold and drag in View to loop. Edit remembers rhythm settings and adds one-tap duplication across all tracks. Recent track layouts are cached and audible instruments load first. The shared browser player now supports offline installation. Update in place to keep your tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

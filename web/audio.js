@@ -216,10 +216,36 @@ function loadPreset(program){
  }
  return presets.get(program).ready
 }
-function prepareSounds(){
- const ids=new Set(tracks().map(programOf))
+// Bound decode work on mobile. Warm audible presets first and defer
+// muted parts, without making Play wait for the background queue.
+let soundJob=0
+function soundOrder(){
+ const parts=tracks(),solo=parts.some(t=>t.solo)
+ const live=[...new Set([activeTrack(),...parts].filter(t=>audible(t,solo)).map(programOf))]
+ const ids=new Set(parts.map(programOf))
  for(const id of presets.keys())if(!ids.has(id))presets.delete(id)
- return Promise.all([...ids].map(loadPreset))
+ return {live,rest:[...ids].filter(id=>!live.includes(id))}
+}
+async function decodeQueue(ids,job){
+ async function work(){
+  while(job===soundJob&&ids.length){
+   const id=ids.shift()
+   if(presets.get(id)?.failed)presets.delete(id)
+   await loadPreset(id)
+  }
+ }
+ await Promise.all([work(),work()])
+}
+async function prepareSounds(job=++soundJob,{live,rest}=soundOrder()){
+ await decodeQueue(live,job)
+ if(job===soundJob&&rest.length)decodeQueue(rest,job)
+}
+function warmSounds(){
+ // Capture the active bank now so an idle callback cannot evict newer loads.
+ const job=++soundJob,order=soundOrder()
+ const start=()=>{if(job===soundJob)prepareSounds(job,order)}
+ if(window.requestIdleCallback)requestIdleCallback(start,{timeout:160})
+ else setTimeout(start,16)
 }
 // Combine pitch effects in one envelope. Positive detuning consumes the
 // sample faster, so shorten its safe window before the next note in the bank.

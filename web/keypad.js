@@ -22,7 +22,7 @@ function notePages(track,b,s,c,slot,cur,fx,pm,upper){
   choice('vibrato','Light vibrato',fx.vibrato&&fx.vibrato!=='wide'),choice('wide','Hard vibrato',fx.vibrato==='wide'),
   choice('arm','Tremolo bar',fx.arm)])
  const pages={frets:['Frets',keys],rhythm:['Rhythm',timing],hands:['Techniques',hands],effects:['Effects',effects]}
- const heading='<div class="row"><strong>'+stringNames(track)[s]+' string · '+(cur==null?'New':cur)+'</strong><button data-key="dead" aria-pressed="'+!!fx.dead+'">× Dead</button><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div>'
+ const heading='<div class="row"><strong>'+stringNames(track)[s]+' string · '+ (cur==null?(fx.len?lengthLabel(fx.len)+(fx.dotted?'·':''):selection.proposed?'×'+selection.proposed:'New'):cur)+'</strong><button data-key="dead" aria-pressed="'+!!fx.dead+'">× Dead</button><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div>'
  pad.innerHTML=heading+'<div class="padTabs" role="tablist" aria-label="Note tools">'+Object.entries(pages).map(([id,[label]])=>
   '<button role="tab" id="padTab-'+id+'" aria-controls="panel-'+id+'" data-page="'+id+'">'+label+'</button>').join('')+'</div>'+
   Object.entries(pages).map(([id,[,contents]])=>'<div role="tabpanel" data-panel="'+id+'" id="panel-'+id+'" aria-labelledby="padTab-'+id+'">'+contents+'</div>').join('')

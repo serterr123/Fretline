@@ -29,3 +29,18 @@ html+='\n<!--\n'+(web/'OFL.txt').read_text()+'\n'+(web/'vendor/fluid.LICENSE').r
 
 # The public player fetches only the presets a song needs.
 (build/'index.html').write_text(html.replace('<!--GM_BANK-->','').replace('<body>','<body data-hosted>'))
+# Installable browser release. The service worker updates only when its
+# assets change, and the sample bank survives changes to the sheet UI.
+import hashlib,shutil
+head='<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pick192.png">'
+page=(build/'index.html').read_text().replace('</head>',head+'</head>',1)
+page=page.replace('</body></html>','<script>'+(web/'offline.js').read_text()+'</script></body></html>')
+(build/'index.html').write_text(page)
+version=hashlib.sha256(page.encode())
+for asset in ['manifest.webmanifest','pick192.png','pick512.png']:
+ shutil.copyfile(web/asset,build/asset)
+ version.update((web/asset).read_bytes())
+shutil.copyfile(web/'vendor/fluid.bank',build/'instruments.bin')
+digest=hashlib.sha256((build/'instruments.bin').read_bytes()).hexdigest()
+worker=(web/'sw.js').read_text().replace('__BANK__',digest).replace('__SHELL__',version.hexdigest()[:16])
+(build/'sw.js').write_text(worker)
