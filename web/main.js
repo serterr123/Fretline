@@ -46,16 +46,17 @@ const step=()=>60/(song.bpm*(song.div||2))
 function timing(n,elapsed=writtenAt(elapsedStep)===n?elapsedStep:firstPass(n)){
  const total=playLength()
  updateSection(n)
- const signature=meterAt(measureAt(n)),rate=String(Math.round(bpmAt(elapsed)))
+ const signature=meterAt(measureAt(n))
  if($('#meter').textContent!==signature)$('#meter').textContent=signature
- if($('#bpm').textContent!==rate)$('#bpm').textContent=rate
  elapsedStep=elapsed
  if(playback.open)syncTransport()
  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',Math.min(100,n*100/length())+'%')
- seek.max=total;seek.value=elapsed
+ if(+seek.max!==total)seek.max=total
+ if(+seek.value!==elapsed)seek.value=elapsed
  seek.style.setProperty('--progress',100*elapsed/total+'%')
- $('#elapsed').textContent=time(secondsAt(elapsed))
- $('#total').textContent=time(secondsAt(total))
+ const current=time(secondsAt(elapsed)),end=time(secondsAt(total))
+ if($('#elapsed').textContent!==current)$('#elapsed').textContent=current
+ if($('#total').textContent!==end)$('#total').textContent=end
 }
 function stringNames(t){
  if(!t.tuning||t.tuning.length===6&&t.tuning.every((v,i)=>v===tuning[i]))return strings
@@ -102,44 +103,7 @@ function headline(){
  document.title=song.name+' · Fretline'
  $('#counts').textContent=measures(song)+(measures(song)===1?' bar':' bars')
  $('#meter').textContent=song.signature||'4/4'
- $('#bpm').textContent=song.bpm
  timing(cursor)
-}
-let litMeasure=-1
-function highlightMeasure(number){
- if(number===litMeasure)return
- for(const bar of score.querySelectorAll('.sounding'))bar.classList.remove('sounding')
- if(number>=0)for(let k=firstBlock(number);k<firstBlock(number+1);k++)
-  score.querySelector('[data-bar="'+k+'"]')?.classList.add('sounding')
- litMeasure=number
-}
-function showCursor(n,follow=false){
- highlightMeasure(playing?measureAt(n):-1)
- const index=Math.min(length()-.00001,n)
- const bar=score.querySelector('[data-bar="'+blockAt(index)+'"]')
- if(!bar)return
- const previous=score.querySelector('.active')
- if(previous){
-  previous.classList.remove('active')
-  previous.querySelectorAll('.here').forEach(el=>el.classList.remove('here'))
-  previous.querySelector('.cursor')?.remove()
- }
- bar.classList.add('active')
- const grid=bar.querySelector('.grid'),mark=document.createElement('div')
- const b=blockAt(index),pos=index-blockStart(b)
- const slot=printedSlots[b].filter(x=>x.at<=pos+.00001).at(-1)
- mark.className='cursor';mark.style.left=slot.left*100/gridWidth(b)+'%';mark.style.width=slot.width*100/gridWidth(b)+'%';grid.append(mark)
- grid.querySelectorAll('[data-col="'+slot.c+'"]').forEach(c=>c.classList.add('here'))
- const line=bar.closest('.line')
- if(line.scrollWidth>line.clientWidth){
-  const area=line.getBoundingClientRect(),pos=mark.getBoundingClientRect()
-  if(pos.left<area.left+25||pos.right>area.right)line.scrollLeft+=(pos.left-area.left-38)/(sheetZoom/100)
- }
- if(follow){
-  const pos=bar.closest('.measure').getBoundingClientRect()
-  if(pos.bottom>innerHeight-$('#mixer').offsetHeight-8||pos.top<$('.player').offsetHeight)
-   window.scrollBy({top:pos.top-$('.player').offsetHeight-(innerHeight<500?5:18),behavior:'smooth'})
- }
 }
 // Storage blocks keep note IDs stable across upgrades. The sheet lays out
 // complete measures, using the same spacing for the strings in a chord.
@@ -193,6 +157,11 @@ function drawBlock(track,{b,bar,group:slots}){
  const w=gridWidth(b)
  const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
  let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="grid-template-columns:'+layout+';--cols:'+slots.length+'">'
+ return html+'</div>'+rhythmLane(track,b,slots,bar)+'</div>'
+}
+function drawCells(track,{b,bar,group:slots}){
+ const w=gridWidth(b)
+ let html=''
  if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
  for(const slot of slots)if(slot.j===0&&(slot.at>0||b!==firstBlock(barOfBlock(b))))
   html+='<div class="beat" style="left:'+slot.left*100/w+'%"></div>'
@@ -203,7 +172,7 @@ function drawBlock(track,{b,bar,group:slots}){
   const label='Bar '+(barOfBlock(b)+1)+', step '+(blockStart(b)-sectionStep(barOfBlock(b))+j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'"'+(f==null?'':' style="--cols:'+w/width+'"')+'>'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
  }))
- return html+'</div>'+rhythmLane(track,b,slots,bar)+'</div>'
+ return html
 }
 function draw(refreshMixer=true,keepRange=false){
  plan=null
@@ -218,7 +187,7 @@ function draw(refreshMixer=true,keepRange=false){
  printedSlots=[]
  const all=Array.from({length:measures(song)},(_,i)=>measureLayout(track,i))
  barWarnings(track,all)
- let html=''
+ const lines=[]
  for(let i=0;i<all.length;){
   // Pack whole measures. A dense passage takes the space of two sparse ones.
   const line=[all[i]]
@@ -231,7 +200,7 @@ function draw(refreshMixer=true,keepRange=false){
   }
   const weights=line.map(m=>'minmax('+Math.round(m.min)+'px,'+Math.sqrt(m.weight)+'fr)').join(' ')
   const count=line.at(-1).end-line[0].first
-  html+='<div class="line"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
+  let html='<div class="line" data-start="'+line[0].first+'"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
   for(const m of line){
    const number=i+1
    const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
@@ -241,9 +210,11 @@ function draw(refreshMixer=true,keepRange=false){
    html+='</div></div>'
    i++
   }
-  html+='</div>'
+  const blocks=line.flatMap(m=>m.blocks)
+  const cells=blocks.reduce((sum,block)=>sum+block.group.length*rows(),0)
+  lines.push({html:html+'</div>',blocks,cells})
  }
- litMeasure=-1;score.innerHTML=html;sectionHeaders();headline();showCursor(cursor)
+ renderSheet(lines);sectionHeaders();headline();showCursor(cursor)
  if(rangeStart!==null)markRangeStart()
 }
 function closePad(){
@@ -277,7 +248,11 @@ function place(fret){
   setPalm(track,id,muted)
   edited=true;save()
  }
- closePad();draw()
+ closePad();draw(false)
+ // A fret edit can only change activity in this track and measure.
+ const bar=barOfBlock(b)
+ const hit=track.bars.slice(firstBlock(bar),firstBlock(bar+1)).some(staff=>staff.some(row=>row.some(v=>v!=null)))
+ $('#trackList').children[song.selected||0].querySelector('.overview').children[bar].classList.toggle('hit',hit)
  if(fret!==null){
   unlock();silence()
   perform(track,null,b,c,s,fret,context.currentTime,span)
@@ -287,12 +262,13 @@ function openPad(b,s,c,upper=false,draft=null){
  if(!editing)return
  stop();closePad()
  const track=activeTrack(),id=noteId(b,c,s)
- const slot=beatSlots(track,b).find(x=>x.c===c)
+ fillLine(barNodes[b].closest('.line'))
+ const slot=printedSlots[b].find(x=>x.c===c)
  cursor=blockStart(b)+Math.floor(slot.at);elapsedStep=firstPass(cursor);showCursor(blockStart(b)+slot.at);timing(cursor)
  const pm=draft?.pm??!!track.palm?.[id]
  const fx={...(draft?.fx??track.fx?.[id])}
  selection={b,s,c,pm,fx,at:slot.at,span:slot.span}
- const cell=score.querySelector('[data-bar="'+b+'"] [data-string="'+s+'"][data-col="'+c+'"]')
+ const cell=barNodes[b].querySelector('[data-string="'+s+'"][data-col="'+c+'"]')
  const cur=track.bars[b]?.[s][c]
  cell.classList.add('chosen')
  const start=upper?12:0
@@ -307,7 +283,7 @@ function openPad(b,s,c,upper=false,draft=null){
   const on=key==='palm'?pm:key.length===1?fx.kind===key:!!fx[key]
   body+=choice(key,techniques[key]||'Palm mute',on)
  }
- body+=choice('slide','Slide',!!(fx.toNext||fx.slide!=null||fx.slideIn))+choice('bend','Bend',!!fx.bend)+choice('trill','Trill',fx.repeat==='trill')
+ body+=choice('slide','Slide',!!(fx.toNext||fx.slide!=null||fx.slideIn))+choice('bend','Bend',!!fx.bend)+choice('trill',fx.repeat==='trill'?'Trill · '+trillRates[fx.rate]:'Trill',fx.repeat==='trill')
  body+=choice('vibrato','Light vibrato',!!fx.vibrato&&fx.vibrato!=='wide')+choice('wide','Hard vibrato',fx.vibrato==='wide')+choice('tremolo','Tremolo',fx.repeat==='tremolo'||!!fx.arm)
  for(const key of ['ghost','ring','dotted'])body+=choice(key,techniques[key],!!fx[key])
  pad.innerHTML=body+'</div>'
@@ -432,7 +408,8 @@ function tick(){
   playingStep=phase
   showCursor(t,practice.follow&&phase===blockStart(blockAt(n)))
  }
- cursor=n;timing(t,Math.floor(elapsed))
+ cursor=n
+ if(elapsedStep!==Math.floor(elapsed))timing(t,Math.floor(elapsed))
  frame=requestAnimationFrame(tick)
 }
 async function start(withCount=true){
@@ -557,7 +534,6 @@ $('#library').onclick=()=>{
   $('#list').append(row)
  })
 }
-$('#tempo').onclick=()=>practicePanel()
 document.addEventListener('keydown',e=>{
  if(playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();cancelRange();return}

@@ -1,4 +1,4 @@
-// One set of playback controls, reachable from the edge and the pick menu.
+// Playback and practice controls live in the edge panel.
 const playback=document.querySelector('#playback')
 let drawerDrag=null,drawerTimer=0,tempoDirty=false
 function syncTransport(){
@@ -121,6 +121,7 @@ function initDrawer(){
    tempoDirty=false;save()
    // Only the tempo labels need refreshing. Keep the current scroll position.
    for(const head of score.querySelectorAll('.barHead')){
+    head.closest('.line').frame=null
     const block=Number(head.parentElement.dataset.first)
     head.querySelectorAll('.repeatBadge,.volta').forEach(mark=>mark.remove())
     head.insertAdjacentHTML('beforeend',repeatBadge(block))

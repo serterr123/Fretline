@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Swipe from the left handle for playback, tempo, metronome and count-in. Drag the mixer handle to resize it. The sheet keeps measures together and flags short bars in red with the missing duration. Import an older Guitar Pro file as a new tab to recover written rests. Update in place to keep your tabs." --latest
+            --notes "Faster editing, track changes and zoom on long tabs. Open playback options from the left edge instead of the logo menu. In Edit, choose Trill to preview 16th, 32nd and 64th notes before applying a speed. Update in place to keep your tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

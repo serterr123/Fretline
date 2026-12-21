@@ -91,16 +91,21 @@ function pitchRows(track,first,count,weights){
  const style=' style="--measures:'+weights+';'
  if(track.events||!track.fx)return style+'"'
  const raised=new Set()
+ let decorated=false
  for(let b=first;b<first+count&&b<track.bars.length;b++){
   const bar=track.bars[b]
-  for(const {c} of beatSlots(track,b))for(let s=0;s<bar.length;s++){
+  for(const {c} of printedSlots[b])for(let s=0;s<bar.length;s++){
    const fx=track.fx[noteId(b,c,s)]
-   if(fx?.bend||fx?.arm)raised.add(s)
+   if(!fx)continue
+   if(fx.bend||fx.arm)raised.add(s)
+   if(fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
+      fx.vibrato||fx.ring||fx.short||fx.accent)decorated=true
   }
  }
- if(!raised.size)return style+'"'
+ const attrs=decorated?'" data-decorated':'"'
+ if(!raised.size)return style+attrs
  const heights=Array.from({length:rows()},(_,s)=>raised.has(s)?'calc(var(--height) + var(--rise))':'var(--height)')
- return style+'--raised:'+raised.size+';--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+'"'
+ return style+'--raised:'+raised.size+';--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+attrs
 }
 // Keep pitch reversals, skip redundant points and show the held part of a
 // pre-bend with a dashed line. Playback still uses the complete source curve.
@@ -187,19 +192,26 @@ function rhythmLane(track,b,slots,bar){
  }
  return html?'<div class="rhythmLane">'+html+'</div>':''
 }
+const trillRates={16:'16th',32:'32nd',64:'64th'}
 function repeatPanel(type){
  const {fx,b,c,s}=selection
  const trill=type==='trill',current=fx.repeat===type
  const fret=activeTrack().bars[b]?.[s][c]
- const options=trill?[16,32,64]:[8,16,32,64]
- const rate=current?fx.rate:trill?32:16
+ const options=trill?Object.keys(trillRates).map(Number):[8,16,32,64]
+ const rate=current&&options.includes(fx.rate)?fx.rate:trill?32:16
  const target=current?fx.target:fret==null?'auto':Math.min(36,fret+2)
- const choices=options.map(n=>'<button data-key="rate'+n+'" aria-pressed="'+(n===rate)+'">1/'+n+'</button>').join('')
+ const choices=options.map(n=>{
+  const label=trill?trillRates[n]+'<small>'+n/4+' notes</small>':'1/'+n
+  return '<button data-key="rate'+n+'" aria-pressed="'+(n===rate)+'">'+label+'</button>'
+ }).join('')
+ const preview=trill&&fret!=null?'<button data-key="previewTrill">'+icon('play')+'Preview</button>':''
  const frets=Array.from({length:37},(_,i)=>'<option value="'+i+'" '+(target===i?'selected':'')+' '+(fret===i?'disabled':'')+'>'+i+'</option>').join('')
  const field=trill?'<label>Second fret<select id="trillTarget">'+(fret==null?'<option value="auto">Two frets up</option>':'')+frets+'</select></label>':''
  const html='<div class="row"><strong>'+(trill?'Trill':'Tremolo picking')+'</strong><button data-key="back">Back</button></div>'+
-  '<p>'+(trill?'Alternate between the written fret and a second fret.':'Pick the same note repeatedly.')+' Set Length for a longer passage.</p>'+field+
-  '<b>Speed</b><div class="rates">'+choices+'</div><div class="row">'+
+  (trill?'':'<p>Pick the same note repeatedly. Set Length for a longer passage.</p>')+field+
+  '<div class="row"><b id="rateLabel">'+(trill?'Trill speed':'Speed')+'</b>'+preview+'</div>'+
+  (trill?'<p>Notes per quarter note</p>':'')+
+  '<div class="rates" role="group" aria-labelledby="rateLabel">'+choices+'</div><div class="row">'+
   (fx.repeat?'<button data-key="clearRepeat">Remove</button>':'')+'<button class="primary" data-key="applyRepeat">Apply</button></div>'
  const arm=trill?'':'<button data-key="arm" aria-pressed="'+!!fx.arm+'">Tremolo bar · Dip or dive</button>'
  pad.innerHTML='<div class="repeatPanel" data-repeat="'+type+'">'+html+arm+'</div>'
@@ -213,6 +225,11 @@ function editRepeat(key){
  if(key==='back'){back();return}
  if(key.startsWith('rate')){
   for(const button of pad.querySelectorAll('.rates button'))button.setAttribute('aria-pressed',button.dataset.key===key)
+  return
+ }
+ if(key==='previewTrill'){
+  const rate=+pad.querySelector('.rates [aria-pressed=true]').dataset.key.slice(4)
+  previewTrill(s,cur,+$('#trillTarget').value,rate,selection.pm)
   return
  }
  delete fx.repeat;delete fx.rate;delete fx.target;delete fx.alternate

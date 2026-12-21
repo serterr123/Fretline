@@ -30,7 +30,6 @@ h1,h2,p{margin:0}
 #menu .actions{display:grid;gap:0}
 #menu .actions button{height:48px;gap:12px;justify-content:flex-start;font-size:15px;padding:0 10px}
 #menu .actions i{color:var(--link)}
-#menu #bpm{margin-left:auto;margin-right:-7px}
 .menuSong{padding:10px 12px;border-radius:10px;background:var(--chip);overflow-wrap:anywhere;margin:9px 0}
 .menuSong small{color:var(--link);display:block;margin-top:3px}
 .square{width:40px;padding:0}
@@ -222,9 +221,9 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
  .lengths button{font-size:11px}
  .techniques button{font-size:12px}
 }
-.line:has(.articulation){--height:36px}
+.line[data-decorated]{--height:36px}
 .cell .articulation{width:max-content;height:11px;position:absolute;top:-3px;left:50%;transform:translateX(-50%);z-index:2;background:var(--surface);border-radius:4px;color:var(--link);font:bold 10px/11px DM,sans-serif;letter-spacing:-.3px;padding:0 1px;pointer-events:none}
-.line:has(.articulation) .cell span{line-height:22px;transform:translateY(2px)}
+.line[data-decorated] .cell span{line-height:22px;transform:translateY(2px)}
 .rhythmLane{position:absolute;top:100%;width:100%;line-height:12px;font-size:10px;text-align:center;color:var(--link);pointer-events:none}
 .rhythmLane>*{position:absolute;font-style:normal;font-weight:700}
 .rhythmLane .triplet{top:-3px;display:flex;align-items:center;gap:3px;padding:0 3px}
@@ -461,10 +460,10 @@ body:not(.editing) .beat{display:none}
 /* Reserve the transport, one mixer row, bar label and technique lanes.
    Compact decorated strings too, so the low strings stay above the mixer. */
 @media(orientation:landscape) and (max-height:500px){
- .score .line,.score .line:has(.articulation){
+ .score .line,.score .line[data-decorated]{
   --height:clamp(19px,calc((100dvh - 180px - var(--raised,0) * var(--rise)) / var(--rows,6)),26px)
  }
- .line:has(.articulation) .cell span{line-height:16px;transform:translateY(1px);font-size:min(17px,calc(77cqi / var(--cols)))}
+ .line[data-decorated] .cell span{line-height:16px;transform:translateY(1px);font-size:min(17px,calc(77cqi / var(--cols)))}
  .cell .articulation{top:-4px;height:10px;line-height:10px;font-size:min(10px,calc(39cqi / var(--cols)))}
  .cell .articulation svg{height:9px}
 }
@@ -539,3 +538,14 @@ body:not(.editing) .beat{display:none}
 .shortfall{flex:none;color:var(--danger);font-size:12px;line-height:22px;font-weight:720;white-space:nowrap;margin-left:auto;padding-inline:5px}
 .incomplete .barHead:has(.repeatBadge,.volta){flex-wrap:wrap;height:auto;min-height:44px;padding-bottom:3px;row-gap:0}
 .incomplete .barHead:has(.repeatBadge,.volta) .shortfall{order:1;width:100%;text-align:right}
+
+#pad [data-key=trill][aria-pressed=true]{font-size:12px;padding:0 2px;white-space:nowrap}
+#pad [data-key=previewTrill]{height:34px;color:var(--link);background:var(--chip);padding:0 10px;gap:4px}
+#pad [data-key=previewTrill] svg{width:14px}
+.repeatPanel[data-repeat=trill] p{font-size:13px;margin:-6px 0 6px}
+.repeatPanel[data-repeat=trill] .rates button{height:54px;flex-direction:column;gap:0;padding:0 2px}
+.repeatPanel[data-repeat=trill] .rates small{font-size:12px;font-weight:550}
+@media(max-height:360px){
+ .repeatPanel[data-repeat=trill] label{margin:0 0 5px}
+ .repeatPanel[data-repeat=trill] .rates{margin-bottom:6px}
+}

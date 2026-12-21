@@ -341,9 +341,20 @@ function resolveSlide(track,b,c,s,fret,fx){
  const next=followingNote(track,b,c,s)
  return {...fx,slide:next?next.fret-fret:null,slideSteps:next?.steps}
 }
-function strokes(fx,duration,play){
+// Audition a quarter note at the current measure's tempo without changing
+// the draft, its written length, the transport position or the undo stack.
+function previewTrill(s,fret,target,rate,pm){
+ unlock();silence();connectTracks()
+ const track=activeTrack(),ch=channels[song.selected||0]
+ const bpm=bpmAt(elapsedStep),start=context.currentTime+.03
+ strokes({repeat:'trill',rate},60/bpm,(i,delay,hold)=>{
+  const up=i%2?target>fret:target<fret
+  pluck(s,i%2?target:fret,start+delay,hold,100,track,ch,pm,i?{kind:up?'H':'P'}:null)
+ },bpm)
+}
+function strokes(fx,duration,play,bpm=song.bpm){
  if(!fx?.repeat){play(0,0,duration);return}
- const period=240/song.bpm/fx.rate
+ const period=240/bpm/fx.rate
  const count=Math.min(128,Math.ceil(duration/period-.00001))
  for(let i=0;i<count;i++){
   const t=i*period

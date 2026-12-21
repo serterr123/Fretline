@@ -44,7 +44,7 @@ with sync_playwright() as pw:
   p.select_option('#part','0');p.select_option('#octave','0')
   p.fill('#midiTitle','Guitar lead');p.click('#importTab')
   assert p.inner_text('#title')=='Guitar lead'
-  assert p.inner_text('#bpm')=='100'
+  assert p.evaluate('song.bpm')==100
   assert p.inner_text('#counts')=='3 bars'
   assert p.locator('.cell span').count()==22
   p.click('#play');p.wait_for_timeout(740)

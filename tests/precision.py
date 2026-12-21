@@ -60,8 +60,30 @@ with sync_playwright() as pw:
  cell(0).tap();key('trill')
  page.screenshot(path=str(folder/'trill.png'))
  assert page.input_value('#trillTarget')=='8'
- page.select_option('#trillTarget','9');key('rate16');key('applyRepeat')
- assert [x[0] for x in notes()[:5]]==[5,9,5,9,7]
+ for rate,label in [(32,'32nd'),(64,'64th'),(16,'16th')]:
+  page.select_option('#trillTarget','9')
+  key('rate'+str(rate))
+  assert page.inner_text('.rates [aria-pressed=true]').startswith(label)
+  page.evaluate("""()=>{
+   window.savedTrill=JSON.stringify(song)
+   window.beforePreview=pluck
+   window.previewNotes=[]
+   pluck=(s,f,t)=>previewNotes.push([f,t])
+  }""")
+  key('previewTrill')
+  preview=page.evaluate("()=>{pluck=window.beforePreview;return previewNotes}")
+  assert page.evaluate('JSON.stringify(song)===savedTrill && !playing')
+  assert [n[0] for n in preview]==[5,9]*(rate//8)
+  assert abs(preview[1][1]-preview[0][1]-240/page.evaluate('bpmAt(elapsedStep)')/rate)<.00001
+  key('applyRepeat')
+  assert [x[0] for x in notes()[:rate//4+1]]==[5,9]*(rate//8)+[7]
+  page.reload()
+  page.tap('#editMode');cell(0).tap()
+  assert label in page.inner_text('[data-key="trill"]')
+  if rate!=16:
+   key('trill')
+   assert page.get_attribute(f'[data-key="rate{rate}"]','aria-pressed')=='true'
+  else:key('close')
  cell(0).tap();key('tremolo');key('rate32');key('applyRepeat')
  assert [x[0] for x in notes()[:8]]==[5]*8
  cell(0).tap();key('tremolo');key('clearRepeat')

@@ -50,7 +50,7 @@ with sync_playwright() as pw:
  page.tap('#importTab')
  page.reload()
  assert page.inner_text('#title')=='Drop D test'
- assert page.inner_text('#bpm')=='123'
+ assert page.evaluate('song.bpm')==123
  assert page.evaluate('song.tuning[5]===38 && song.bars[0][1][0]===5 && song.bars[0][5][2]===0')
  assert page.locator('.cell span').count()==5
  page.tap('#play');page.wait_for_timeout(600)

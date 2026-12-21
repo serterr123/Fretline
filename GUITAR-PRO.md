@@ -1,4 +1,4 @@
-# Guitar Pro features in Fretline 0.3.14
+# Guitar Pro features in Fretline 0.3.15
 
 The biggest improvement for a fast riff comes from keeping its original timing. A denser grid alone still rounds a slightly early or late pick stroke. Fretline now stores the difference between the displayed position and the original note start, and uses that difference during playback.
 
@@ -6,7 +6,7 @@ The biggest improvement for a fast riff comes from keeping its original timing. 
 
 1. Tabs open in **View** so you can scroll and play without bringing up the keypad. Bends already saved in a tab show curved arrows automatically. For older imports that discarded pitch or timing information, import the original as a new tab. Choose **Edit** beside Tracks to try these techniques.
 2. Tap a note and choose **Beat → 32nds** for eight independent attacks in one quarter-note beat. Enter each fret. **Length → 1/32** controls the duration of a single note. **Dotted** adds half of that duration.
-3. For automatic repetitions, try **Length → 1/4** on fret 5. Reopen the note and choose **Tremolo → 1/32 → Apply**. Listen for eight picks on fret 5. Change to **Trill → Second fret 8 → 1/32 → Apply** for eight alternating attacks. Keep the rest of that beat empty on the same string.
+3. For automatic repetitions, try **Length → 1/4** on fret 5. Reopen the note and choose **Tremolo → 1/32 → Apply**. Listen for eight picks on fret 5. Change to **Trill → Second fret 8 → 32nd → Preview → Apply** for eight alternating attacks. Keep the rest of that beat empty on the same string.
 4. Compare **Light vibrato** and **Hard vibrato** on a sustained note. **× Dead** gives a percussive strike. **Ghost** keeps the pitch and reduces its volume. **Let ring** lets the sample sustain until another note on the string, a stop or the end of the sample.
 5. Enter frets 2, 4 and 2 on one string. On the first two notes choose **Slide → Shift → Apply**. Try **Legato** for a softer arrival. The slashes and arrows show direction and target fret.
 6. Try **Bend → Bend & release → Full → Apply** on a half note to raise pitch two semitones and return. Follow the upward arrow to **full** and the downward arrow back to the string. For downward movement try **Tremolo → Tremolo bar → Dip & return**.

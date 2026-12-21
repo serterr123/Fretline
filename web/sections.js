@@ -36,7 +36,7 @@ function sectionHeaders(){
    head.firstElementChild.after(button)
   }
   button.classList.toggle('empty',!name)
-  button.textContent=name||'+ Section'
+  if(button.textContent!==(name||'+ Section'))button.textContent=name||'+ Section'
   button.title=(canMark()?(name?'Edit ':'Add section'):'Go to ')+(name||'')+' · Bar '+(bar+1)
  }
  updateSection(cursor)

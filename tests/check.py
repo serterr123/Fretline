@@ -39,8 +39,9 @@ with sync_playwright() as pw:
   p.fill('#paste','e|----3----5--|\nB|----0-------|\nG|------------|\nD|------------|\nA|------------|\nE|----0-------|')
   p.click('#form button')
   assert p.locator('.grid').count()==1
-  p.click('#logo');p.click('#tempo');p.click('#faster');p.click('#done')
-  assert p.inner_text('#bpm')=='97'
+  p.click('#edgeHandle');p.click('#faster')
+  assert p.inner_text('#rate').startswith('97')
+  p.click('#done')
   p.click('#play');p.wait_for_timeout(550)
   render=p.evaluate("""async()=>{
     const oc = new OfflineAudioContext(1,44100,44100)
