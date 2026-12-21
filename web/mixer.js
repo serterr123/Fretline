@@ -131,6 +131,7 @@ function renderMixer(){
   pick.onclick=()=>{
    if(!song.tracks||activeTrack()===track)return
    closePad()
+   clearSelection();clip=null
    song.selected=i;historyStack=[];save();draw(false);refreshMix()
    showCursor(cursor,true)
   }
@@ -204,7 +205,7 @@ function trackSettings(track){
  if(draft!==track)ensureTab(song,draft)
  dialog('Track settings','<form id="trackForm"><div class="trackTitle"></div><label for="tone">Sound</label><select id="tone"></select>'+
   (kit?'<label for="kitPitch">Drum pitch</label><select id="kitPitch"></select>':
-   '<label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Changing tuning keeps the frets and changes the pitches.</p><div id="stringsEditor"></div>')+
+   '<label class="barToggle" id="ampLabel"><input type="checkbox" id="ampOn"> Guitar amp &amp; cabinet</label><label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Changing tuning keeps the frets and changes the pitches.</p><div id="stringsEditor"></div>')+
   '<p id="err" role="alert"></p><button class="primary wide">Apply to track</button></form>')
  $('.trackTitle').textContent=trackName(track)
  const tone=$('#tone')
@@ -218,6 +219,12 @@ function trackSettings(track){
   tone.add(new Option('Original · '+programNames[track.program??25],''))
   programNames.forEach((name,i)=>tone.add(new Option(name,i)))
   tone.value=track.tone??''
+  $('#ampOn').checked=!track.dry
+  tone.onchange=()=>{
+   const p=tone.value===''?track.program??25:+tone.value
+   $('#ampLabel').hidden=p<24||p>31
+  }
+  tone.onchange()
   const original=draft.originalTuning||draft.tuning||tuning
   const presets={'Original':original}
   const lowBass=programOf(track)>=32&&programOf(track)<=39||original[0]<50
@@ -264,6 +271,7 @@ function trackSettings(track){
     }
    }
    if(draft!==track){Object.assign(track,draft);delete track.events}
+   track.dry=!$('#ampOn').checked
    track.originalTuning??=(track.tuning||tuning).slice()
    track.tuning=next
    if(tone.value==='')delete track.tone

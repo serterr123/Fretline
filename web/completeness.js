@@ -1,5 +1,10 @@
 // Durations are written time, in quarter notes. Articulation and repeated
 // attacks change playback only. A chord occupies its longest note once.
+function noteSteps(fx,dyn,span){
+ const div=song.div||2
+ const duration=fx?.len?4*div/fx.len:dyn?.[0]??(fx?.repeat?div:span)
+ return duration*(fx?.dotted?1.5:1)
+}
 function writtenSpans(track,measure){
  const div=song.div||2,spans=[]
  for(const {b,bar,group} of measure.blocks)for(const slot of group){
@@ -14,8 +19,8 @@ function writtenSpans(track,measure){
   for(let s=0;s<bar.length;s++){
    if(bar[s][slot.c]==null)continue
    const id=noteId(b,slot.c,s),fx=track.fx?.[id],dyn=track.dynamics?.[id]
-   const duration=fx?.len?4*div/fx.len:dyn?.[0]??(fx?.repeat?div:slot.span)
-   add(duration*(fx?.dotted?1.5:1),dyn?.[2])
+   const tie=tiesFor(track).get(id)
+   add(tie&&tie.id===id?tie.end-tie.at:noteSteps(fx,dyn,slot.span),dyn?.[2])
   }
  }
  return spans
@@ -48,7 +53,7 @@ function barWarnings(track,all){
   const start=sectionStep(i)/div,end=sectionStep(i+1)/div
   const notes=writtenSpans(track,m)
   let missing
-  if(track.rests){
+  if(track.rests||tiesFor(track).size){
    // Union simultaneous voices and include notes tied from the previous bar.
    const spans=[[0,heldUntil-start]]
    for(const [a,b] of notes){
@@ -60,7 +65,7 @@ function barWarnings(track,all){
     if(rests.length)track.rests[i]=rests
     continue
    }
-   spans.push(...(track.rests[i]||[]))
+   spans.push(...(track.rests?.[i]||[]))
    missing=gaps(spans,end-start).reduce((sum,[a,b])=>sum+b-a,0)
   }else{
    const chords=new Map()

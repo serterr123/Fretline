@@ -57,6 +57,15 @@ public final class TabFiles {
             decor.setSystemUiVisibility(dark?ui&~flags:ui|flags);
         });
     }
+    @JavascriptInterface public void fullscreen(boolean on){
+        host.runOnUiThread(()->{
+            if(!alive())return;
+            View decor=host.getWindow().getDecorView();
+            int flags=View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+            int current=decor.getSystemUiVisibility();
+            decor.setSystemUiVisibility(on?current|flags:current&~flags);
+        });
+    }
     @JavascriptInterface public String orientation(){
         return prefs.getString("orientation","auto");
     }
@@ -152,16 +161,24 @@ public final class TabFiles {
     private void fail(int request,String message){send(request,"{error:"+JSONObject.quote(message)+"}");}
 
     @JavascriptInterface public void saveMidi(String name,String base64){
-        if(base64==null||base64.length()>11200000||name==null||!name.endsWith(".mid"))return;
+        saveFile(name,base64,false);
+    }
+    @JavascriptInterface public void saveGP(String name,String base64){
+        saveFile(name,base64,true);
+    }
+    private void saveFile(String name,String base64,boolean gp){
+        if(base64==null||base64.length()>11200000||name==null||!name.endsWith(gp?".gp":".mid")||name.contains("/")||name.contains("\\"))return;
         byte[] file;
         try{file=Base64.decode(base64,Base64.DEFAULT);}
         catch(IllegalArgumentException e){return;}
-        if(file.length<14||file.length>MAX||file[0]!='M'||file[1]!='T'||file[2]!='h'||file[3]!='d')return;
+        if(file.length<14||file.length>MAX)return;
+        if(gp?(file[0]!='P'||file[1]!='K'||file[2]!=3||file[3]!=4):
+            (file[0]!='M'||file[1]!='T'||file[2]!='h'||file[3]!='d'))return;
         host.runOnUiThread(()->{
             if(!alive()||pending!=null)return;
             pending=file;
             Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("audio/midi").putExtra(Intent.EXTRA_TITLE,name);
+                .setType(gp?"application/octet-stream":"audio/midi").putExtra(Intent.EXTRA_TITLE,name);
             try{host.startActivityForResult(save,SAVE);}
             catch(ActivityNotFoundException|SecurityException e){pending=null;toast("No file picker is available.");}
         });
@@ -190,8 +207,8 @@ public final class TabFiles {
                 try(OutputStream out=host.getContentResolver().openOutputStream(uri,"wt")){
                     if(out==null)throw new IOException();
                     out.write(bytes);
-                }catch(Exception e){toast("Couldn’t save MIDI. Try another location.");return;}
-                toast("MIDI file saved.");
+                }catch(Exception e){toast("Couldn’t save file. Try another location.");return;}
+                toast(bytes[0]=='P'?"Guitar Pro file saved.":"MIDI file saved.");
             });
         }
     }

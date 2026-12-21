@@ -157,7 +157,7 @@ function measureEditor(bar){
     if(ranges.reduce((n,[x,y,k])=>n+(y-x+1)*(k-1),measures(song))>4096)throw Error('Too many repeated bars.')
     next.repeats=ranges.sort((a,b)=>a[0]-b[0])
    }
-   rememberScore()
+   rememberScore();clearLoop();clearSelection();clip=null
    library.songs[library.active]=song=next
    modal.close();save();plan=null;cursor=sectionStep(bar);elapsedStep=firstPass(cursor);edited=false
    draw();showCursor(cursor,true)

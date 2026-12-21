@@ -12,10 +12,10 @@ function loadGuitarPro(bytes){
   cancel=()=>resolve(null)
   modal.addEventListener('close',cancel,{once:true})
   worker=new Worker(url)
-  timer=setTimeout(()=>reject(Error('Reading took too long. Try exporting a smaller score.')),15000)
+  timer=setTimeout(()=>reject(Error('Processing took too long. Try exporting a smaller score.')),15000)
   worker.onerror=()=>reject(Error('Couldn’t load the Guitar Pro reader. Update Android System WebView and try again.'))
   worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data.score)
-  worker.postMessage(bytes,[bytes.buffer])
+  worker.postMessage(bytes,bytes.exportGP?[]:[bytes.buffer])
  }).finally(()=>{modal.removeEventListener('close',cancel);clearTimeout(timer);worker?.terminate();URL.revokeObjectURL(url)})
 }
 picker.onchange=()=>readScoreFile(picker.files[0])

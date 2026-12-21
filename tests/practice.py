@@ -56,6 +56,16 @@ with sync_playwright() as pw:
    Object.values(again.sections).join()==='Intro,Ending A,Intro,Ending B,Coda'&&
    again.layout.signatures.join()==='4/4,3/4,4/4,7/8,6/8'
  }""")
+ page.tap('#editMode')
+ page.evaluate('spliceMeasures(0,3,false)')
+ assert page.evaluate('playbackOrder()')==[0,1,0,2,3,4,5,4,6,7]
+ assert page.evaluate('readMidi(exportMidi()).parts.map(p=>p.notes.length)')==[48,48]
+ assert page.evaluate('Math.abs(secondsAt(playLength())-17.2)<.00001')
+ page.evaluate('spliceMeasures(0,3,true)')
+ check()
+ page.tap('#undo');page.tap('#undo')
+ check()
+ page.tap('#viewMode')
  page.screenshot(path=folder/'meter.png')
  page.tap('#logo')
  page.select_option('#orientation','landscape')

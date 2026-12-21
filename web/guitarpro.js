@@ -175,6 +175,13 @@ function readGuitarPro(bytes){
   title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums}
 }
 self.onmessage=event=>{
+ if(event.data.exportGP){
+  try{
+   const bytes=writeGP(event.data.exportGP)
+   self.postMessage({score:bytes},[bytes.buffer])
+  }catch(e){self.postMessage({error:e.message==='drum'?'Unsupported drum key. Try MIDI.':'Could not create a verified Guitar Pro score. Try MIDI.'})}
+  return
+ }
  try{self.postMessage({score:readGuitarPro(event.data)})}
  catch(e){
   const messages={limit:'This score is too large. Export just the guitar track.',unpitched:'Only muted notes found. Choose a different track.',empty:'This score has no playable notes.'}

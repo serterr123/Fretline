@@ -95,7 +95,7 @@ with sync_playwright() as pw:
  page.tap('#viewMode')
  assert page.locator('.sectionMark').count()==2
  page.reload()
- assert here()=='Chorus'
+ assert here()=='New Verse' and page.evaluate('cursor===8')
  for width in [320,360,412,760]:
   page.set_viewport_size(dict(width=width,height=680))
   page.tap('#sectionMenu')

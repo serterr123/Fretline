@@ -41,7 +41,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=30){
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v,insets)->{
-                android.graphics.Insets safe=insets.getInsetsIgnoringVisibility(
+                android.graphics.Insets safe=insets.getInsets(
                     WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
                 int keyboard=insets.getInsets(WindowInsets.Type.ime()).bottom;
                 v.setPadding(safe.left,safe.top,safe.right,Math.max(safe.bottom,keyboard));
@@ -116,12 +116,12 @@ public final class MainActivity extends Activity {
         } catch(IOException e){throw new IllegalStateException(e);}
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else return false;return true})()",r->{
+        web.evaluateJavascript("(()=>{if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else if(picked)clearSelection();else if(chooseAB)clearLoop();else if(fullSheet)setFull(false);else return false;return true})()",r->{
             if(!"true".equals(r))finish();
         });
     }
     @Override protected void onPause(){
-        web.evaluateJavascript("if(typeof stop==='function')stop()",null);
+        web.evaluateJavascript("if(typeof rememberPosition==='function'){rememberPosition();stop()}",null);
         updates.pause();web.onPause();super.onPause();
     }
     @Override protected void onResume(){super.onResume();web.onResume();updates.resume();}

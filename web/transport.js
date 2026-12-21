@@ -27,18 +27,20 @@ function playbackOrder(){
  return order
 }
 function timeline(){
- if(plan&&plan.song===song&&plan.bpm===song.bpm)return plan
+ const practicing=!!ab&&playing
+ const speed=practicing?percent/100:1
+ if(plan&&plan.song===song&&plan.bpm===song.bpm&&plan.practicing===practicing&&plan.speed===speed)return plan
  const runs=[],played=[],first=[],ticks=[],seconds=[],rates=[]
  const changes=song.tempos||[],positions=changes.map(x=>x[0])
  const div=song.div||2
  let elapsed=0,previous=-1,current=song.bpm
  function tempo(at,bpm){
-  const prev=rates.length-1,rate=60/(div*bpm)
+  const prev=rates.length-1,rate=60/(div*bpm*speed)
   if(prev>=0&&rate===rates[prev])return
   const time=prev<0?0:seconds[prev]+(at-ticks[prev])*rates[prev]
   ticks.push(at);seconds.push(time);rates.push(rate)
  }
- for(const bar of playbackOrder()){
+ for(const bar of practicing?Array.from({length:measures(song)},(_,i)=>i):playbackOrder()){
   const start=sectionStep(bar),end=sectionStep(bar+1)
   first[bar]??=elapsed
   runs.push({bar,start,at:elapsed,end:elapsed+end-start})
@@ -57,7 +59,7 @@ function timeline(){
   }
   elapsed+=end-start
  }
- return plan={song,bpm:song.bpm,runs,played,first,ticks,seconds,rates,total:elapsed}
+ return plan={song,practicing,speed,bpm:song.bpm,runs,played,first,ticks,seconds,rates,total:elapsed}
 }
 function playLength(){return timeline().total}
 function writtenAt(position){

@@ -17,7 +17,7 @@
   <button id="library"><i data-i="library"></i>My tabs</button>
   <button id="import"><i data-i="import"></i>Import MIDI or Guitar Pro</button>
   <button id="folder"><i data-i="folder"></i><span>Connect folder</span></button>
-  <button id="exportMidi"><i data-i="export"></i>Export MIDI</button>
+  <button id="exportMidi"><i data-i="export"></i>Export MIDI or Guitar Pro</button>
   <button id="new"><i data-i="plus"></i>New tab</button>
   <button id="rename"><i data-i="pen"></i>Rename tab</button>
  </div>
@@ -49,10 +49,25 @@
      <button data-bars="0">Off</button><button data-bars="1">1 bar</button><button data-bars="2">2 bars</button>
     </div>
    </div>
+   <div class="practiceGroup">
+    <div class="row"><strong>A–B loop</strong><button id="clearLoop" hidden>Clear</button></div>
+    <small id="loopLabel"></small>
+    <div class="row"><button id="pickAB">Pick A–B</button><button id="oneBar">Current bar</button></div>
+   </div>
+   <label class="clickRow">Speed trainer<input type="checkbox" role="switch" id="trainerOn"></label>
+   <div id="trainerOptions" hidden>
+    <label>Start<select id="startPercent"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option></select>%</label>
+    <label>Step<select id="increment"><option>1</option><option>2</option><option>5</option><option>10</option></select>%</label>
+    <small>Each full loop speeds up until 100%.</small>
+   </div>
    <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
+   <button id="fullScreen" class="wide">Fullscreen</button>
   </div>
  </div>
 </dialog>
+<button id="loopFlag" hidden></button>
+<div id="floating"><button id="floatPlay" class="primary"></button><button id="exitFull">Exit</button></div>
+<div id="selectionBar" hidden></div>
 <main class="wrap">
  <div class="paper">
   <div class="player">

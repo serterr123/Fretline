@@ -81,7 +81,7 @@ function slideLabel(fx,fret){
 }
 function fxLabel(fx,fret){
  if(!fx)return ''
- return [fx.arm&&'Tremolo bar',fx.bend&&'Bend '+bendPeak(fx.bend)+' cents',fx.slideIn&&(fx.slideIn<0?'Slide in from below':'Slide in from above'),slideLabel(fx,fret),
+ return [fx.tied&&'Tied',fx.arm&&'Tremolo bar',fx.bend&&'Bend '+bendPeak(fx.bend)+' cents',fx.slideIn&&(fx.slideIn<0?'Slide in from below':'Slide in from above'),slideLabel(fx,fret),
   fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
   fx.repeat&&'1/'+fx.rate,fx.vibrato&&(fx.vibrato==='wide'?'Hard vibrato':'Light vibrato'),fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
 }
@@ -98,7 +98,7 @@ function pitchRows(track,first,count,weights){
    const fx=track.fx[noteId(b,c,s)]
    if(!fx)continue
    if(fx.bend||fx.arm)raised.add(s)
-   if(fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
+   if(fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
       fx.vibrato||fx.ring||fx.short||fx.accent)decorated=true
   }
  }
@@ -169,7 +169,7 @@ function noteMark(fx,fret,row,slots,j){
  const pitch=fx.bend||fx.arm
  const into=fx.slideIn?(fx.slideIn<0?'↗·':'↘·'):''
  const out=fx.slide==null?(fx.toNext?'↝':''):(fx.slide===0?'→':fx.slide<0?'↘':'↗')+(fx.toNext?fret+fx.slide:'')
- const text=label+(fx.bend&&fx.arm?'TB':'')+into+out+vibratoMark(fx.vibrato)+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
+ const text=(fx.tied?'⌢':'')+label+(fx.bend&&fx.arm?'TB':'')+into+out+vibratoMark(fx.vibrato)+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
  const mark=text?'<i class="articulation" aria-hidden="true">'+text+'</i>':''
  const slash=(from,up)=>'<i aria-hidden="true" class="glide '+(from?'from':'to')+(up?' up':' down')+'"></i>'
  return mark+(pitch?pitchMark(pitch,row,slots,j):'')+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide?slash(false,fx.slide>0):'')

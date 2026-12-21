@@ -73,23 +73,70 @@ function mix(){
 }
 function silence(){
  for(const ch of channels){
+  ch.lfo?.stop()
   ch.bus.disconnect()
   for(const node of ch.sources)try{node.stop()}catch{}
  }
  channels=[]
 }
+// One amp and cabinet per guitar track. The samples retain their pick
+// attack, while soft clipping and EQ act on the strings playing together.
+const curves=new Map()
+function guitarAmp(bus,program){
+ let out=bus
+ const drive=program===29||program===30
+ function chain(node){out.connect(node);out=node}
+ function eq(type,hz,gain,q=.72){
+  const node=context.createBiquadFilter()
+  node.type=type;node.frequency.value=hz;node.gain.value=gain;node.Q.value=q
+  chain(node)
+ }
+ eq('highpass',drive?68:55,0)
+ if(drive){
+  eq('peaking',290,-2.5,.9)
+  const amount=program===30?3.1:1.9
+  if(!curves.has(amount))curves.set(amount,Float32Array.from({length:2049},(_,i)=>
+   Math.tanh(amount*(i/1024-1))*(1.55/amount)))
+  const amp=context.createWaveShaper()
+  amp.curve=curves.get(amount);amp.oversample='2x'
+  chain(amp)
+  eq('peaking',145,2.4,.85)
+  eq('peaking',1650,1.8,.85)
+  eq('lowpass',program===30?4950:5800,0)
+ }else{
+  eq('peaking',230,1.65)
+  eq('peaking',720,-1.4)
+  eq('highshelf',3200,program===26?-1.5:2)
+  if(program===27||program===31){
+   // A quiet, slightly modulated second voice adds width to clean notes.
+   const dry=out,blend=context.createGain(),delay=context.createDelay(.05)
+   const wet=context.createGain(),depth=context.createGain(),lfo=context.createOscillator()
+   delay.delayTime.value=.015;wet.gain.value=.14
+   lfo.frequency.value=.68;depth.gain.value=.0011
+   lfo.connect(depth);depth.connect(delay.delayTime);lfo.start()
+   dry.connect(blend);dry.connect(delay);delay.connect(wet);wet.connect(blend)
+   return {out:blend,lfo}
+  }
+ }
+ return {out}
+}
 function connectTracks(){
  channels=tracks().map(track=>{
   const bus=context.createGain()
   bus.gain.value=0
-  let out=bus
+  let out=bus,lfo
+  const program=programOf(track)
+  if(program>=24&&program<=31&&!track.dry){
+   const amp=guitarAmp(bus,program)
+   out=amp.out;lfo=amp.lfo
+  }
   if(track.percussion&&track.kitTone){
    out=context.createBiquadFilter();out.type='highshelf';out.frequency.value=2400
    out.gain.value=track.kitTone==='Bright'?6:-8
    bus.connect(out)
   }
   out.connect(output);out.connect(reverb)
-  return {bus,voices:[],sources:new Set()}
+  return {bus,lfo,voices:[],sources:new Set()}
  })
  mix()
 }
@@ -113,11 +160,11 @@ function route(ch,p,g,pm=false,t=0,fx){
  if(pm){
   // Retain the pick and low-mid thump before damping the string.
   const body=context.createBiquadFilter()
-  body.type='peaking';body.frequency.value=230;body.Q.value=.85;body.gain.value=3.5
+  body.type='peaking';body.frequency.value=174;body.Q.value=.92;body.gain.value=4.8
   const filter=context.createBiquadFilter(),decay=context.createGain()
   filter.type='lowpass';filter.Q.value=.7
   filter.frequency.setValueAtTime(6200,t)
-  filter.frequency.exponentialRampToValueAtTime(1250,t+.074)
+  filter.frequency.exponentialRampToValueAtTime(950,t+.081)
   decay.gain.setValueAtTime(1.65,t)
   decay.gain.setValueAtTime(1.48,t+.05)
   decay.gain.exponentialRampToValueAtTime(.32,t+.125)
@@ -241,7 +288,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const end=t+(track.percussion?available:sustain?duration+release:Math.min(available,(duration??2.8)+release))
  const gain=(track.percussion ? .99 : .83)*(velocity/100)**1.35
  g.gain.setValueAtTime(gain,t)
- if(sustain)g.gain.linearRampToValueAtTime(gain*Math.max(.28,Math.exp(-duration*.085)),end-release)
+ if(sustain)g.gain.linearRampToValueAtTime(gain*Math.max(program>=26&&program<=31 ? .61 : .28,Math.exp(-duration*.085)),end-release)
  else g.gain.setValueAtTime(gain,Math.max(t,end-release))
  g.gain.linearRampToValueAtTime(0,end)
  applyExpression(source,t,Math.min(end-t,duration??2.8),fx,pm)
@@ -367,6 +414,8 @@ function perform(track,ch,b,c,s,fret,when,span,real){
  let fx=resolveSlide(track,b,c,s,fret,track.fx?.[id])
  // A legato destination skips the pick transient only during continuous play.
  if(Math.abs((ch?.voices?.[s]?.legatoEnd??-1)-when)<.025&&!fx?.kind)fx={...fx,kind:'H'}
+ const tie=tiesFor(track).get(id)
+ if(ch&&tie&&tie.id!==id)return
  let duration=fx?.len?240/song.bpm/fx.len:dyn?dyn[0]*step():null
  if(fx?.repeat)duration??=60/song.bpm
  if(fx?.dotted)duration=(duration??span*step())*1.5
@@ -374,6 +423,15 @@ function perform(track,ch,b,c,s,fret,when,span,real){
  if(fx?.slideSteps!=null)duration=Math.min(duration??Infinity,fx.slideSteps*step())
  if(fx?.slide||fx?.slideIn||fx?.bend||fx?.arm)duration??=span*step()
  if(fx?.short)duration=Math.max(.025,Math.min(.095,(duration??span*step())*.32))
+ if(tie&&tie.id===id)duration=(tie.end-tie.at)*step()
+ if(track.rests&&!tie&&!fx?.ring&&!dyn){
+  const bar=barOfBlock(b),rests=track.rests[bar]
+  if(rests?.length){
+   const at=blockStart(b)+beatSlots(track,b).find(x=>x.c===c).at+(dyn?.[2]||0)
+   const next=rests.find(([a])=>sectionStep(bar)+a*(song.div||2)>at+1e-5)
+   if(next)duration=Math.min(duration??Infinity,(sectionStep(bar)+next[0]*(song.div||2)-at)*step())
+  }
+ }
  const velocity=Math.min(150,(dyn?.[1]??100)*(fx?.accent?1.28:1)*(fx?.ghost ? .56:1))
  if(fx?.repeat){
   if(ch)duration=Math.min(duration,(followingNote(track,b,c,s,duration/step())?.steps??Infinity)*step())
@@ -387,7 +445,9 @@ function perform(track,ch,b,c,s,fret,when,span,real){
   if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+target,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s)
   else{
    const onset=real?real(when+delay):when+delay
+   if(onset>=real?.until)return
    if(real&&hold!=null)hold=Math.max(.001,real(when+delay+hold)-onset)
+   if(real?.until)hold=Math.min(hold??Infinity,real.until-onset)
    pluck(s,target,real?Math.max(onset,context.currentTime):onset,hold,velocity,track,ch,track.palm?.[id],effect)
   }
  })
@@ -403,7 +463,8 @@ function playEvent(track,ch,event,when,real){
   if(ch?.emit)ch.emit(trill&&i%2?other:pitch,time+delay,hold,velocity,pm,fx)
   else{
    const onset=real?real(time+delay):time+delay
-   if(real)hold=Math.max(.001,real(time+delay+hold)-onset)
+   if(onset>=real?.until)return
+   if(real)hold=Math.max(.001,Math.min(real.until??Infinity,real(time+delay+hold))-onset)
    playPitch(track,ch,trill&&i%2?other:pitch,real?Math.max(onset,context.currentTime):onset,hold,velocity,pm,fx)
   }
  })

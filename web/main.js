@@ -79,11 +79,12 @@ function modeControls(){
  $('#add').disabled=events||!editing
  $('#undo').disabled=events||!editing||!historyStack.length
  $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
-  editing?'Tap a string to enter a fret or a bar number for tempo, meter and repeats.':'Tap the tab to seek. Choose Edit to change notes.'
+  editing?'Tap a string to edit. Hold a note or bar to copy, move or loop it.':'Tap to seek. Double-tap to play. Hold a bar to loop it.'
 }
 function setEditing(on){
  if(editing===on)return
- closePad();cancelRange()
+ clip=null
+ closePad();cancelRange();clearSelection()
  const anchor=visibleBar()?.dataset.bar
  editing=on
  draw(false)
@@ -172,9 +173,10 @@ function drawCells(track,{b,bar,group:slots}){
   const label='Bar '+(barOfBlock(b)+1)+', step '+(blockStart(b)-sectionStep(barOfBlock(b))+j+1)+', string '+(s+1)+', '+(f==null?'empty':'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
   html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'"'+(f==null?'':' style="--cols:'+w/width+'"')+'>'+(f==null?'':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+'</button>'
  }))
- return html
+ return html+restSymbols(track,b,slots)
 }
 function draw(refreshMixer=true,keepRange=false){
+ tieMaps=new WeakMap()
  plan=null
  if(!keepRange)cancelRange()
  const track=activeTrack()
@@ -214,7 +216,7 @@ function draw(refreshMixer=true,keepRange=false){
   const cells=blocks.reduce((sum,block)=>sum+block.group.length*rows(),0)
   lines.push({html:html+'</div>',blocks,cells})
  }
- renderSheet(lines);sectionHeaders();headline();showCursor(cursor)
+ renderSheet(lines);sectionHeaders();headline();showCursor(cursor);markLoop()
  if(rangeStart!==null)markRangeStart()
 }
 function closePad(){
@@ -223,8 +225,8 @@ function closePad(){
 }
 function remember(){
  const track=activeTrack()
- const {bars,dynamics,palm,fx,grids}=track
- historyStack.push({data:JSON.stringify({bars,dynamics,palm,fx,grids}),cursor,blocks:song.blocks})
+ const {bars,dynamics,palm,fx,grids,rests}=track
+ historyStack.push({data:JSON.stringify({bars,dynamics,palm,fx,grids,rests}),cursor,blocks:song.blocks})
  if(historyStack.length>40)historyStack.shift()
 }
 function place(fret){
@@ -245,6 +247,10 @@ function place(fret){
   if(fret===null&&track.dynamics)delete track.dynamics[id]
   if(fx)(track.fx??={})[id]=fx
   else if(track.fx)delete track.fx[id]
+  if(fret!==null){
+   const bar=barOfBlock(b),div=song.div||2,start=(blockStart(b)+selection.at-sectionStep(bar))/div
+   cutRest(track,bar,start,start+noteSteps(fx,track.dynamics?.[id],span)/div)
+  }
   setPalm(track,id,muted)
   edited=true;save()
  }
@@ -286,6 +292,7 @@ function openPad(b,s,c,upper=false,draft=null){
  body+=choice('slide','Slide',!!(fx.toNext||fx.slide!=null||fx.slideIn))+choice('bend','Bend',!!fx.bend)+choice('trill',fx.repeat==='trill'?'Trill · '+trillRates[fx.rate]:'Trill',fx.repeat==='trill')
  body+=choice('vibrato','Light vibrato',!!fx.vibrato&&fx.vibrato!=='wide')+choice('wide','Hard vibrato',fx.vibrato==='wide')+choice('tremolo','Tremolo',fx.repeat==='tremolo'||!!fx.arm)
  for(const key of ['ghost','ring','dotted'])body+=choice(key,techniques[key],!!fx[key])
+ body+=choice('rest',restAt(track,b,slot.at)?'Clear rest':'Rest',false)+choice('tie','Tie',!!fx.tied)+choice('fill','Fill rests',false)
  pad.innerHTML=body+'</div>'
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
@@ -294,6 +301,7 @@ function openPad(b,s,c,upper=false,draft=null){
  pad.style.top=Math.max(5,Math.min(innerHeight-h-6,a.bottom+10+h>innerHeight&&a.top>innerHeight-a.bottom?a.top-h-8:a.bottom+9))+'px'
 }
 score.onclick=e=>{
+ if(handlePoint(e.target))return
  const cell=e.target.closest('.cell'),bar=e.target.closest('.bar,.measure')
  if(!bar)return
  const b=+(bar.dataset.bar??bar.dataset.first)
@@ -301,6 +309,7 @@ score.onclick=e=>{
   if(cell)finishRange(blockStart(b)+Number(cell.dataset.at))
   return
  }
+ if(editing&&!activeTrack().events&&e.target.closest('.shortfall')){editRest(true,barOfBlock(b));return}
  if(e.target.closest('.sectionMark')){
   if(canMark())sectionEditor(barOfBlock(b))
   else goToSection(barOfBlock(b))
@@ -319,7 +328,9 @@ pad.onclick=e=>{
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
  const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
- if(k==='bend'||k==='slide'||k==='arm'||pad.querySelector('.pitchPanel'))editPitch(k)
+ if(k==='rest'||k==='fill')editRest(k==='fill')
+ else if(k==='tie')editTie()
+ else if(k==='bend'||k==='slide'||k==='arm'||pad.querySelector('.pitchPanel'))editPitch(k)
  else if(k==='trill'||k==='tremolo'||pad.querySelector('.repeatPanel'))editRepeat(k)
  else if(k==='more')openPad(b,s,c,pad.dataset.upper!=='yes',selection)
  else if(k.startsWith('beat'))changeBeat(+k.slice(4))
@@ -351,6 +362,7 @@ window.addEventListener('scroll',()=>{if(!pad.hidden)closePad()},{passive:true})
 $('#undo').onclick=()=>{
  if(!historyStack.length)return
  stop();closePad()
+ clearSelection();clip=null;clearLoop()
  const old=historyStack.pop()
  if(old.score){
   library.songs[library.active]=song=JSON.parse(old.score)
@@ -363,31 +375,37 @@ $('#undo').onclick=()=>{
   return
  }
  if(song.tracks)song.blocks=old.blocks
- Object.assign(activeTrack(),{dynamics:{},palm:{},fx:{},grids:{}},JSON.parse(old.data))
+ Object.assign(activeTrack(),{dynamics:{},palm:{},fx:{},grids:{},rests:undefined},JSON.parse(old.data))
  cursor=Math.min(old.cursor,length()-1);save();draw()
 }
 $('#add').onclick=addMeasure
 function stop(){
+ const loopWasPlaying=playing&&ab
+ if(playing)rememberPosition()
  loadId++
  stopClicks();highlightMeasure(-1)
  playing=false;clearInterval(clock);cancelAnimationFrame(frame);silence()
+ if(loopWasPlaying){elapsedStep=firstPass(cursor);timing(cursor,elapsedStep)}
  $('#play').innerHTML=icon('play')+'Play'
 }
 function jump(n){
  edited=false;const was=playing;stop();closePad()
+ if(ab&&(n<ab.start||n>=ab.end))clearLoop()
  cursor=Math.min(n,length()-.00001);timing(cursor,firstPass(cursor));showCursor(cursor)
  if(was)start(false)
+ else rememberPosition()
 }
 function schedule(){
  if(!playing)return
  const now=context.currentTime
  scheduleClicks(now)
- while(scheduled<playLength()&&origin+secondsAt(scheduled)<now+.18){
+ while(scheduled<loopEnd()&&origin+secondsAt(scheduled)<now+.18){
   const at=scheduled++,i=writtenAt(at),skip=Math.max(0,scheduledStart-at)
   if(origin+secondsAt(at+skip)<now-.12)continue
   // The note engine describes durations at the base BPM. Convert both
   // endpoints so a sustained note can cross an in-beat tempo change.
   const real=offset=>origin+secondsAt(at+offset/step())
+  if(ab)real.until=origin+secondsAt(ab.end)
   tracks().forEach((track,index)=>playStep(track,channels[index],i,0,skip,real))
  }
 }
@@ -397,8 +415,9 @@ function tick(){
   frame=requestAnimationFrame(tick);return
  }
  const elapsed=Math.max(0,stepsAt(context.currentTime-origin))
+ if(ab&&elapsed>=ab.end){nextPass();showCursor(cursor,practice.follow);frame=requestAnimationFrame(tick);return}
  if(elapsed>=playLength()){
-  stop();cursor=0;timing(0,0);showCursor(0);return
+  stop();cursor=0;rememberPosition();timing(0,0);showCursor(0);return
  }
  const t=writtenAt(elapsed)
  const n=Math.floor(t),base=song.div||2,beat=n-(song.layout?n-blockStart(blockAt(n)):n)%base
@@ -413,10 +432,13 @@ function tick(){
  frame=requestAnimationFrame(tick)
 }
 async function start(withCount=true){
- cancelRange();closePad();unlock();silence()
+ clearSelection();cancelRange();closePad();unlock();silence()
  if(!tracks().some(t=>t.events||t.bars.some(bar=>bar.some(row=>row.some(v=>v!=null))))){message('Select a string and enter a fret to start.');return}
- if(edited||cursor>=length()){cursor=0;elapsedStep=0}
- if(Math.abs(writtenAt(elapsedStep)-cursor)>.00001)elapsedStep=firstPass(cursor)
+ if(ab){
+  if(edited||cursor<ab.start||cursor>=ab.end)cursor=ab.start
+  elapsedStep=cursor
+ }else if(edited||cursor>=length()){cursor=0;elapsedStep=0}
+ if(!ab&&Math.abs(writtenAt(elapsedStep)-cursor)>.00001)elapsedStep=firstPass(cursor)
  edited=false
  const id=++loadId
  playing=true
@@ -430,14 +452,19 @@ async function start(withCount=true){
  schedule();clock=setInterval(schedule,35);frame=requestAnimationFrame(tick)
 }
 $('#play').onclick=()=>playing?stop():start()
-$('#reset').onclick=()=>{stop();jump(0);showCursor(0,true)}
+$('#reset').onclick=()=>{stop();jump(ab?.start??0);showCursor(cursor,true)}
 let resumeSeek=false
 seek.oninput=()=>{
  edited=false
  if(playing){stop();resumeSeek=true}
  elapsedStep=Math.min(+seek.value,playLength()-1);cursor=writtenAt(elapsedStep);timing(cursor,elapsedStep);showCursor(cursor)
 }
-seek.onchange=()=>{if(resumeSeek)start(false);else showCursor(cursor,true);resumeSeek=false}
+seek.onchange=()=>{
+ if(ab&&(cursor<ab.start||cursor>=ab.end))clearLoop()
+ if(resumeSeek)start(false)
+ else{showCursor(cursor,true);rememberPosition()}
+ resumeSeek=false
+}
 $('#sectionMenu').onclick=sectionPicker
 function dialog(title,content,keepPlaying=false){
  if(!keepPlaying)stop()
@@ -448,9 +475,10 @@ function dialog(title,content,keepPlaying=false){
 }
 modal.addEventListener('click',e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}})
 function selectSong(i){
+ rememberPosition();clearSelection();clip=null;clearLoop()
  closePad();editing=false
  edited=false;library.active=i;song=library.songs[i];historyStack=[];cursor=0;elapsedStep=0
- save();modal.close();draw();window.scrollTo(0,0)
+ save();modal.close();draw();window.scrollTo(0,0);restorePosition()
 }
 function writeTitle(create){
  dialog(create?'New tab':'Rename tab','<form id="form"><label for="name">Tab name</label><input id="name" type="text" maxlength="64" required placeholder="Untitled riff">'+
@@ -559,4 +587,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 initMixer()
 initDrawer()
 initZoom()
+initRehearsal()
+initSelection()
 draw()
+restorePosition()

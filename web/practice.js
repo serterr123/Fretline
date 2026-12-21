@@ -49,6 +49,7 @@ function scheduleClicks(now){
  while(clickBar<runs.length){
   const run=runs[clickBar]
   if(nextClick>=run.end-.000001){nextClick=run.end;clickBar++;continue}
+  if(ab&&nextClick>=ab.end)return
   const when=origin+secondsAt(nextClick)
   if(when>now+.18)break
   if(when>=now-.025)playClick(Math.max(when,now),nextClick===run.at,true)

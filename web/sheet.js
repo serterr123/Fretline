@@ -16,6 +16,7 @@ function fillLine(line,refresh=false){
  }
  line.ready=true
  if(currentBar&&line.contains(currentBar))paintCursor(currentBar.firstElementChild,cursorMark.slotRef)
+ if(picked?.note)paintSelection()
  if(rangeStart&&line.contains(barNodes[rangeStart.b]))markRangeStart()
 }
 function releaseLine(line){

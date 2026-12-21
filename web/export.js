@@ -120,25 +120,83 @@ function exportMidi(){
  for(const bytes of chunks){result.set(bytes,offset);offset+=bytes.length}
  return result
 }
-function saveMidi(){
- try{
-  const bytes=exportMidi()
-  const name=song.name.replace(/[^\p{L}\p{N} _.-]/gu,'_').slice(0,90)+'.mid'
+function saveBytes(bytes,extension){
+  const name=song.name.replace(/[^\p{L}\p{N} _.-]/gu,'_').slice(0,90)+'.'+extension
   if(window.FretlineFiles){
    let binary=''
    for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
-   window.FretlineFiles.saveMidi(name,btoa(binary))
+   window.FretlineFiles[extension==='gp'?'saveGP':'saveMidi'](name,btoa(binary))
   }else{
    const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([bytes],{type:'audio/midi'}))
+   a.href=URL.createObjectURL(new Blob([bytes],{type:extension==='gp'?'application/octet-stream':'audio/midi'}))
    a.download=name;a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
   modal.close()
- }catch(e){$('#err').textContent=e.message}
+}
+function saveMidi(){
+ try{saveBytes(exportMidi(),'mid')}catch(e){$('#err').textContent=e.message}
 }
 $('#exportMidi').onclick=()=>{
- dialog('Export MIDI','<p id="exportName"></p><p>Includes all tracks, even muted ones. Repeats play in full. Guitar techniques are approximated. Your original tab stays here.</p><p id="err" role="alert"></p><button id="saveMidi" class="primary wide">Save MIDI file</button>')
+ dialog('Export','<p id="exportName"></p><p>Editable .gp for Guitar Pro 7 and later. Includes all tracks and written repeats. Fine timing, voices and some effects may be simplified. Gaps become rests.</p><button class="primary wide" id="saveGP">Save Guitar Pro file</button><p>MIDI includes all tracks with repeats played in full.</p><p id="err" role="alert"></p><button id="saveMidi" class="primary wide">Save MIDI file</button>')
  $('#exportName').textContent=song.name+' · '+tracks().length+(tracks().length===1?' track':' tracks')
  $('#saveMidi').onclick=saveMidi
+ $('#saveGP').onclick=saveGP
+}
+
+// Export written bars once. Practice loops and trainer tempo are transient.
+function gpSnapshot(){
+ const div=song.div||2,tick=n=>Math.round(n*48/div)
+ const bars=Array.from({length:measures(song)},(_,i)=>{
+  const [num,den]=meterAt(i).split('/').map(Number)
+  const start=sectionStep(i),end=sectionStep(i+1)
+  const tempos=i?[]:[[0,song.bpm]]
+  for(const [at,value] of song.tempos||[])if(at>=start&&at<end)tempos.push([(at-start)/(end-start),Math.round(value*tempoScale())])
+  return {start:tick(start),end:tick(end),name:song.sections?.[i],num,den,tempos,
+   open:!!song.repeats?.some(r=>r[0]===i),count:song.repeats?.find(r=>r[1]===i)?.[2]||0,endings:song.endings?.[i]||0}
+ })
+ const parts=tracks().map(original=>{
+  const track=structuredClone(original)
+  ensureTab(song,track)
+  const strings=track.tuning||tuning,notes=[]
+  if(track.extra&&Object.keys(track.extra).length)throw Error('Some pitches have no playable string. Export MIDI for this arrangement.')
+  if(track.percussion){
+   for(const [key,events] of Object.entries(track.events))for(const [pitch,duration,velocity,,,delay] of events){
+    const start=tick(+key+(delay||0))
+    notes.push({start,end:start+Math.max(1,tick(duration)),s:pitch,velocity})
+   }
+  }else{
+   track.bars.forEach((staff,b)=>{
+    for(const slot of beatSlots(track,b))for(const [s,row] of staff.entries()){
+     const f=row[slot.c]
+     if(f==null)continue
+     const id=noteId(b,slot.c,s,staff.length),dyn=track.dynamics?.[id],fx=track.fx?.[id]
+     const start=Math.max(0,tick(blockStart(b)+slot.at+(dyn?.[2]||0)))
+     notes.push({start,end:start+Math.max(1,tick(noteSteps(fx,dyn,slot.span))),s,f,fx,pm:track.palm?.[id],velocity:dyn?.[1]??97})
+    }
+   })
+  }
+  notes.sort((a,b)=>a.start-b.start)
+  const last=new Map()
+  for(const n of notes){
+   const prev=last.get(n.s)
+   if(prev?.start===n.start)throw Error('Two notes share a string at the export resolution. Try MIDI.')
+   if(prev)prev.end=n.fx?.tied&&prev.f===n.f?n.start:Math.min(prev.end,n.start)
+   last.set(n.s,n)
+  }
+  return {name:trackName(original),strings,program:programOf(track),kit:!!track.percussion,volume:track.volume??100,capo:track.capo||0,notes}
+ })
+ if(!parts.some(p=>p.notes.length))throw Error('Add notes before exporting.')
+ return {title:song.name,bars,tracks:parts}
+}
+async function saveGP(){
+ const button=$('#saveGP')
+ button.disabled=true;button.textContent='Writing Guitar Pro…'
+ try{
+  const bytes=await loadGuitarPro({exportGP:gpSnapshot()})
+  if(!bytes||!button.isConnected||!modal.open)return
+  if(bytes.length>MIDI_LIMIT)throw Error('The score exceeds the 8 MB file limit.')
+  saveBytes(bytes,'gp')
+ }catch(e){if(button.isConnected)$('#err').textContent=e.message}
+ finally{button.disabled=false;button.textContent='Save Guitar Pro file'}
 }
