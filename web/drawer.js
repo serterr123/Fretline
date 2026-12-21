@@ -39,7 +39,7 @@ function changeRate(value){
  const before=running?secondsAt(position):0
  song.baseBpm??=song.bpm
  song.bpm=value
- if(running)origin+=before-secondsAt(position)
+ if(running){origin+=before-secondsAt(position);playingStep=-1}
  tempoDirty=true
  showRate();timing(cursor,elapsedStep)
 }

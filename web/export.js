@@ -187,7 +187,7 @@ function gpSnapshot(){
   return {name:trackName(original),strings,program:programOf(track),kit:!!track.percussion,volume:track.volume??100,capo:track.capo||0,notes}
  })
  if(!parts.some(p=>p.notes.length))throw Error('Add notes before exporting.')
- return {title:song.name,bars,tracks:parts}
+ return {title:song.name,artist:song.artist||'',bars,tracks:parts}
 }
 async function saveGP(){
  const button=$('#saveGP')

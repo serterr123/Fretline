@@ -1,5 +1,6 @@
 """Generate build/rapid.gp5 using tools/gp5_study.py with PyGuitarPro, then run this check."""
 from pathlib import Path
+from pad_tools import tap_tool
 import base64,wave
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
@@ -33,7 +34,7 @@ with sync_playwright() as pw:
    return events
   }''')
  def cell(c,b=0):return page.locator(f'[data-bar="{b}"] [data-string="1"][data-col="{c}"]')
- def key(k):page.tap(f'[data-key="{k}"]')
+ def key(k):tap_tool(page,k)
  hits=notes()
  print('GP5 attacks',[[x[0],round(x[1],3)] for x in hits],flush=True)
  assert [x[0] for x in hits]==[5,8]*4+[7]*4+[5,7,8,7,5,7,8,10,8,7,5]

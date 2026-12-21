@@ -1,5 +1,6 @@
 """Run after python3 build.py. Generate an original GP file for mixed rhythm testing."""
 from pathlib import Path
+from pad_tools import tap_tool
 import subprocess
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ with sync_playwright() as pw:
  assert page.evaluate('''Array.from(document.querySelectorAll('.articulation')).every(i=>i.getBoundingClientRect().bottom<=i.previousElementSibling.getBoundingClientRect().top)''')
  page.screenshot(path=str(folder/'techniques.png'))
  def cell(b,c,s=1):return page.locator(f'[data-bar="{b}"] [data-string="{s}"][data-col="{c}"]')
- def key(k):page.tap(f'[data-key="{k}"]')
+ def key(k):tap_tool(page,k)
  # Check actual output of the scheduler, not just the labels.
  def times():
   return page.evaluate('''()=>{

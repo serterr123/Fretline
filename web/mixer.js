@@ -26,10 +26,10 @@ function mixHeight(){
 // phone orientations and keep each song's existing open/closed state.
 const mixSizes={}
 try{Object.assign(mixSizes,JSON.parse(localStorage.getItem('fretline-mixer-rows')))}catch{}
-const mixOrientation=()=>innerWidth>innerHeight?'landscape':'portrait'
+const mixOrientation=()=>(compactMix?'compact-':'')+(innerWidth>innerHeight?'landscape':'portrait')
 function mixLimits(){
  const list=$('#trackList')
- const row=innerWidth>680?36:34
+ const row=rowHeight()
  const available=Math.min(innerHeight*.54,innerHeight-$('.player').offsetHeight-142)
  const max=Math.min(list.childElementCount,Math.max(1,Math.floor(available/row)))
  return {row,max}
@@ -83,12 +83,16 @@ function initMixGrip(){
 function expandMix(open){
  document.body.classList.toggle('mixOpen',open)
  $('#trackList').hidden=!open
+ if(!open&&compactMix)mixerDetails()
  $('#toggleMix').setAttribute('aria-expanded',String(open))
  $('#clearMix').hidden=!open
  fitMixer()
 }
 function refreshMix(){
  const all=tracks(),solo=all.some(t=>t.solo)
+ $('#focusName').classList.toggle('swipeable',all.length>1)
+ $('#focusName').disabled=all.length===1
+ $('#focusName').title=all.length>1?'Choose a track or swipe to switch instruments':''
  $('#focusName').textContent=song.tracks?activeTrack().name:song.trackName||'Guitar'
  for(const [i,row] of [...$('#trackList').children].entries()){
   const t=all[i],selected=t===activeTrack()
@@ -129,11 +133,8 @@ function renderMixer(){
   options.setAttribute('aria-label','Tuning and sound for '+name)
   options.onclick=()=>trackSettings(track)
   pick.onclick=()=>{
-   if(!song.tracks||activeTrack()===track)return
-   closePad()
-   clearSelection();clip=null
-   song.selected=i;historyStack=[];redoStack=[];save();draw(false);refreshMix()
-   showCursor(cursor,true)
+   if(compactMix)mixerDetails(row.classList.contains('expanded')?-1:i)
+   switchPart(i)
   }
   for(const key of ['mute','solo']){
    const toggle=row.querySelector('.'+key)
@@ -164,12 +165,20 @@ function renderMixer(){
   }
   list.append(row)
  })
+ if(compactMix)mixerDetails()
  expandMix(song.mixOpen??(all.length>1))
  list.scrollTop=changed?0:previous
  refreshMix()
 }
 function initMixer(){
  initMixGrip()
+ initPartSwipes()
+ try{setCompactMix(localStorage.getItem('fretline-compact-mix')==='yes')}catch{}
+ $('#miniMix').onclick=()=>{
+  setCompactMix(!compactMix)
+  try{localStorage.setItem('fretline-compact-mix',compactMix?'yes':'no')}catch{}
+  message(compactMix?'Compact mixer · Tap a name for controls':'Full mixer')
+ }
  $('#toggleMix').onclick=()=>{
   song.mixOpen=$('#trackList').hidden;expandMix(song.mixOpen);save();timing(cursor)
  }
@@ -284,4 +293,89 @@ function trackSettings(track){
   }
   modal.close();save();draw()
  }
+}
+
+// In compact mode at most one instrument exposes its full set of controls.
+let compactMix=false
+function rowHeight(){return compactMix?29:innerWidth>680?36:34}
+function mixerDetails(index=-1){
+ const list=$('#trackList')
+ for(const [i,row] of [...list.children].entries()){
+  const expanded=compactMix&&i===index
+  row.classList.toggle('expanded',expanded)
+  const button=row.querySelector('.pickTrack')
+  if(compactMix)button.setAttribute('aria-expanded',expanded)
+  else button.removeAttribute('aria-expanded')
+ }
+ if(!list.hidden&&index>=0){
+  const row=list.children[index]
+  const top=row.getBoundingClientRect().top-list.getBoundingClientRect().top
+  if(top<0)list.scrollTop+=top
+  else if(top+row.offsetHeight>list.clientHeight)list.scrollTop+=top+row.offsetHeight-list.clientHeight
+ }
+}
+function setCompactMix(value){
+ compactMix=value
+ $('#mixer').classList.toggle('compactMix',value)
+ $('#miniMix').setAttribute('aria-pressed',String(value))
+ mixerDetails();fitMixer()
+}
+function switchPart(i,fromSwipe=false){
+ const all=tracks()
+ if(!all[i]||i===(song.selected||0))return
+ closePad();clearSelection();clip=null
+ song.selected=i;historyStack=[];redoStack=[];save()
+ draw(false);refreshMix();showCursor(cursor,true)
+ if(fromSwipe){
+  if(compactMix)mixerDetails()
+  const list=$('#trackList')
+  if(!list.hidden){
+   const row=list.children[i]
+   const top=row.getBoundingClientRect().top-list.getBoundingClientRect().top
+   if(top<0||top+row.offsetHeight>list.clientHeight)list.scrollTop+=top
+  }
+  message((i+1)+' / '+all.length+' · '+trackName(all[i]))
+ }
+}
+function initPartSwipes(){
+ const mixer=$('#mixer')
+ $('#focusName').onclick=()=>{
+  dialog('Switch instrument','<div id="partPicker"></div>',true)
+  tracks().forEach((track,i)=>{
+   const button=document.createElement('button')
+   button.textContent=(i+1)+' · '+trackName(track)
+   button.setAttribute('aria-pressed',String(track===activeTrack()))
+   button.onclick=()=>{modal.close();switchPart(i)}
+   $('#partPicker').append(button)
+  })
+ }
+ let swipe,preventClick=false
+ mixer.addEventListener('pointerdown',e=>{
+  preventClick=false;swipe=null
+  const label=e.target.closest('#focusName,.pickTrack')
+  if(!label||!e.isPrimary||e.button!==0||tracks().length<2)return
+  swipe={x:e.clientX,y:e.clientY,id:e.pointerId,label}
+ })
+ mixer.addEventListener('pointermove',e=>{
+  if(swipe?.id!==e.pointerId)return
+  const dx=Math.abs(e.clientX-swipe.x),dy=Math.abs(e.clientY-swipe.y)
+  if(dy>dx&&dy>9){swipe=null;return}
+  if(dx>9&&!swipe.locked){
+   swipe.label.setPointerCapture(e.pointerId)
+   swipe.locked=true
+  }
+ })
+ mixer.addEventListener('pointercancel',()=>{swipe=null})
+ mixer.addEventListener('pointerup',e=>{
+  const d=swipe;swipe=null
+  if(d?.id!==e.pointerId)return
+  const dx=e.clientX-d.x,dy=e.clientY-d.y
+  if(Math.abs(dx)<Math.max(28,Math.abs(dy)*1.5))return
+  preventClick=true
+  const n=tracks().length
+  switchPart(((song.selected||0)+(dx<0?1:n-1))%n,true)
+ })
+ mixer.addEventListener('click',e=>{
+  if(preventClick&&e.detail){e.preventDefault();e.stopPropagation();preventClick=false}
+ },true)
 }

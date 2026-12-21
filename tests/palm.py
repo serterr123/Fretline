@@ -1,5 +1,6 @@
 """Test sheet zoom and palm-muting with the Android build and its local sample bank."""
 from pathlib import Path
+from pad_tools import tap_tool
 import base64,subprocess,wave
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
@@ -35,7 +36,7 @@ with sync_playwright() as pw:
  page.screenshot(path=str(folder/'pm.png'))
  def tapnote(b,c,s=5):
   page.tap(f'[data-bar="{b}"] [data-string="{s}"][data-col="{c}"]')
- def key(k):page.tap(f'[data-key="{k}"]')
+ def key(k):tap_tool(page,k)
  page.tap('#editMode')
  tapnote(0,0)
  page.screenshot(path=str(folder/'pm-pad.png'))

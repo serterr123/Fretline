@@ -24,9 +24,13 @@ function restoreChange(from,to){
  }
  if(old.score){
   to.push(scoreState())
-  const key=song.positionKey
+  const current=song
   library.songs[library.active]=song=JSON.parse(old.score)
-  if(key)song.positionKey=key
+  // Music history must never roll back library organization.
+  for(const field of ['name','artist','favorite','openedAt','shelf','positionKey']){
+   if(current[field]===undefined)delete song[field]
+   else song[field]=current[field]
+  }
  }else{
   to.push(trackState())
   if(song.tracks)song.blocks=old.blocks

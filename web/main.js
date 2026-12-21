@@ -297,24 +297,8 @@ function openPad(b,s,c,upper=false,draft=null){
  const cell=barNodes[b].querySelector('[data-string="'+s+'"][data-col="'+c+'"]')
  const cur=track.bars[b]?.[s][c]
  cell.classList.add('chosen')
- const start=upper?12:0
- const choice=(key,label,on)=>'<button data-key="'+key+'" aria-pressed="'+on+'">'+label+'</button>'
- let body='<div class="row"><strong>Fret · '+stringNames(track)[s]+' string</strong><button data-key="dead" aria-pressed="'+!!fx.dead+'">× Dead</button><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div><div class="keys">'
- for(let i=start;i<=start+12;i++)body+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
- body+='<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
- body+='<div class="padOptions lengths" role="group" aria-label="Note length"><b>Length</b>'+lengths.map(n=>choice('len'+n,lengthLabel(n),n===(fx.len||0))).join('')+'</div>'
- if(slot.whole)body+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Beat</b>'+[2,3,4,8].map((n,i)=>choice('beat'+n,['8ths','Triplet','16ths','32nds'][i],slot.count===n)).join('')+'</div>'
- body+='<div class="techniques" role="group" aria-label="Note techniques">'
- for(const key of ['H','P','T','palm','short','accent']){
-  const on=key==='palm'?pm:key.length===1?fx.kind===key:!!fx[key]
-  body+=choice(key,techniques[key]||'Palm mute',on)
- }
- body+=choice('slide','Slide',!!(fx.toNext||fx.slide!=null||fx.slideIn))+choice('bend','Bend',!!fx.bend)+choice('trill',fx.repeat==='trill'?'Trill · '+trillRates[fx.rate]:'Trill',fx.repeat==='trill')
- body+=choice('vibrato','Light vibrato',!!fx.vibrato&&fx.vibrato!=='wide')+choice('wide','Hard vibrato',fx.vibrato==='wide')+choice('tremolo','Tremolo',fx.repeat==='tremolo'||!!fx.arm)
- for(const key of ['ghost','ring','dotted'])body+=choice(key,techniques[key],!!fx[key])
- body+=choice('harmonic','Harmonic',!!fx.harmonic)+choice('grace','Grace note',!!fx.grace)
- body+=choice('rest',restAt(track,b,slot.at)?'Clear rest':'Rest',false)+choice('tie','Tie',!!fx.tied)+choice('fill','Fill rests',false)
- pad.innerHTML=body+'</div>'
+ if(!draft)padPage='frets'
+ notePages(track,b,s,c,slot,cur,fx,pm,upper)
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
  const a=cell.getBoundingClientRect(),width=pad.offsetWidth,h=pad.offsetHeight
@@ -345,7 +329,10 @@ score.onclick=e=>{
   openPad(b,s,c,activeTrack().bars[b]?.[s][c]>12)
  }
 }
+new ResizeObserver(keepPadVisible).observe(pad)
 pad.onclick=e=>{
+ const page=e.target.closest('[data-page]')?.dataset.page
+ if(page){choosePage(page);return}
  const k=e.target.closest('button')?.dataset.key
  if(!k||!selection)return
  const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
@@ -388,7 +375,7 @@ function stop(){
  const loopWasPlaying=playing&&ab
  if(playing)rememberPosition()
  loadId++
- stopClicks();highlightMeasure(-1)
+ clearMotion();stopClicks();highlightMeasure(-1)
  playing=false;clearTimeout(clock);silence();restAudio()
  if(loopWasPlaying){elapsedStep=firstPass(cursor);timing(cursor,elapsedStep)}
  $('#play').innerHTML=icon('play')+'Play'
@@ -498,7 +485,7 @@ function selectSong(i,alreadySaved=false){
  rememberPosition();clearSelection();clip=null;clearLoop()
  closePad();editing=false
  edited=false;library.active=i;song=library.songs[i];historyStack=[];redoStack=[];cursor=0;elapsedStep=0
- if(!alreadySaved)save()
+ if(!alreadySaved){song.openedAt=Date.now();save()}
  modal.close();draw();window.scrollTo(0,0);restorePosition()
 }
 function writeTitle(create){
@@ -562,26 +549,8 @@ if(location.origin==='https://appassets.androidplatform.net'){
  updates.onclick=()=>menu.close()
 }
 $('#library').onclick=()=>{
- dialog('My tabs','<p>Changes are saved on this device.</p><div id="list"></div>')
- library.songs.forEach((t,i)=>{
-  const row=document.createElement('div');row.className='row item'
-  row.innerHTML='<button class="'+(song===t?'current':'')+'">'+icon('note')+'<span></span></button><button aria-label="Delete tab" class="square">'+icon('trash')+'</button>'
-  row.querySelector('span').textContent=t.name
-  const desc=document.createElement('small');desc.textContent=measures(t)+(measures(t)===1?' bar':' bars')+' · '+t.bpm+' BPM'
-  row.querySelector('span').append(desc)
-  row.firstChild.onclick=()=>selectSong(i)
-  row.lastChild.onclick=()=>{
-   dialog('Delete this tab?','<p id="confirm"></p><button id="remove" class="primary wide">Delete tab</button><button class="wide" id="cancel">Cancel</button>')
-   $('#confirm').textContent='“'+t.name+'” will be removed from this device.'
-   $('#cancel').onclick=()=>$('#library').click()
-   $('#remove').onclick=()=>{
-    library.songs.splice(i,1)
-    if(!library.songs.length)library.songs.push({name:'Untitled',bpm:96,bars:[blank()]})
-    selectSong(Math.max(0,library.songs.indexOf(song)))
-   }
-  }
-  $('#list').append(row)
- })
+ Object.assign(catalog,{view:'all',search:'',folder:''})
+ openCollection()
 }
 document.addEventListener('keydown',e=>{
  if(playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
@@ -607,6 +576,7 @@ window.addEventListener('resize',()=>{
 })
 window.addEventListener('pagehide',()=>stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+song.openedAt??=Date.now()
 initMixer()
 initDrawer()
 initZoom()

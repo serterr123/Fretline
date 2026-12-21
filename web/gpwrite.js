@@ -4,7 +4,7 @@ function writeGP(data){
  const pitches=[...new Set(data.tracks.filter(p=>p.kit).flatMap(p=>p.notes.map(n=>n.s)))]
  const kitMap=pitches.length?alphaTab.importer.ScoreLoader.loadAlphaTex('\\track "Kit" \\instrument percussion :4 '+pitches.join(' ')).tracks[0].percussionArticulations:[]
  const M=alphaTab.model,score=new M.Score()
- score.title=data.title
+ score.title=data.title;score.artist=data.artist||''
  const lengths=[]
  for(const value of [1,2,4,8,16,32,64,128]){
   const n=192/value

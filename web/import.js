@@ -119,7 +119,7 @@ function scorePreview(midi,title){
   const name=$('#midiTitle').value.trim()
   if(!name){$('#err').textContent='Enter a tab name.';return}
   if(!preview)return
-  const imported={...preview.song,name}
+  const imported={...preview.song,name,artist:midi.artist||'',openedAt:Date.now()}
   try{
    localStorage.setItem(key,JSON.stringify({...library,active:0,songs:[imported,...library.songs]}))
   }catch{

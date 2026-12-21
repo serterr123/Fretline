@@ -11,6 +11,7 @@ function updateSection(n){
  if(bar===shownMeasure)return
  shownMeasure=bar
  const start=sectionAt(bar)
+ markSection(start)
  const name=song.sections?.[start]||(sectionStarts.length?'Start':'Sections')
  $('#sectionName').textContent=name
  $('#sectionBar').textContent=bar+1
@@ -24,6 +25,7 @@ function updateSection(n){
 function sectionHeaders(root=score){
  sectionStarts=Object.keys(song.sections||{}).map(Number).sort((a,b)=>a-b)
  shownMeasure=-1
+ if(root===score)buildSectionMap()
  for(const head of root.querySelectorAll('.barHead')){
   const block=+head.parentElement.dataset.first
   const bar=barOfBlock(block),name=song.sections?.[bar]
@@ -42,6 +44,7 @@ function sectionHeaders(root=score){
  updateSection(cursor)
 }
 function goToSection(bar){
+ clearSelection();closePad()
  modal.close()
  jump(sectionStep(bar))
  const block=score.querySelector('[data-bar="'+firstBlock(bar)+'"]')
@@ -66,6 +69,7 @@ function sectionPicker(){
   row.innerHTML='<button data-go="'+bar+'"><small>'+(bar+1)+'</small><strong></strong><time>'+time(secondsAt(firstPass(sectionStep(bar))))+'</time></button>'
   const button=row.firstElementChild
   button.querySelector('strong').textContent=name||'Start'
+  button.style.setProperty('--segment',sectionColor(name||'Start'))
   button.setAttribute('aria-label',(name||'Start')+', bar '+(bar+1))
   button.onclick=()=>goToSection(bar)
   if(bar===current)button.setAttribute('aria-current','location')

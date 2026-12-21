@@ -1,5 +1,6 @@
 """Partial GP measures, explicit rests, editing, chords and time signatures."""
 from pathlib import Path
+from pad_tools import tap_tool
 from playwright.sync_api import sync_playwright
 import subprocess
 base=Path(__file__).resolve().parents[1]
@@ -29,8 +30,8 @@ with sync_playwright() as pw:
  assert page.locator('.number').all_text_contents()==['1','2','3','4']
  page.tap('#editMode')
  page.tap('.cell[data-string="5"][data-col="6"]')
- page.tap('[data-key="len4"]')
- page.tap('[data-key="7"]')
+ tap_tool(page,'len4')
+ tap_tool(page,'7')
  assert labels()==['6/7 · 1 eighth note missing'],labels()
  page.tap('#undo')
  assert labels()[0]==short
@@ -42,8 +43,8 @@ with sync_playwright() as pw:
  page.tap('#editMode')
  for col,string in [(0,5),(0,4),(2,5),(4,5)]:
   page.tap(f'[data-bar="0"] .cell[data-string="{string}"][data-col="{col}"]')
-  page.tap('[data-key="len4"]')
-  page.tap(f'[data-key="{col+1}"]')
+  tap_tool(page,'len4')
+  tap_tool(page,col+1)
  assert labels()[0]==short,labels()
  page.evaluate("""()=>{
   song.bars[1][4]=[0,2,3,2,0,2,3,5];draw();save()
@@ -57,7 +58,7 @@ with sync_playwright() as pw:
  page.tap('#undo')
  assert labels()==[short]
  page.tap('[data-bar="0"] .cell[data-string="5"][data-col="4"]')
- page.tap('[data-key="dotted"]')
+ tap_tool(page,'dotted')
  assert labels()==['3½/4 · ½ beat missing'],labels()
  page.evaluate("""()=>{
   song.grids={6:3}

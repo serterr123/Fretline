@@ -1,5 +1,6 @@
 """Multi-note gestures, history, notated ornaments and export."""
 from pathlib import Path
+from pad_tools import tap_tool
 from playwright.sync_api import sync_playwright
 folder=Path(__file__).resolve().parents[1]/'build'
 with sync_playwright() as pw:
@@ -13,7 +14,7 @@ with sync_playwright() as pw:
  p.add_init_script('window.FretlineFiles={connected:()=>false,saveGP:(name,data)=>window.gpSaved={name,data}}')
  p.goto(url)
  tap=p.tap
- def key(k):tap(f'[data-key="{k}"]')
+ def key(k):tap_tool(p,k)
  def op(k):tap(f'[data-op="{k}"]')
  def cell(b,c,s=5):return f'[data-bar="{b}"] [data-string="{s}"][data-col="{c}"]'
  def shot(name):p.screenshot(path=folder/(name+'.png'))

@@ -79,6 +79,7 @@
    <button id="play" class="primary"><i data-i="play"></i>Play</button>
    <button id="reset" class="square" title="Back to start" aria-label="Back to start"><i data-i="reset"></i></button>
    <div class="timeline"><time id="elapsed">0:00</time><input type="range" min="0" max="63" value="0" step="1" id="seek" aria-label="Playback position"><time id="total"></time></div>
+   <nav id="sectionMap" aria-label="Song overview" hidden></nav>
   </div>
   <div class="score" id="score" aria-label="Guitar tablature"></div>
   <div class="below" hidden><button id="add"><i data-i="plus"></i>Add bar</button></div>
@@ -90,7 +91,7 @@
   <div class="mixHead">
    <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
    <button id="toggleMix" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg>Tracks <span id="trackCount"></span><i data-i="down"></i></button>
-   <span id="focusName"></span><div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
+   <button id="focusName" aria-haspopup="dialog"></button><div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div><button id="miniMix" title="Compact mixer" aria-label="Compact mixer" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h14M3 13h14M8 2l2 2 2-2M8 18l2-2 2 2"/></svg></button><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
    <div id="tabMode" role="group" aria-label="Tab mode">
     <button id="viewMode" aria-pressed="true" aria-controls="score">View</button>
     <button id="editMode" aria-pressed="false" aria-controls="score">Edit</button>

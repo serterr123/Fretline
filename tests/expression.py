@@ -1,5 +1,6 @@
 """Check pitch techniques on imported and user-entered notes in a phone viewport."""
 from pathlib import Path
+from pad_tools import tap_tool
 import subprocess
 from playwright.sync_api import sync_playwright
 
@@ -32,7 +33,7 @@ with sync_playwright() as pw:
  page.tap('#importTab')
  page.reload()
  def cell(c,b=0):return page.locator(f'[data-bar="{b}"] [data-string="1"][data-col="{c}"]')
- def key(k):page.tap(f'#pad [data-key="{k}"]')
+ def key(k):tap_tool(page,k)
  def fit():
   assert page.evaluate('pad.scrollWidth<=pad.clientWidth&&pad.getBoundingClientRect().bottom<=innerHeight')
   assert page.evaluate('Array.from(pad.querySelectorAll("button")).every(b=>b.scrollWidth<=b.clientWidth)')

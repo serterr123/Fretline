@@ -41,6 +41,7 @@ const lineObserver=new IntersectionObserver(entries=>{
  }
 },{rootMargin:'700px 0px'})
 function clearCursor(){
+ clearMotion()
  if(!currentBar)return
  currentBar.classList.remove('active')
  for(const cell of currentBar.querySelectorAll('.here'))cell.classList.remove('here')
@@ -151,6 +152,7 @@ function showCursor(n,follow=false){
   if(line.ready)paintCursor(grid,slot)
  }
  if(!line.ready)return
+ if(playing)glideCursor(grid,slot,b)
  if(line.revision!==widthRevision||line.zoom!==sheetZoom){
   line.revision=widthRevision
   line.zoom=sheetZoom

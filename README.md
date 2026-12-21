@@ -12,6 +12,12 @@ New tabs start with eight eighth-note positions in 4/4. Added bars follow the fi
 
 My tabs stores changes in the current browser profile or Android app data. Moving the HTML file, clearing site data, private browsing or uninstalling the app may remove access to saved tabs. There is no cloud account or sync.
 
+## Finding a tab
+
+Open **Pick logo → My tabs**. Search by title, artist or folder. Star a song to put it in **Favorites**. **Recent** lists the ten tabs you opened most recently. Sort by last opened, title or artist.
+
+Use **•••** beside a tab to change the title or artist and assign a folder. **Folders** lets you create, rename and remove folders. Removing a folder returns its tabs to **Unfiled**. These folders organize your saved copies on this device. Your original files in a connected folder stay where they are.
+
 ## Practice a riff
 
 - In **View**, double-tap the position where you want playback to start. Reopening a saved tab restores your last position on this device.
@@ -20,6 +26,8 @@ My tabs stores changes in the current browser profile or Android app data. Movin
 - Choose **Fullscreen** in the same panel to hide the header and mixer. Use the floating button to play or pause and **Exit** to return.
 
 ## Editing notes and passages
+
+The floating keypad keeps your current note while you switch between **Frets** (numbers and erase), **Rhythm** (length, subdivisions, rests, ties and grace notes), **Techniques** (slides, hammer-ons, palm mute and harmonics) and **Effects** (bends, trills, tremolo and vibrato). For example, choose a length in **Rhythm**, turn on palm mute in **Techniques**, then enter a number in **Frets**.
 
 - Select **Edit**, then tap a string. Choose **Length** and optionally **Dotted** before inserting a fret or **Rest**. Tap inside a rest to clear it. **Fill rests** completes all gaps in that bar. Tapping the red shortfall in Edit does the same.
 - To sustain a note, tap the next position on the same string, choose its length and tap **Tie**. This repeats the previous fret without picking again. Tap **Tie** on a linked note to unlink it.
@@ -31,7 +39,7 @@ My tabs stores changes in the current browser profile or Android app data. Movin
 
 ## Landscape, metronome and count-in
 
-- On Android, open the pick menu and choose **Landscape**, **Portrait** or **Auto-rotate** at the top. Auto-rotate follows your device settings. The app remembers your choice. In landscape the sheet fits more bars on a line and the note keypad puts techniques beside the fret numbers. Collapse **Tracks** for extra reading space.
+- On Android, open the pick menu and choose **Landscape**, **Portrait** or **Auto-rotate** at the top. Auto-rotate follows your device settings. The app remembers your choice. In landscape the sheet fits more bars on a line. Collapse **Tracks** for extra reading space.
 - Swipe right from the slim blue handle on the left edge or tap the handle. Play, pause, restart or adjust BPM directly in the panel. Switch off **Follow playback** to read ahead. Swipe left on the heading or tap outside to close. Choose a metronome, count-in of one or two bars, or both. Adjust the click volume. The buttons save your choices on this device. Play shows the beats remaining. Tap again to cancel. Jumping while the song is playing skips the count-in.
 - The downbeat has a higher click. In 6/8, 9/8 and 12/8 the click groups eighths in threes. In 7/8 it plays each eighth. BPM remains quarter notes per minute. Clicks stay out of exported MIDI.
 - On songs with tempo changes, adjusting the starting tempo scales each change by the same ratio. Tap the original BPM beside the reset arrow to restore the starting BPM.
@@ -53,6 +61,8 @@ New Guitar Pro imports count written rests and tied notes. The check combines vo
 Import your original Guitar Pro or MIDI file as a new tab to recover timing data omitted by earlier versions. Keep any previously edited copies. MIDI exports write the performed passes and their timing changes in order.
 
 ## Song sections
+
+Songs with section markers have a colored timeline below the title. Tap a segment to jump, even during playback. The filled segment shows your location. Short labels save space on small screens. Tap the section under the title for full names. During playback the playhead moves smoothly between positions and the next nearby notes are lightly highlighted. The playhead steps between positions when reduced motion is enabled.
 
 The name below the song title follows the playback cursor. The number beside it is the current written bar. Tap the name to jump to a section in View or Edit. Choosing a section during playback keeps the music going from that bar. Each occurrence of a name has its own bar number and start time. A jump to a repeated passage selects the first pass.
 
@@ -106,11 +116,15 @@ Tap **Pick logo → Import MIDI or Guitar Pro**, pick a file up to 8 MB, leave *
 
 ### Tracks panel
 
+Swipe left or right across the instrument name to switch parts during playback, even with **Tracks** collapsed. Tap the name beside **Tracks** to pick an instrument from a list.
+
+With **Tracks** open, tap the compact mixer button beside **Reset mix** to show just names, mute and solo. Tap a row name to expand the controls for that track. Tap it again to fold them away. The compact preference stays on this device.
+
 Drag the short horizontal handle above **Tracks** up or down. The height snaps to whole track rows. Drag all the way down to collapse the panel. The phone remembers separate heights for portrait and landscape.
 
 - Press **Play** to hear the tracks together. Tap a track name to display its part without changing playback position. Every pitched part uses an editable fret grid, including older multitrack imports. Where the source has no playable fingering, the app estimates string positions and may add strings to fit the pitch range. Notes that cannot fit a 12-string grid remain in playback. Drums keep their beat grid.
 - **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
-- Each row shows the track name and sound on one line. In **Edit**, open **Tracks** and tap the small sliders button beside a name. Choose a General MIDI sound or restore **Original**. Choose a tuning preset or set each string, then **Apply to track**. String 1 is at the top. Retuning keeps the frets and changes the sounding pitches. Drums offer Standard, Bright and Warm with a pitch adjustment.
+- In the standard mixer each row shows the track name and sound on one line. In **Edit**, open **Tracks** and tap the small sliders button beside a name. Choose a General MIDI sound or restore **Original**. Choose a tuning preset or set each string, then **Apply to track**. String 1 is at the top. Retuning keeps the frets and changes the sounding pitches. Drums offer Standard, Bright and Warm with a pitch adjustment.
 - The colored strips show bars that have note starts. Tap a strip to jump to a bar. Scroll the panel for more tracks. Tap **Tracks** to collapse or reopen it. Each song saves its mix on this device.
 
 **Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves are omitted. Fretted dead notes appear as ×. For simple repeats, the sheet shows one editable copy of each bar and playback follows the repeat count. The time slider includes all passes. Jumping to a written bar selects its first pass. The import preview lists the repeated bars or warns when complex repeats play once. First and second endings can have different lengths and meters. Nested repeats, segno and coda jumps are unsupported.
@@ -170,7 +184,7 @@ Run `python3 tests/repeats.py` after building to test repeat counts, seeking, dr
 - Type 1 MIDI at 960 ticks per quarter note includes all tracks, even muted ones, with tempo, meter, section markers, programs, levels and played repetitions. Tremolos and trills become notes. Slides, bends and vibrato use pitch wheels on isolated notes only, since a wheel affects an entire MIDI channel. Drum tone and drum tuning are playback settings. Players that ignore MIDI port events may share sounds across parts in large scores.
 - MIDI cannot restore exact string positions, fret numbers or technique markings. Keep the original Guitar Pro file and the editable tab. GP5.2 export is not included.
 
-Run `python3 tests/notation.py` for harmonic pitches, grace timing, tie curves, dragging, grouped edits, Redo and audio sleep/resume. Run `python3 tests/studio.py` for gestures, clipboard, rhythm, practice, restore and editable export checks. Run `python3 tests/mobile_tools.py` after the HTML build and `tests/sections.py` for the touch controls, folder interface with a simulated Android provider, and MIDI export. See [practice feature research](PRACTICE-FEATURES.md) for further ideas.
+Run `python3 tests/workspace.py` for the touch controls, section timeline, playback cursor and tab library. Run `python3 tests/notation.py` for harmonic pitches, grace timing, tie curves, dragging, grouped edits, Redo and audio sleep/resume. Run `python3 tests/studio.py` for gestures, clipboard, rhythm, practice, restore and editable export checks. Run `python3 tests/mobile_tools.py` after the HTML build and `tests/sections.py` for the touch controls, folder interface with a simulated Android provider, and MIDI export. See [practice feature research](PRACTICE-FEATURES.md) for further ideas.
 
 ## Instrument sounds
 

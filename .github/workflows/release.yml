@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Read stems, beams and curved ties. Add harmonics and grace notes. In Edit, hold a fret, choose Note and tap more frets to drag or edit together. Undo and Redo sit beside View and Edit. Includes lighter playback scheduling, faster individual edits and idle audio suspension. Import original Guitar Pro files as new tabs to recover tie positions missing in older copies. Update in place to keep your tabs." --latest
+            --notes "Switch between Frets, Rhythm, Techniques and Effects in the note editor. Tap the colored timeline to jump. Swipe the instrument name, expand a compact mixer row or follow the smooth playback cursor. My tabs adds search, favorites, recent tabs, folders and artist sorting. Update in place to keep your tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

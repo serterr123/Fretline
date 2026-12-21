@@ -185,7 +185,7 @@ function readGuitarPro(bytes){
  }
  tempos.sort((a,b)=>a.tick-b.tick)
  return {gp:true,markers,tempos,meters,barMap,endings,repeats:scoreRepeats(score.masterBars),
-  title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums}
+  artist:(score.artist||'').trim().slice(0,96),title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums}
 }
 self.onmessage=event=>{
  if(event.data.exportGP){

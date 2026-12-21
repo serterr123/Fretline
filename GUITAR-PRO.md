@@ -1,11 +1,11 @@
-# Guitar Pro features in Fretline 0.3.17
+# Guitar Pro features in Fretline 0.3.18
 
 The biggest improvement for a fast riff comes from keeping its original timing. A denser grid alone still rounds a slightly early or late pick stroke. Fretline now stores the difference between the displayed position and the original note start, and uses that difference during playback.
 
 ## Try it on your phone
 
 1. Tabs open in **View** so you can scroll and play without bringing up the keypad. Bends already saved in a tab show curved arrows automatically. For older imports that discarded pitch or timing information, import the original as a new tab. Choose **Edit** beside Tracks to try these techniques.
-2. Tap a note and choose **Beat → 32nds** for eight independent attacks in one quarter-note beat. Enter each fret. **Length → 1/32** controls the duration of a single note. **Dotted** adds half of that duration.
+2. In Edit, tap a note and choose **Rhythm → Beat → 32nds** for eight independent attacks in one quarter-note beat. Enter each fret. **Length → 1/32** controls the duration of a single note. **Dotted** adds half of that duration.
 3. For automatic repetitions, try **Length → 1/4** on fret 5. Reopen the note and choose **Tremolo → 1/32 → Apply**. Listen for eight picks on fret 5. Change to **Trill → Second fret 8 → 32nd → Preview → Apply** for eight alternating attacks. Keep the rest of that beat empty on the same string.
 4. Compare **Light vibrato** and **Hard vibrato** on a sustained note. **× Dead** gives a percussive strike. **Ghost** keeps the pitch and reduces its volume. **Let ring** lets the sample sustain until another note on the string, a stop or the end of the sample.
 5. Enter frets 2, 4 and 2 on one string. On the first two notes choose **Slide → Shift → Apply**. Try **Legato** for a softer arrival. The slashes and arrows show direction and target fret.
@@ -25,13 +25,13 @@ This review covers the musical tools and workflow relevant to a phone tab editor
 | --- | --- | --- |
 | Fretted instruments | Editable tab, chords, tuning presets, per-string tuning and imported capo, bass and extended-range strings | Capo editor, alternate fingerings, string reassignment and transposition |
 | Rhythm | Whole through 32nd lengths, dotted duration, eighths, triplets, sixteenths and 32nds, imported timing offsets, editable rests, gap filling, curved ties, stems, beams and single on-beat grace notes | Independent voices, before-beat grace placement, arbitrary and nested tuplets |
-| Song structure | Tempo changes, mixed meters, seek, section navigation, editable repeats and first and second endings | Gradual tempo ramps, nested repeats, pickup editing, swing settings, segno and coda |
+| Song structure | Tempo changes, mixed meters, seek, color-coded section timeline and picker, editable repeats and first and second endings | Gradual tempo ramps, nested repeats, pickup editing, swing settings, segno and coda |
 | Fretting hand | Hammer-on, pull-off, trill with second fret, light and hard vibrato, bend and release presets, pre-bends, shift and legato slides, slides into and out of notes | Freehand curves, pick slides and fret noise |
 | Picking hand | Tapping, tremolo picking, tremolo-bar pitch curves, chords, palm mute and PM ranges | Pick direction, brush strokes, rasgueado, slap and pop |
 | Attack and sustain | Dead strings, ghost notes, accents, staccato, let ring, imported velocity | Editable dynamic levels, heavy accent distinction, crescendo, decrescendo, fades and volume swells |
 | Harmonics | Natural, artificial, pinch, tapped and semi-harmonic markings and pitch playback | Dedicated harmonic samples and picking noise |
-| Notation and layout | Dark mode, fullscreen, measure highlight, tab zoom, string names, bar numbers, technique marks, drum grid | Standard notation, chord diagrams, fingerings, lyrics, text, page layout and print settings |
-| Multitrack | Instrument switching, volume, mute, solo, track overview and 128 General MIDI programs plus a drum kit, optional guitar amp processing | Add and reorder instruments, drum-note editing, pan, effect sends, patch changes, amp and pedal models |
+| Notation and layout | Dark mode, fullscreen, measure highlight, smooth cursor, upcoming notes, tab zoom, string names, bar numbers, technique marks, drum grid | Standard notation, chord diagrams, fingerings, lyrics, text, page layout and print settings |
+| Multitrack | Swipe to switch instruments, compact mixer, volume, mute, solo, track overview and 128 General MIDI programs plus a drum kit, optional guitar amp processing | Add and reorder instruments, drum-note editing, pan, effect sends, patch changes, amp and pedal models |
 | Practice | Start from a tapped position, change tempo, isolate an instrument, metronome, count-in, A–B loop and progressive speed trainer | Tuner, scale and chord tools, fretboard or piano display |
 | Editing and files | Local library, undo, redo, multi-note selection, drag to move, technique shortcuts, note and passage copy, move, duplication and deletion, ASCII tab paste, folder access, MIDI and GP7 export, MIDI and GP3–GP8 import | GP5.2 export, portable backup, audio, PDF, MusicXML and image export |
 | Later Guitar Pro workflows | Local sample playback | Synced audio tracks, input monitoring, signature sound chains and online sheet-music services |
