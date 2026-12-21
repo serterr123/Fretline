@@ -1,4 +1,4 @@
-# Guitar Pro features in Fretline 0.3.18
+# Guitar Pro features in Fretline 0.3.19
 
 The biggest improvement for a fast riff comes from keeping its original timing. A denser grid alone still rounds a slightly early or late pick stroke. Fretline now stores the difference between the displayed position and the original note start, and uses that difference during playback.
 

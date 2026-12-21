@@ -1,5 +1,9 @@
 # Fretline
 
+[Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The online version loads instrument samples as needed. Your library stays in that browser on that device. Use **Pick logo → Share app** to send the same public link without including your songs.
+
+The six-step quick tour highlights the main controls on first launch, including the first time you open the app after this update. Choose **Skip** or **Done** to dismiss it. Choose **Pick logo → Quick tour** to see it again. Clearing site or app data also resets the tour.
+
 [Download the latest Android APK](https://github.com/serterr123/Fretline/releases/latest) under **Assets**. If you already have Fretline, open the APK and choose **Update**. Leave the app installed to keep your tabs.
 
 Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. Import uses the system file picker.
@@ -146,6 +150,8 @@ When you choose Update, Fretline downloads the APK to its private cache and veri
 Keep [Google Play Protect](https://support.google.com/googleplay/answer/2812853) on. If Google asks to scan an unfamiliar build, let it scan the app and read the result. If it reports a harmful app or blocks the install, stop. A matching signature identifies the publisher. Google independently assesses the app.
 
 ## Build
+
+The hosted version uses `build/index.html` and `build/sounds/*.ogg`. Publish those together at the site root. The standalone HTML embeds its own sounds and Android bundles the samples in the APK. Run `python3 tests/tour.py` after building to exercise the tour, sharing, demo playback and editing.
 
 Run `python3 build.py` from this folder to rebuild the standalone HTML. DM Sans is bundled under the SIL Open Font License in web/OFL.txt.
 

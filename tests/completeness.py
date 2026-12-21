@@ -13,6 +13,7 @@ require('fs').writeFileSync('build/partial.gp',new a.exporter.Gp7Exporter().expo
 with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':360,'height':750},is_mobile=True,has_touch=True,device_scale_factor=1)
+ page.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
  errors=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.set_default_timeout(12000)

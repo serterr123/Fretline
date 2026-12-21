@@ -57,3 +57,23 @@ function parseTab(text){
  if(!bars.some(bar=>bar.some(row=>row.some(v=>v!==null))))throw Error('No frets found. Leave the field blank for an empty tab.')
  return bars
 }
+
+// Give browser visitors a complete arrangement to try without a file.
+function bandDemo(){
+ const {name,bpm,bars,rests,sections}=demo()
+ const bass=[],events={}
+ for(const [b,[string,fret]] of [[3,0],[3,3],[2,3],[2,5],[3,0],[3,3],[2,3],[3,0]].entries()){
+  const line=blank(8,4)
+  for(let i=0;i<8;i++){
+   if(i%2===0)line[string][i]=fret
+   events[b*8+i]=[[42,.45,i%2?47:63]]
+   if(i%2===0)events[b*8+i].push([i%4?38:36,.8,78])
+  }
+  bass.push(line)
+ }
+ return {name,bpm,sections,div:2,columns:8,blocks:bars.length,groups:1,selected:0,mixOpen:true,tracks:[
+  {name:'Guitar',program:25,bars,rests,volume:95},
+  {name:'Bass',program:33,tuning:[43,38,33,28],bars:bass,volume:60},
+  {name:'Drums',percussion:true,events,volume:55}
+ ]}
+}

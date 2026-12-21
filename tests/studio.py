@@ -6,6 +6,7 @@ folder=Path(__file__).resolve().parents[1]/'build'
 with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  p=br.new_page(viewport=dict(width=360,height=750),is_mobile=True,has_touch=True)
+ p.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
  errors=[]
  p.on('pageerror',lambda e: errors.append(str(e)))
  p.set_default_timeout(6500)

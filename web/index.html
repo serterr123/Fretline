@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f7fb"><link rel="icon" href="data:,"><title>Fretline · Guitar tabs</title>
+<meta name="description" content="Play and edit guitar tabs in Fretline. Try the sample song or open MIDI and Guitar Pro files on your device.">
+<link rel="canonical" href="https://fretline-tabs.alightmorningglory19.chatgpt.site/">
 <style>/*CSS*/</style></head>
 <body>
 <dialog id="menu" aria-label="Fretline menu">
@@ -20,6 +22,20 @@
   <button id="exportMidi"><i data-i="export"></i>Export MIDI or Guitar Pro</button>
   <button id="new"><i data-i="plus"></i>New tab</button>
   <button id="rename"><i data-i="pen"></i>Rename tab</button>
+ </div>
+ <div class="tourLinks">
+  <button id="replayTour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 5 2l-2 2m0 2v2"/></svg>Quick tour</button>
+  <button id="shareApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.5 10.5 7-4m-7 7 7 4"/></svg>Share app</button>
+ </div>
+</dialog>
+<dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourCopy">
+ <div id="tourTarget" aria-hidden="true"></div>
+ <div id="tourCard">
+  <div aria-live="polite" aria-atomic="true">
+   <div class="tourLine"><strong id="tourCount"></strong><span id="tourSteps" aria-hidden="true"></span></div>
+   <h2 id="tourTitle"></h2><p id="tourCopy"></p>
+  </div>
+  <div class="tourActions"><button id="tourSkip">Skip</button><button id="tourBack">Back</button><button id="tourNext" class="primary" autofocus>Next</button></div>
  </div>
 </dialog>
 <input type="file" id="file" accept=".mid,.midi,.gp3,.gp4,.gp5,.gpx,.gp,.gp6,.gp7,.gp8,audio/midi,audio/x-midi" hidden>

@@ -18,6 +18,7 @@ require('fs').writeFileSync('build/palm.gp',new a.exporter.Gp7Exporter().export(
 with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':360,'height':720},is_mobile=True,has_touch=True)
+ page.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
  errors=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  bank={i:base64.b64encode((folder/f'sounds/{i}.ogg').read_bytes()).decode() for i in [25,30,33]}

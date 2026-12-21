@@ -202,6 +202,12 @@ function loadPreset(program){
   entry.ready=Promise.resolve().then(async()=>{
    decoder??=new OfflineAudioContext(1,1,32000)
    const source=window.FretlineAudio?.preset(program)||document.getElementById('gm'+program)?.textContent
+   if(!source&&document.body.hasAttribute('data-hosted')&&Number.isInteger(program)&&gmInfo[program]){
+    const response=await fetch('sounds/'+program+'.ogg')
+    if(!response.ok)throw Error('Missing preset '+program)
+    entry.buffer=await decoder.decodeAudioData(await response.arrayBuffer())
+    return
+   }
    if(!source)throw Error('Missing preset '+program)
    const bytes=atob(source),data=new Uint8Array(bytes.length)
    for(let i=0;i<bytes.length;i++)data[i]=bytes.charCodeAt(i)

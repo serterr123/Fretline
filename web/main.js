@@ -24,7 +24,7 @@ document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const key='fretline-v1',score=$('#score'),pad=$('#pad'),modal=$('#modal'),seek=$('#seek')
 let library
 try{library=JSON.parse(localStorage.getItem(key))}catch{}
-if(!library?.songs?.length)library={songs:[demo()],active:0}
+if(!library?.songs?.length)library={songs:[document.body.hasAttribute("data-hosted")?bandDemo():demo()],active:0}
 let song=library.songs[library.active],cursor=0,selection=null,historyStack=[],lastLayout=0,noticeTimer
 let edited=false,playing=false,origin=0,scheduled=0,scheduledStart=0,clock,playingStep=-1
 function message(t){
@@ -553,7 +553,7 @@ $('#library').onclick=()=>{
  openCollection()
 }
 document.addEventListener('keydown',e=>{
- if(playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
+ if(tour.open||playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(!editing)return
@@ -584,3 +584,5 @@ initRehearsal()
 initSelection()
 draw()
 restorePosition()
+
+initTour()

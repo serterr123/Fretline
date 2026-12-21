@@ -104,6 +104,15 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
                 if(request.isForMainFrame() && request.hasGesture() &&
                    "https://appassets.androidplatform.net/updates".equals(request.getUrl().toString()))updates.settings();
+                if(request.isForMainFrame() && request.hasGesture() &&
+                   "https://appassets.androidplatform.net/share".equals(request.getUrl().toString())){
+                    Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT,"https://fretline-tabs.alightmorningglory19.chatgpt.site/");
+                    try {startActivity(Intent.createChooser(send,"Share Fretline"));}
+                    catch(ActivityNotFoundException e){
+                        Toast.makeText(MainActivity.this,"No sharing app available.",Toast.LENGTH_SHORT).show();
+                    }
+                }
                 return true;
             }
         });
@@ -116,7 +125,7 @@ public final class MainActivity extends Activity {
         } catch(IOException e){throw new IllegalStateException(e);}
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else if(picked)clearSelection();else if(chooseAB)clearLoop();else if(fullSheet)setFull(false);else return false;return true})()",r->{
+        web.evaluateJavascript("(()=>{if(tour.open)finishTour();else if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else if(picked)clearSelection();else if(chooseAB)clearLoop();else if(fullSheet)setFull(false);else return false;return true})()",r->{
             if(!"true".equals(r))finish();
         });
     }

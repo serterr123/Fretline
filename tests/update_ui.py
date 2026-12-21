@@ -5,6 +5,7 @@ url='https://appassets.androidplatform.net/Fretline.html'
 with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+ page.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
  page.set_default_timeout(4000)
  page.set_default_navigation_timeout(30000)
  errors=[];clicked=[]

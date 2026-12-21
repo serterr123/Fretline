@@ -128,7 +128,7 @@ function initRehearsal(){
  }
  updateLoop()
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||playback.open||modal.open)return
+  if(e.key!=='Escape'||tour.open||playback.open||modal.open)return
   if(picked)clearSelection()
   else if(chooseAB)clearLoop()
   else if(fullSheet)setFull(false)
