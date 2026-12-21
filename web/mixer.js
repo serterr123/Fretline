@@ -3,7 +3,7 @@ const kitLabels={35:'Kick',36:'Kick',37:'Rim',38:'Sn',39:'Clap',40:'Sn',41:'Tom'
 function eventCells(track,b,slots){
  let html=''
  for(const {c} of slots){
-  const notes=track.events[b*gridWidth()+c]||[]
+  const notes=track.events[blockStart(b)+c]||[]
   const labels=notes.map(([p])=>track.percussion?(kitLabels[p]||'D'+p):
    ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][p%12]+(Math.floor(p/12)-1))
   html+='<button class="eventStep" data-col="'+c+'" aria-label="Step '+(c+1)+' '+labels.join(' ')+'">'+labels.map(l=>'<span>'+l+'</span>').join('')+'</button>'
@@ -13,9 +13,9 @@ function eventCells(track,b,slots){
 function activity(track){
  const hits=new Set()
  if(track.events){
-  for(const slot of Object.keys(track.events))hits.add(Math.floor(slot/(gridWidth()*groups())))
+  for(const slot of Object.keys(track.events))hits.add(measureAt(+slot))
  }else track.bars.forEach((bar,i)=>{
-  if(bar.some(row=>row.some(v=>v!=null)))hits.add(Math.floor(i/groups()))
+  if(bar.some(row=>row.some(v=>v!=null)))hits.add(barOfBlock(i))
  })
  return Array.from({length:measures(song)},(_,i)=>'<i'+(hits.has(i)?' class="hit"':'')+'></i>').join('')
 }
@@ -96,7 +96,7 @@ function renderMixer(){
    const rect=chart.getBoundingClientRect()
    const ratio=e.detail?(e.clientX-rect.left)/rect.width:0
    const bar=Math.min(measures(song)-1,Math.max(0,Math.floor(ratio*measures(song))))
-   jump(bar*groups()*gridWidth());showCursor(cursor,true)
+   jump(sectionStep(bar));showCursor(cursor,true)
   }
   list.append(row)
  })

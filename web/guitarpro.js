@@ -1,13 +1,10 @@
 // Runs in a disposable, offline worker with the bundled alphaTab reader.
-// Keep one editable copy of each written bar. Reject ambiguous or excessive
-// repeat maps rather than guessing alternate endings or nested repeat order.
+// Keep one editable copy of each written bar. Ending bits select repeat passes.
 function scoreRepeats(bars){
  if(!bars.some(bar=>bar.repeatCount>1))return []
  const sections=[]
  let start=null,implicit=0,played=bars.length
  for(const bar of bars){
-  if(bar.alternateEndings||bar.isAnacrusis||bar.timeSignatureNumerator!==bars[0].timeSignatureNumerator||
-     bar.timeSignatureDenominator!==bars[0].timeSignatureDenominator)return null
   if(bar.isRepeatStart){
    if(start!==null)return null
    start=bar.index
@@ -45,10 +42,32 @@ function appendCurve(note,key,source,tick,end){
  }
  if(!points.length)delete fx[key]
 }
+// In GP5 a flagged ending can precede the four beam bytes on a meter
+// change. alphaTab 1.9 reads the last beam as the mask in that case.
+// Capture only that field while the normal bounded reader parses the file.
+function loadScore(bytes,settings){
+ const load=()=>alphaTab.importer.ScoreLoader.loadScoreFromBytes(bytes,settings)
+ if(!/^.(FICHIER GUITAR PRO|FICHIER GUITARE PRO) v5/.test(String.fromCharCode(...bytes.slice(0,30))))return load()
+ const env=alphaTab.Environment,build=env.buildImporters
+ const readers=env.buildImporters(),gp=readers.find(r=>typeof r.readMasterBar==='function')
+ if(!gp)return load()
+ const read=gp.readMasterBar,masks=[]
+ gp.readMasterBar=function(){
+  const flags=bytes[this.data.position]
+  read.call(this)
+  masks.push((flags&16)&&(flags&3)?bytes[this.data.position-7]:0)
+ }
+ env.buildImporters=()=>readers
+ try{
+  const score=load()
+  for(const [i,mask] of masks.entries())if(mask)score.masterBars[i].alternateEndings=mask
+  return score
+ }finally{env.buildImporters=build}
+}
 function readGuitarPro(bytes){
  const settings=new alphaTab.Settings()
  settings.importer.maxDecodingBufferSize=24*1024*1024
- const score=alphaTab.importer.ScoreLoader.loadScoreFromBytes(bytes,settings)
+ const score=loadScore(bytes,settings)
  const first=score.masterBars[0],parts=[]
  const meter={num:first.timeSignatureNumerator,den:first.timeSignatureDenominator}
  let drums=false,muted=0,count=0
@@ -120,14 +139,23 @@ function readGuitarPro(bytes){
   }
  }
  if(!parts.length)throw Error(drums||muted?'unpitched':'empty')
- const markers=[]
+ const markers=[],tempos=[],meters=[],barMap=[],endings={}
  for(const bar of score.masterBars){
   const name=bar.section?.text?.trim()||bar.section?.marker?.trim()
-  if(name)markers.push({tick:bar.start,name:name.slice(0,120)})
+  const tick=bar.start,num=bar.timeSignatureNumerator,den=bar.timeSignatureDenominator
+  if(name)markers.push({tick,name:name.slice(0,120)})
+  if(bar.alternateEndings)endings[bar.index]=bar.alternateEndings
+  const duration=bar.nextMasterBar?bar.nextMasterBar.start-tick:bar.calculateDuration()
+  const last=meters.at(-1)
+  if(!last||last.num!==num||last.den!==den)meters.push({tick,num,den})
+  barMap.push({tick,num,den,duration})
+  for(const a of bar.tempoAutomations||[]){
+   if(a.value>0)tempos.push({tick:tick+Math.round(duration*(a.ratioPosition||0)),bpm:a.value})
+  }
  }
- return {gp:true,markers,repeats:scoreRepeats(score.masterBars),title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums,
-  tempoChanges:score.masterBars.some(b=>b.tempoAutomations?.some(t=>t.value!==score.tempo)),
-  meterChanges:score.masterBars.some(b=>b.timeSignatureNumerator!==meter.num||b.timeSignatureDenominator!==meter.den)}
+ tempos.sort((a,b)=>a.tick-b.tick)
+ return {gp:true,markers,tempos,meters,barMap,endings,repeats:scoreRepeats(score.masterBars),
+  title:(score.title||'').trim().slice(0,64),parts,ppq:960,bpm:Math.round(score.tempo)||120,meter,drums}
 }
 self.onmessage=event=>{
  try{self.postMessage({score:readGuitarPro(event.data)})}

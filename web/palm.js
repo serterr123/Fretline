@@ -16,7 +16,7 @@ function palmLane(track,bar,b,slots){
  }
  if(!runs.length)return ''
  return '<div class="pmLane" aria-hidden="true">'+runs.map(({first,last})=>{
-  const style='left:'+100*first/gridWidth()+'%;width:'+100*(last-first)/gridWidth()+'%'
+  const style='left:'+100*first/gridWidth(b)+'%;width:'+100*(last-first)/gridWidth(b)+'%'
   return '<span class="pmRun'+(first===last?' single':'')+'" style="'+style+'"><b>PM</b></span>'
  }).join('')+'</div>'
 }
@@ -41,13 +41,13 @@ function beginRange(){
 }
 function finishRange(end){
  const track=activeTrack(),ids=[]
- const start=rangeStart.b*gridWidth()+rangeStart.at
+ const start=blockStart(rangeStart.b)+rangeStart.at
  const low=Math.min(start,end),high=Math.max(start,end)
- for(let b=Math.floor(low/gridWidth());b<=Math.floor(high/gridWidth());b++){
+ for(let b=blockAt(low);b<=blockAt(high);b++){
   const bar=track.bars[b]
   if(!bar)continue
   for(const {at,c} of beatSlots(track,b)){
-   if(b*gridWidth()+at<low||b*gridWidth()+at>high)continue
+   if(blockStart(b)+at<low||blockStart(b)+at>high)continue
    for(let s=0;s<bar.length;s++)if(bar[s][c]!=null)ids.push(noteId(b,c,s))
   }
  }

@@ -320,14 +320,14 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
 // Repeated notes end when another note takes over the same string.
 function followingNote(track,b,c,s,limit=Infinity){
  if(!track.bars[b])return null
- const w=gridWidth(),n=track.bars[b].length
+ const n=track.bars[b].length
  let start
  for(let k=b;k<track.bars.length;k++){
-  if(start!=null&&k*w>=start+limit+1)break
+  if(start!=null&&blockStart(k)>=start+limit+1)break
   for(const slot of beatSlots(track,k)){
    const current=k===b&&slot.c===c
    if(!current&&track.bars[k][s][slot.c]==null)continue
-   const at=k*w+slot.at+(track.dynamics?.[noteId(k,slot.c,s,n)]?.[2]||0)
+   const at=blockStart(k)+slot.at+(track.dynamics?.[noteId(k,slot.c,s,n)]?.[2]||0)
    if(current)start=at
    else if(start!=null)return {steps:Math.max(0,at-start),fret:track.bars[k][s][slot.c]}
   }
@@ -350,7 +350,7 @@ function strokes(fx,duration,play){
   play(i,t,Math.min(period*.94,duration-t))
  }
 }
-function perform(track,ch,b,c,s,fret,when,span){
+function perform(track,ch,b,c,s,fret,when,span,real){
  const id=noteId(b,c,s,track.bars[b].length)
  const dyn=track.dynamics?.[id]
  let fx=resolveSlide(track,b,c,s,fret,track.fx?.[id])
@@ -374,11 +374,15 @@ function perform(track,ch,b,c,s,fret,when,span){
   let effect=trill?{...fx,kind}:fx
   if(fx?.repeat&&(fx.bend||fx.arm))effect={...effect,repeatOffset:delay,repeatDuration:duration}
   if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+target,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s)
-  else pluck(s,target,when+delay,hold,velocity,track,ch,track.palm?.[id],effect)
+  else{
+   const onset=real?real(when+delay):when+delay
+   if(real&&hold!=null)hold=Math.max(.001,real(when+delay+hold)-onset)
+   pluck(s,target,real?Math.max(onset,context.currentTime):onset,hold,velocity,track,ch,track.palm?.[id],effect)
+  }
  })
  if(fx?.legato&&ch?.voices?.[s])ch.voices[s].legatoEnd=when+duration
 }
-function playEvent(track,ch,event,when){
+function playEvent(track,ch,event,when,real){
  const [pitch,lengthSteps,velocity,pm,fx,offset]=event
  const time=when+(offset||0)*step()
  const open=track.tuning?.find(v=>v+(track.capo||0)<=pitch)
@@ -386,18 +390,22 @@ function playEvent(track,ch,event,when){
  strokes(fx,Math.max(.001,lengthSteps*step()),(i,delay,hold)=>{
   const trill=i>0&&fx.repeat==='trill'
   if(ch?.emit)ch.emit(trill&&i%2?other:pitch,time+delay,hold,velocity,pm,fx)
-  else playPitch(track,ch,trill&&i%2?other:pitch,time+delay,hold,velocity,pm,fx)
+  else{
+   const onset=real?real(time+delay):time+delay
+   if(real)hold=Math.max(.001,real(time+delay+hold)-onset)
+   playPitch(track,ch,trill&&i%2?other:pitch,real?Math.max(onset,context.currentTime):onset,hold,velocity,pm,fx)
+  }
  })
 }
-function playStep(track,ch,i,when,skip=0){
+function playStep(track,ch,i,when,skip=0,real){
  if(track.events){
-  for(const event of track.events[i]||[])if(!skip||(event[5]||0)>=skip-.00001)playEvent(track,ch,event,when)
+  for(const event of track.events[i]||[])if(!skip||(event[5]||0)>=skip-.00001)playEvent(track,ch,event,when,real)
   return
  }
- for(const event of track.extra?.[i]||[])if(!skip||(event[5]||0)>=skip-.00001)playEvent(track,ch,event,when)
- const b=Math.floor(i/gridWidth()),bar=track.bars[b]
+ for(const event of track.extra?.[i]||[])if(!skip||(event[5]||0)>=skip-.00001)playEvent(track,ch,event,when,real)
+ const b=blockAt(i),bar=track.bars[b]
  if(!bar)return
- const col=i%gridWidth()
+ const col=i-blockStart(b)
  const slots=track.grids?beatSlots(track,b).filter(x=>Math.floor(x.at)===col):[{c:col,at:col,span:1}]
  for(const {c,at,span} of slots){
   if(at-col<skip-.00001)continue
@@ -406,7 +414,7 @@ function playStep(track,ch,i,when,skip=0){
    const fret=bar[s][c]
    if(fret==null)continue
    const dyn=track.dynamics?.[noteId(b,c,s,bar.length)]
-   perform(track,ch,b,c,s,fret,when+(at-col+(dyn?.[2]||0))*step()+(dyn?0:spread),span)
+   perform(track,ch,b,c,s,fret,when+(at-col+(dyn?.[2]||0))*step()+(dyn?0:spread),span,real)
    if(!dyn&&!ch?.emit)spread+=Math.min(.009,span*step()/(2*bar.length))
   }
  }

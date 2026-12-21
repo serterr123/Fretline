@@ -36,22 +36,25 @@ function save(){
  catch{message('Storage unavailable. Changes last only until you close this page.')}
 }
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-const gridWidth=()=>song.columns||8
+const gridWidth=b=>song.layout&&b!=null?blockSize(song,b):song.columns||8
 const groups=()=>song.groups||1
 const blockCount=t=>t.blocks??t.bars.length
-const measures=t=>blockCount(t)/(t.groups||1)
+const measures=t=>t.layout?.signatures.length??blockCount(t)/(t.groups||1)
 const rows=()=>activeTrack().tuning?.length||6
-const length=()=>blockCount(song)*gridWidth()
+const length=()=>blockStart(blockCount(song))
 const step=()=>60/(song.bpm*(song.div||2))
 function timing(n,elapsed=writtenAt(elapsedStep)===n?elapsedStep:firstPass(n)){
  const total=playLength()
  updateSection(n)
+ const signature=meterAt(measureAt(n)),rate=String(Math.round(bpmAt(elapsed)))
+ if($('#meter').textContent!==signature)$('#meter').textContent=signature
+ if($('#bpm').textContent!==rate)$('#bpm').textContent=rate
  elapsedStep=elapsed
  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',Math.min(100,n*100/length())+'%')
  seek.max=total;seek.value=elapsed
  seek.style.setProperty('--progress',100*elapsed/total+'%')
- $('#elapsed').textContent=time(elapsed*step())
- $('#total').textContent=time(total*step())
+ $('#elapsed').textContent=time(secondsAt(elapsed))
+ $('#total').textContent=time(secondsAt(total))
 }
 function stringNames(t){
  if(!t.tuning||t.tuning.length===6&&t.tuning.every((v,i)=>v===tuning[i]))return strings
@@ -74,7 +77,7 @@ function modeControls(){
  $('#add').disabled=events||!editing
  $('#undo').disabled=events||!editing||!historyStack.length
  $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
-  editing?'Select a string to enter a fret. Notes in the same column play together.':'Tap the tab to seek. Choose Edit to change notes.'
+  editing?'Tap a string to enter a fret or a bar number for tempo, meter and repeats.':'Tap the tab to seek. Choose Edit to change notes.'
 }
 function setEditing(on){
  if(editing===on)return
@@ -100,14 +103,14 @@ let litMeasure=-1
 function highlightMeasure(number){
  if(number===litMeasure)return
  for(const bar of score.querySelectorAll('.sounding'))bar.classList.remove('sounding')
- if(number>=0)for(let k=0;k<groups();k++)
-  score.querySelector('[data-bar="'+(number*groups()+k)+'"]')?.classList.add('sounding')
+ if(number>=0)for(let k=firstBlock(number);k<firstBlock(number+1);k++)
+  score.querySelector('[data-bar="'+k+'"]')?.classList.add('sounding')
  litMeasure=number
 }
 function showCursor(n,follow=false){
  highlightMeasure(playing?measureAt(n):-1)
  const index=Math.min(length()-.00001,n)
- const bar=score.querySelector('[data-bar="'+Math.floor(index/gridWidth())+'"]')
+ const bar=score.querySelector('[data-bar="'+blockAt(index)+'"]')
  if(!bar)return
  const previous=score.querySelector('.active')
  if(previous){
@@ -117,9 +120,9 @@ function showCursor(n,follow=false){
  }
  bar.classList.add('active')
  const grid=bar.querySelector('.grid'),mark=document.createElement('div')
- const pos=index%gridWidth()
+ const b=blockAt(index),pos=index-blockStart(b)
  const slot=beatSlots(activeTrack(),+bar.dataset.bar).filter(x=>x.at<=pos+.00001).at(-1)
- mark.className='cursor';mark.style.left=slot.left*100/gridWidth()+'%';mark.style.width=slot.width*100/gridWidth()+'%';grid.append(mark)
+ mark.className='cursor';mark.style.left=slot.left*100/gridWidth(b)+'%';mark.style.width=slot.width*100/gridWidth(b)+'%';grid.append(mark)
  grid.querySelectorAll('[data-col="'+slot.c+'"]').forEach(c=>c.classList.add('here'))
  const line=bar.parentElement
  if(line.scrollWidth>line.clientWidth){
@@ -129,13 +132,15 @@ function showCursor(n,follow=false){
  if(follow){
   const pos=bar.getBoundingClientRect()
   if(pos.bottom>innerHeight-$('#mixer').offsetHeight-8||pos.top<$('.player').offsetHeight)
-   window.scrollBy({top:pos.top-$('.player').offsetHeight-18,behavior:'smooth'})
+   window.scrollBy({top:pos.top-$('.player').offsetHeight-(innerHeight<500?5:18),behavior:'smooth'})
  }
 }
 function barLabel(b){
- return String(1+Math.floor(b/groups()))+(groups()>1?String.fromCharCode(97+b%groups()):'')
+ const i=barOfBlock(b),first=firstBlock(i)
+ return String(1+i)+(firstBlock(i+1)>first+1?String.fromCharCode(97+b-first):'')
 }
 function draw(refreshMixer=true,keepRange=false){
+ plan=null
  if(!keepRange)cancelRange()
  const track=activeTrack()
  ensureTab(song,track)
@@ -148,15 +153,15 @@ function draw(refreshMixer=true,keepRange=false){
  score.style.setProperty('--n',n)
  let html=''
  for(let b=0;b<blockCount(song);b++){
-  const bar=track.events?null:track.bars[b]||blank(gridWidth(),rows())
+  const bar=track.events?null:track.bars[b]||blank(gridWidth(b),rows())
   const slots=beatSlots(track,b)
   const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
-  const density=gridWidth()/Math.min(...slots.map(x=>x.width))
+  const density=gridWidth(b)/Math.min(...slots.map(x=>x.width))
   if(b%n===0)html+='<div class="line"'+pitchRows(track,b,n)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
   const size=slots.length>12?' style="min-width:'+slots.length*22+'px"':''
   html+='<div'+size+' class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="barHead"><button class="number" title="Go to bar '+barLabel(b)+'">'+barLabel(b)+'</button>'+repeatBadge(b)+'</div>'+palmLane(track,bar,b,slots)+'<div class="grid" style="grid-template-columns:'+layout+';--cols:'+density+'">'
   if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
-  for(const slot of slots)if(slot.at>0&&slot.j===0)html+='<div class="beat" style="left:'+slot.left*100/gridWidth()+'%"></div>'
+  for(const slot of slots)if(slot.at>0&&slot.j===0)html+='<div class="beat" style="left:'+slot.left*100/gridWidth(b)+'%"></div>'
   if(track.events)html+=eventCells(track,b,slots)
   else bar.forEach((row,s)=>slots.forEach(({c,at},j)=>{
    const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
@@ -193,7 +198,7 @@ function place(fret){
  const changed=(track.bars[b]?.[s][c]??null)!==fret
  if(changed||muted!==!!track.palm?.[id]||JSON.stringify(fx)!==JSON.stringify(track.fx?.[id])){
   remember()
-  while(track.bars.length<=b)track.bars.push(blank(gridWidth(),rows()))
+  while(track.bars.length<=b)track.bars.push(blank(gridWidth(track.bars.length),rows()))
   track.bars[b][s][c]=fret
   if(changed&&track.dynamics)delete track.dynamics[id]
   if(fx)(track.fx??={})[id]=fx
@@ -212,7 +217,7 @@ function openPad(b,s,c,upper=false,draft=null){
  stop();closePad()
  const track=activeTrack(),id=noteId(b,c,s)
  const slot=beatSlots(track,b).find(x=>x.c===c)
- cursor=b*gridWidth()+Math.floor(slot.at);elapsedStep=firstPass(cursor);showCursor(b*gridWidth()+slot.at);timing(cursor)
+ cursor=blockStart(b)+Math.floor(slot.at);elapsedStep=firstPass(cursor);showCursor(blockStart(b)+slot.at);timing(cursor)
  const pm=draft?.pm??!!track.palm?.[id]
  const fx={...(draft?.fx??track.fx?.[id])}
  selection={b,s,c,pm,fx,at:slot.at,span:slot.span}
@@ -246,18 +251,18 @@ score.onclick=e=>{
  if(!bar)return
  const b=+bar.dataset.bar
  if(rangeStart!==null){
-  if(cell)finishRange(b*gridWidth()+Number(cell.dataset.at))
+  if(cell)finishRange(blockStart(b)+Number(cell.dataset.at))
   return
  }
  if(e.target.closest('.sectionMark')){
-  if(canMark())sectionEditor(b/groups())
-  else goToSection(b/groups())
+  if(canMark())sectionEditor(barOfBlock(b))
+  else goToSection(barOfBlock(b))
   return
  }
- if(e.target.closest('.number')){jump(b*gridWidth());return}
+ if(e.target.closest('.number')){if(editing)measureEditor(barOfBlock(b));else jump(blockStart(b));return}
  const stepButton=e.target.closest('.eventStep')
- if(stepButton){jump(b*gridWidth()+Number(stepButton.dataset.col));return}
- if(cell&&!editing){jump(b*gridWidth()+Number(cell.dataset.at));return}
+ if(stepButton){jump(blockStart(b)+Number(stepButton.dataset.col));return}
+ if(cell&&!editing){jump(blockStart(b)+Number(cell.dataset.at));return}
  if(cell&&editing){
   const s=+cell.dataset.string,c=+cell.dataset.col
   openPad(b,s,c,activeTrack().bars[b]?.[s][c]>12)
@@ -300,6 +305,11 @@ $('#undo').onclick=()=>{
  if(!historyStack.length)return
  stop();closePad()
  const old=historyStack.pop()
+ if(old.score){
+  library.songs[library.active]=song=JSON.parse(old.score)
+  cursor=old.cursor;plan=null;elapsedStep=firstPass(cursor)
+  save();draw();return
+ }
  if(old.sections){
   song.sections=old.sections
   save();sectionHeaders();modeControls()
@@ -309,52 +319,52 @@ $('#undo').onclick=()=>{
  Object.assign(activeTrack(),{dynamics:{},palm:{},fx:{},grids:{}},JSON.parse(old.data))
  cursor=Math.min(old.cursor,length()-1);save();draw()
 }
-$('#add').onclick=()=>{
- stop();closePad();remember();edited=true;cursor=length()
- if(song.tracks)song.blocks+=groups()
- else for(let i=0;i<groups();i++)song.bars.push(blank(gridWidth(),rows()))
- save();draw();showCursor(cursor,true)
-}
+$('#add').onclick=addMeasure
 function stop(){
  loadId++
- highlightMeasure(-1)
+ stopClicks();highlightMeasure(-1)
  playing=false;clearInterval(clock);cancelAnimationFrame(frame);silence()
  $('#play').innerHTML=icon('play')+'Play'
 }
 function jump(n){
  edited=false;const was=playing;stop();closePad()
  cursor=Math.min(n,length()-.00001);timing(cursor,firstPass(cursor));showCursor(cursor)
- if(was)start()
+ if(was)start(false)
 }
 function schedule(){
  if(!playing)return
  const now=context.currentTime
- while(scheduled<playLength()&&origin+scheduled*step()<now+.18){
-  const when=origin+scheduled*step(),i=writtenAt(scheduled++)
-  const skip=Math.max(0,scheduledStart-(scheduled-1))
-  if(when+skip*step()<now-.12)continue
-  tracks().forEach((track,index)=>playStep(track,channels[index],i,Math.max(when,now-skip*step()),skip))
+ scheduleClicks(now)
+ while(scheduled<playLength()&&origin+secondsAt(scheduled)<now+.18){
+  const at=scheduled++,i=writtenAt(at),skip=Math.max(0,scheduledStart-at)
+  if(origin+secondsAt(at+skip)<now-.12)continue
+  // The note engine describes durations at the base BPM. Convert both
+  // endpoints so a sustained note can cross an in-beat tempo change.
+  const real=offset=>origin+secondsAt(at+offset/step())
+  tracks().forEach((track,index)=>playStep(track,channels[index],i,0,skip,real))
  }
 }
 function tick(){
  if(!playing)return
- if(context.currentTime<origin+scheduledStart*step()){frame=requestAnimationFrame(tick);return}
- const elapsed=Math.max(0,(context.currentTime-origin)/step())
+ if(counting(context.currentTime)||context.currentTime<origin+secondsAt(scheduledStart)){
+  frame=requestAnimationFrame(tick);return
+ }
+ const elapsed=Math.max(0,stepsAt(context.currentTime-origin))
  if(elapsed>=playLength()){
   stop();cursor=0;timing(0,0);showCursor(0);return
  }
  const t=writtenAt(elapsed)
- const n=Math.floor(t),base=song.div||2,beat=Math.floor(t/base)*base
+ const n=Math.floor(t),base=song.div||2,beat=n-(song.layout?n-blockStart(blockAt(n)):n)%base
  const count=activeTrack().grids?.[beat]||base
  const phase=beat+Math.floor((t-beat)*count/base)*base/count
  if(playingStep!==phase){
   playingStep=phase
-  showCursor(t,phase%gridWidth()===0)
+  showCursor(t,phase===blockStart(blockAt(n)))
  }
  cursor=n;timing(t,Math.floor(elapsed))
  frame=requestAnimationFrame(tick)
 }
-async function start(){
+async function start(withCount=true){
  cancelRange();closePad();unlock();silence()
  if(!tracks().some(t=>t.events||t.bars.some(bar=>bar.some(row=>row.some(v=>v!=null))))){message('Select a string and enter a fret to start.');return}
  if(edited||cursor>=length()){cursor=0;elapsedStep=0}
@@ -367,7 +377,7 @@ async function start(){
  if(loadId!==id||!playing)return
  connectTracks()
  playingStep=-1;scheduledStart=elapsedStep;scheduled=Math.floor(elapsedStep)
- origin=context.currentTime+.035-elapsedStep*step()
+ origin=startClicks(withCount)-secondsAt(elapsedStep)
  showCursor(cursor,true)
  schedule();clock=setInterval(schedule,35);frame=requestAnimationFrame(tick)
 }
@@ -379,7 +389,7 @@ seek.oninput=()=>{
  if(playing){stop();resumeSeek=true}
  elapsedStep=Math.min(+seek.value,playLength()-1);cursor=writtenAt(elapsedStep);timing(cursor,elapsedStep);showCursor(cursor)
 }
-seek.onchange=()=>{if(resumeSeek)start();else showCursor(cursor,true);resumeSeek=false}
+seek.onchange=()=>{if(resumeSeek)start(false);else showCursor(cursor,true);resumeSeek=false}
 $('#sectionMenu').onclick=sectionPicker
 function dialog(title,content,keepPlaying=false){
  if(!keepPlaying)stop()
@@ -414,6 +424,15 @@ function writeTitle(create){
  }
 }
 const menu=$('#menu')
+if(window.FretlineFiles?.setOrientation){
+ const orientation=$('#orientation')
+ orientation.hidden=false
+ orientation.value=window.FretlineFiles.orientation()
+ orientation.onchange=()=>{
+  menu.close()
+  window.FretlineFiles.setOrientation(orientation.value)
+ }
+}
 function setTheme(dark){
  document.documentElement.classList.toggle('dark',dark)
  $('#theme').setAttribute('aria-checked',dark)
@@ -442,7 +461,7 @@ if(location.origin==='https://appassets.androidplatform.net'){
  updates.className='appUpdates'
  updates.href='https://appassets.androidplatform.net/updates'
  updates.innerHTML=icon('import')+'App updates'
- $('#menu .actions').append(updates)
+ menu.append(updates)
  updates.onclick=()=>menu.close()
 }
 $('#library').onclick=()=>{
@@ -467,14 +486,7 @@ $('#library').onclick=()=>{
   $('#list').append(row)
  })
 }
-$('#tempo').onclick=()=>{
- dialog('Playback speed','<div class="row"><button id="slower" class="square" aria-label="Slower">'+icon('minus')+'</button><b id="rate"></b><button id="faster" class="square" aria-label="Faster">'+icon('plus')+'</button></div><input id="speed" type="range" min="40" max="220" aria-label="Beats per minute"><button id="done" class="primary wide">Done</button>')
- const r=$('#speed');r.value=song.bpm
- function update(){song.bpm=Number(r.value);$('#rate').textContent=song.bpm+' BPM';r.style.setProperty('--progress',(song.bpm-40)/1.8+'%');headline();save()}
- r.oninput=update;update()
- $('#slower').onclick=()=>{r.stepDown();update()};$('#faster').onclick=()=>{r.stepUp();update()}
- $('#done').onclick=()=>modal.close()
-}
+$('#tempo').onclick=practicePanel
 document.addEventListener('keydown',e=>{
  if(modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();cancelRange();return}
@@ -486,7 +498,15 @@ document.addEventListener('keydown',e=>{
   else if(/^[0-9]$/.test(e.key))place(+e.key)
  }
 })
-window.addEventListener('resize',()=>{closePad();if(barsPerLine()!==lastLayout)draw()})
+window.addEventListener('resize',()=>{
+ closePad()
+ if(barsPerLine()===lastLayout)return
+ // Reflow only the sheet. Keep the playing pass, mixer and audio clock.
+ const anchor=playing?blockAt(cursor):Number(visibleBar()?.dataset.bar||0)
+ draw(false,true)
+ const bar=score.querySelector('[data-bar="'+anchor+'"]')
+ if(bar&&(scrollY||playing))window.scrollBy({top:bar.getBoundingClientRect().top-$('.player').offsetHeight-6,behavior:'instant'})
+})
 window.addEventListener('pagehide',()=>stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 initMixer()

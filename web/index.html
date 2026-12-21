@@ -4,7 +4,7 @@
 <style>/*CSS*/</style></head>
 <body>
 <dialog id="menu" aria-label="Fretline menu">
- <div class="row"><h2>Fretline</h2><button class="square" id="closeMenu" aria-label="Close menu"><i data-i="close"></i></button></div>
+ <div class="row"><h2>Fretline</h2><select hidden id="orientation" aria-label="Screen orientation"><option value="auto">Auto-rotate</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select><button class="square" id="closeMenu" aria-label="Close menu"><i data-i="close"></i></button></div>
  <div class="menuSong"><strong id="menuTitle"></strong><small><span id="meter"></span> · <span id="counts"></span></small><small id="tuning"></small></div>
  <div id="zoomControl" role="group" aria-label="Sheet zoom">
   <strong>Sheet zoom</strong>
@@ -20,7 +20,7 @@
   <button id="exportMidi"><i data-i="export"></i>Export MIDI</button>
   <button id="new"><i data-i="plus"></i>New tab</button>
   <button id="rename"><i data-i="pen"></i>Rename tab</button>
-  <button id="tempo"><i data-i="note"></i>Playback speed <b id="bpm"></b> BPM</button>
+  <button id="tempo"><i data-i="note"></i>Practice & tempo <b id="bpm"></b> BPM</button>
  </div>
 </dialog>
 <input type="file" id="file" accept=".mid,.midi,.gp3,.gp4,.gp5,.gpx,.gp,.gp6,.gp7,.gp8,audio/midi,audio/x-midi" hidden>

@@ -1,5 +1,7 @@
 # What would make Fretline better for practice?
 
+**Update for 0.3.13** — Metronome, count-in, meter and tempo changes, first and second endings and landscape mode are available. The comparison below records the 0.3.12 baseline.
+
 **Start with a section loop and a one-bar count-in.** Fretline 0.3.12 already lets a player slow the song, isolate a part and jump to a section. A guitarist still has to take a hand off the instrument to restart a difficult passage. The current section picker is a natural place for a **Loop this section** action, with no new permanent toolbar.
 
 ## What other players offer

@@ -97,6 +97,9 @@ function scorePreview(midi,title){
     const count=Object.keys(t.sections).length
     info.append(' · '+count+(count===1?' section':' sections'))
    }
+   if(t.tempos?.length)info.append(' · '+t.tempos.length+' tempo changes')
+   if(t.layout)info.append(' · '+[...new Set(t.layout.signatures)].join(' → '))
+   if(t.endings)info.append(' · Alternate endings')
    if(t.repeats){
     const repeat=document.createElement('div')
     repeat.textContent='Repeats · '+t.repeats.map(([start,end,count])=>(start+1)+'–'+(end+1)+' ×'+count).join(', ')

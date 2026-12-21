@@ -388,3 +388,79 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 .folderList{max-height:42dvh;overflow:auto;overscroll-behavior:contain;margin:8px 0}
 .folderList button{width:100%;justify-content:flex-start;padding:8px 5px;text-align:left;font-size:14px;min-height:44px;height:auto;border-bottom:1px solid var(--edge)}
 .folderList svg{color:var(--link)}
+.practice{margin:12px 0 16px}
+.practice label{display:flex;align-items:center;justify-content:space-between;font-size:15px;min-height:50px;color:var(--ink);border-top:1px solid var(--edge);margin:0}
+#body #countBars,.practice input[type=range]{width:47%;margin:0}
+.practice input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
+#play strong{font-size:19px;font-variant-numeric:tabular-nums}
+#play span{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+.repeatBadge{max-width:68%;overflow:hidden;text-overflow:ellipsis}
+.volta{font-size:13px;font-weight:800;line-height:18px;padding:0 8px 0 5px;color:var(--ink);border-left:2px solid currentColor;border-top:2px solid currentColor;white-space:nowrap;flex:none}
+.editing .number{min-width:30px}
+#barForm #unit{flex:none}
+.barFields{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.barFields label,.barFields span{min-width:0}
+.barFields span{display:flex;gap:4px}
+.barFields input,.barFields select{width:100%;margin:6px 0 0;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:0 6px;font-size:16px;height:42px}
+.barFields span input{width:44%}
+#body #unit{width:56%;padding:0 4px}
+#barForm .barToggle{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:12px}
+.barToggle input{height:20px;width:20px;accent-color:var(--accent)}
+#barForm p{font-size:13px;margin:10px 0;line-height:1.45}
+#barForm #err{color:var(--danger,#d14550)}
+.editing .number{box-shadow:inset 0 0 0 1px var(--edge)}
+#orientation:not([hidden]){margin-left:auto;max-width:45%;background:var(--chip);color:var(--link);font-size:13px;font-weight:650;border:0;border-radius:8px;height:38px;padding:0 6px}
+@media(orientation:landscape) and (max-height:500px){
+ :root{--height:25px;--label:24px}
+ .wrap{width:100%}
+ .player{padding:1px 12px 1px 4px;gap:7px}
+ #logo{height:42px}
+ #play{min-width:38px;width:38px;height:38px;padding:0;gap:0;font-size:0}
+ #title{font-size:15px}
+ .now{width:32%;height:40px}
+ .timeline{margin:0 4px;gap:10px}
+ .score{padding:6px 12px 0}
+ .line{margin-bottom:13px}
+ .barHead{height:24px}
+ .cell span{font-size:18px}
+ .mixHead,#toggleMix,#clearMix{min-height:34px;height:34px}
+ #trackList{max-height:36px}
+ .below{margin:0;padding:0 12px 10px}
+ dialog{max-height:96dvh;padding:14px}
+}
+@media(orientation:landscape) and (max-height:335px){
+ body:not(.editing){--height:22px}
+}
+@media(orientation:landscape) and (max-height:500px) and (min-width:560px){
+ #menu{width:min(720px,97%);padding:10px}
+ #menu[open]{display:grid;grid-template-columns:42% 1fr;column-gap:12px;align-items:center}
+ #menu .row{grid-column:1/-1}
+ #menu .actions{grid-area:2/2/6/3}
+ #menu .actions button{height:35px;font-size:14px}
+ #menu .appUpdates{margin:0;grid-column:1}
+ .menuSong{margin:4px 0}
+ #pad:has(.keys){width:min(650px,97%);display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:center}
+ #pad:has(.keys)[hidden]{display:none}
+ #pad:has(.keys) .row{grid-column:1/-1}
+ #pad .techniques{grid-area:2/2/5/3}
+ #pad .techniques button{font-size:12px}
+ #pad .padOptions{grid-template-columns:44px repeat(4,minmax(0,1fr))}
+ #pad .lengths{grid-template-columns:44px repeat(7,minmax(0,1fr))}
+ #pad .keys button{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .repeatBadge{padding:0 4px;margin-right:2px;font-size:11px;letter-spacing:-.3px}
+ .volta{padding:0 5px 0 3px}
+ .sectionMark{font-size:14px;padding-inline:4px}
+ #pad .lengths button{font-size:11px}
+}
+/* Reserve the transport, one mixer row, bar label and technique lanes.
+   Compact decorated strings too, so the low strings stay above the mixer. */
+@media(orientation:landscape) and (max-height:500px){
+ .score .line,.score .line:has(.articulation){
+  --height:clamp(19px,calc((100dvh - 180px - var(--raised,0) * var(--rise)) / var(--rows,6)),26px)
+ }
+ .line:has(.articulation) .cell span{line-height:16px;transform:translateY(1px);font-size:min(17px,calc(77cqi / var(--cols)))}
+ .cell .articulation{top:-4px;height:10px;line-height:10px;font-size:min(10px,calc(39cqi / var(--cols)))}
+ .cell .articulation svg{height:9px}
+}

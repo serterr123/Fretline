@@ -27,14 +27,21 @@ function exportMidi(){
   const n=data.length
   chunks.push(new Uint8Array([77,84,114,107,n>>>24,n>>>16&255,n>>>8&255,n&255]),new Uint8Array(data))
  }
- const us=Math.round(60000000/song.bpm)
- const [num,den]=(song.signature||'4/4').split('/').map(Number)
- const conductor=[[0,0,text(3,song.name)],[0,0,[255,81,3,us>>>16,us>>>8&255,us&255]],
-  [0,0,[255,88,4,num,Math.log2(den),24,8]]]
- const width=groups()*gridWidth()
- for(let i=0;i<playLength();i+=width){
-  const name=song.sections?.[writtenAt(i)/width]
-  if(name)conductor.push([Math.round(i*step()*perSecond),0,text(6,name)])
+ const conductor=[[0,0,text(3,song.name)]]
+ const tick=at=>Math.round(at*ppq/(song.div||2))
+ for(const at of timeline().ticks){
+  const us=Math.min(0xffffff,Math.round(60000000/bpmAt(at)))
+  conductor.push([tick(at),0,[255,81,3,us>>>16,us>>>8&255,us&255]])
+ }
+ let signature
+ for(const {bar,at} of timeline().runs){
+  if(signature!==meterAt(bar)){
+   signature=meterAt(bar)
+   const [num,den]=signature.split('/').map(Number)
+   conductor.push([tick(at),0,[255,88,4,num,Math.log2(den),Math.round(24*pulse(bar).span/(song.div||2)),8]])
+  }
+  const name=song.sections?.[bar]
+  if(name)conductor.push([tick(at),0,text(6,name)])
  }
  finish(conductor)
  let pitched=0,kits=0,count=0,wheels=0

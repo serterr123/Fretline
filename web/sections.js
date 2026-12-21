@@ -1,8 +1,6 @@
 // Section starts are written measures, shared by every track. A single
 // measure can wrap into multiple blocks or play several times in a repeat.
 let sectionStarts=[],shownMeasure=-1
-const measureAt=n=>Math.floor(n/(groups()*gridWidth()))
-const sectionStep=bar=>bar*groups()*gridWidth()
 const canMark=()=>editing&&!activeTrack().events
 function sectionAt(bar){
  for(let i=sectionStarts.length-1;i>=0;i--)if(sectionStarts[i]<=bar)return sectionStarts[i]
@@ -28,8 +26,8 @@ function sectionHeaders(){
  shownMeasure=-1
  for(const head of score.querySelectorAll('.barHead')){
   const block=+head.parentElement.dataset.bar
-  if(block%groups())continue
-  const bar=block/groups(),name=song.sections?.[bar]
+  const bar=barOfBlock(block),name=song.sections?.[bar]
+  if(block!==firstBlock(bar))continue
   let button=head.querySelector('.sectionMark')
   if(!name&&!canMark()){button?.remove();continue}
   if(!button){
@@ -46,7 +44,7 @@ function sectionHeaders(){
 function goToSection(bar){
  modal.close()
  jump(sectionStep(bar))
- const block=score.querySelector('[data-bar="'+bar*groups()+'"]')
+ const block=score.querySelector('[data-bar="'+firstBlock(bar)+'"]')
  const top=block.getBoundingClientRect().top-$('.player').offsetHeight-12
  window.scrollBy({top,behavior:'instant'})
 }
@@ -65,7 +63,7 @@ function sectionPicker(){
   const name=song.sections?.[bar]
   const row=document.createElement('div')
   row.className='sectionRow'
-  row.innerHTML='<button data-go="'+bar+'"><small>'+(bar+1)+'</small><strong></strong><time>'+time(firstPass(sectionStep(bar))*step())+'</time></button>'
+  row.innerHTML='<button data-go="'+bar+'"><small>'+(bar+1)+'</small><strong></strong><time>'+time(secondsAt(firstPass(sectionStep(bar))))+'</time></button>'
   const button=row.firstElementChild
   button.querySelector('strong').textContent=name||'Start'
   button.setAttribute('aria-label',(name||'Start')+', bar '+(bar+1))

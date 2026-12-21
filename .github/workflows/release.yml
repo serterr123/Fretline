@@ -44,7 +44,7 @@ jobs:
           file="build/Fretline-$CODE.apk"
           cp release/Fretline.apk "$file"
           gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "Fretline $tag" \
-            --notes "Tap the tab in View to seek. Follow the highlighted measure and toggle Dark mode from the pick menu. In Edit, use the sliders beside a track to change tuning or sound. Connect a read-only tab folder or export all tracks to MIDI from the pick menu. Update in place to keep your tabs." --latest
+            --notes "Choose Landscape in the pick menu. Practice with an accented metronome and optional one- or two-bar count-in. In Edit, tap a bar number to change meter, tempo, repeats and endings. Reimport older source files as new tabs to recover timing changes. Update in place to keep your tabs." --latest
           expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
           actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[0].digest')
           test "$actual" = "$expected"

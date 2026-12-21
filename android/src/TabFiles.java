@@ -2,6 +2,7 @@ package app.fretline.tabs;
 
 import android.app.Activity;
 import android.content.*;
+import android.content.pm.ActivityInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -54,6 +55,21 @@ public final class TabFiles {
             int flags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             int ui=decor.getSystemUiVisibility();
             decor.setSystemUiVisibility(dark?ui&~flags:ui|flags);
+        });
+    }
+    @JavascriptInterface public String orientation(){
+        return prefs.getString("orientation","auto");
+    }
+    @JavascriptInterface public void setOrientation(String mode){
+        int orientation;
+        if("landscape".equals(mode))orientation=ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        else if("portrait".equals(mode))orientation=ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        else if("auto".equals(mode))orientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        else return;
+        host.runOnUiThread(()->{
+            if(!alive())return;
+            host.setRequestedOrientation(orientation);
+            prefs.edit().putString("orientation",mode).apply();
         });
     }
     @JavascriptInterface public boolean connected(){return prefs.contains("tree");}

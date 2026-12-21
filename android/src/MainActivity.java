@@ -58,6 +58,7 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         files=new TabFiles(this,web);
+        if(!"auto".equals(files.orientation()))files.setOrientation(files.orientation());
         web.addJavascriptInterface(files,"FretlineFiles");
         // Numbered, packaged audio presets for the offline page.
         web.addJavascriptInterface(new Object(){

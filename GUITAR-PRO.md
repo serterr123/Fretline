@@ -1,4 +1,4 @@
-# Guitar Pro features in Fretline 0.3.12
+# Guitar Pro features in Fretline 0.3.13
 
 The biggest improvement for a fast riff comes from keeping its original timing. A denser grid alone still rounds a slightly early or late pick stroke. Fretline now stores the difference between the displayed position and the original note start, and uses that difference during playback.
 
@@ -22,18 +22,18 @@ This review covers the musical tools and workflow relevant to a phone tab editor
 | --- | --- | --- |
 | Fretted instruments | Editable tab, chords, tuning presets, per-string tuning and imported capo, bass and extended-range strings | Capo editor, alternate fingerings, string reassignment and transposition |
 | Rhythm | Whole through 32nd lengths, dotted duration, eighths, triplets, sixteenths and 32nds, imported timing offsets | Independent voices, rest symbols, ties as editable notation, grace-note placement, arbitrary and nested tuplets |
-| Song structure | Starting tempo and meter, editable tempo, seek, bar navigation, section headings and jumps, and simple repeat playback | Tempo changes, mixed meters, pickups, swing settings, repeat editing, alternate endings, segno and coda |
+| Song structure | Tempo changes, mixed meters, seek, section navigation, editable repeats and first and second endings | Gradual tempo ramps, nested repeats, pickup editing, swing settings, segno and coda |
 | Fretting hand | Hammer-on, pull-off, trill with second fret, light and hard vibrato, bend and release presets, pre-bends, shift and legato slides, slides into and out of notes | Freehand curves, pick slides and fret noise |
 | Picking hand | Tapping, tremolo picking, tremolo-bar pitch curves, chords, palm mute and PM ranges | Pick direction, brush strokes, rasgueado, slap and pop |
 | Attack and sustain | Dead strings, ghost notes, accents, staccato, let ring, imported velocity | Editable dynamic levels, heavy accent distinction, crescendo, decrescendo, fades and volume swells |
 | Harmonics | Ordinary pitched notes can play | Natural, artificial, pinch, tapped and semi-harmonic fingering and sound |
 | Notation and layout | Dark mode, measure highlight, tab zoom, string names, bar numbers, technique marks, drum grid | Standard notation, beaming, chord diagrams, fingerings, lyrics, text, page layout and print settings |
 | Multitrack | Instrument switching, volume, mute, solo, track overview and 128 General MIDI programs plus a drum kit | Add and reorder instruments, drum-note editing, pan, effect sends, patch changes, amp and pedal models |
-| Practice | Start from a tapped position, change tempo, isolate an instrument | A–B loop, metronome, count-in, progressive speed trainer, tuner, scale and chord tools, fretboard or piano display |
+| Practice | Start from a tapped position, change tempo, isolate an instrument, metronome and count-in | A–B loop, progressive speed trainer, tuner, scale and chord tools, fretboard or piano display |
 | Editing and files | Local library, undo, ASCII tab paste, folder access, MIDI export, MIDI and GP3–GP8 import | Redo, passage copy/paste, GP5.2 export, portable backup, audio, PDF, MusicXML and image export |
 | Later Guitar Pro workflows | Local sample playback | Synced audio tracks, input monitoring, signature sound chains and online sheet-music services |
 
-**Recommended next work.** First, keep tempo and meter changes and play repeat endings correctly, since they affect an entire song. Next, add harmonics and grace notes. For practice, an A–B loop with count-in and gradual speed increases would let a player rehearse a difficult passage without touching the phone after each pass.
+**Recommended next work.** Add harmonics and grace notes. For practice, an A–B loop with count-in and gradual speed increases would let a player rehearse a difficult passage without touching the phone after each pass.
 
 ## Checks and boundaries
 
@@ -41,7 +41,7 @@ This review covers the musical tools and workflow relevant to a phone tab editor
 - The expression test imports an original GP score with both vibrato widths, slides, a bend and a tremolo-bar dip. It verifies the pitch changes, checks new slides across bar lines and tests the controls at phone sizes.
 
 - A generated GP5 score at 100 BPM contains an eight-attack trill, four tremolo strokes, eight individual 32nds, vibrato, a ghost note and let ring. A second score checks a dead string. A separate three-track MIDI test checks slightly early and late notes before and after switching tracks.
-- Timing offsets preserve note positions relative to the starting beat. The app still uses one tempo and meter. Nested repeats and alternate endings play once. Some overlapping notes can share a grid position, and manual beat changes deliberately move notes onto the new grid.
+- Timing offsets preserve note positions relative to the starting beat. Tempo and meter changes follow the written positions. Unsupported nested repeats play once. Some overlapping notes can share a grid position, and manual beat changes deliberately move notes onto the new grid.
 - Techniques use Fretline's offline samples and audio processing. Very short notes may allow only one stroke at the chosen speed. Repeated notes stop at the next note on the same string and are limited to 128 attacks per written note.
 
 ## Sources

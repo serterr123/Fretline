@@ -1,16 +1,18 @@
 // The transport stays on the imported time grid. A track can subdivide one
 // quarter-note beat without shifting later notes or the other instruments.
 function noteId(b,c,s,n=rows()){
- const w=gridWidth()
+ return slotId(blockStart(b),gridWidth(b),b,c,s,n)
+}
+function slotId(start,w,b,c,s,n){
  // Reserve a separate range for 32nds so existing 0.3.6 keys still work.
  if(c>=3*w)return 'x'+b+'-'+c+'-'+s
- return c<w?(b*w+c)*n+s:-1-((b*2*w+c-w)*n+s)
+ return c<w?(start+c)*n+s:-1-((start*2+c-w)*n+s)
 }
 function beatSlots(track,b){
- const w=gridWidth(),base=song.div||2,slots=[]
+ const w=gridWidth(b),base=song.div||2,slots=[]
  for(let c=0;c<w;){
-  const step=b*w+c
-  const size=Math.min(w-c,base-step%base)
+  const step=blockStart(b)+c
+  const size=Math.min(w-c,base-(song.layout?c:step)%base)
   const whole=size===base
   const count=whole?(track.grids?.[step]||base):size
   for(let j=0;j<count;j++){
@@ -97,7 +99,7 @@ function pitchRows(track,first,count){
  }
  if(!raised.size)return ''
  const heights=Array.from({length:rows()},(_,s)=>raised.has(s)?'calc(var(--height) + var(--rise))':'var(--height)')
- return ' style="--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+'"'
+ return ' style="--raised:'+raised.size+';--rowSizes:'+heights.join(' ')+';--firstRise:'+(raised.has(0)?'var(--rise)':'0px')+'"'
 }
 // Keep pitch reversals, skip redundant points and show the held part of a
 // pre-bend with a dashed line. Playback still uses the complete source curve.
@@ -171,16 +173,16 @@ function rhythmLane(track,b,slots,bar){
  let html=''
  for(const slot of slots){
   const {c,left:at,count,j,whole,width:span}=slot
-  const pos='left:'+100*at/gridWidth()+'%;'
+  const pos='left:'+100*at/gridWidth(b)+'%;'
   if(whole&&j===0&&count===3)
-   html+='<b class="triplet" style="'+pos+'width:'+100*span*count/gridWidth()+'%">3</b>'
+   html+='<b class="triplet" style="'+pos+'width:'+100*span*count/gridWidth(b)+'%">3</b>'
   const labels=new Set()
   if(track.fx)for(let s=0;s<bar.length;s++){
    const fx=track.fx[noteId(b,c,s)]
    if(fx?.len)labels.add(lengthLabel(fx.len)+(fx.dotted?'·':''))
    else if(fx?.dotted)labels.add('·')
   }
-  if(labels.size)html+='<em style="'+pos+'width:'+100*span/gridWidth()+'%">'+(labels.size>1?'mix':[...labels][0])+'</em>'
+  if(labels.size)html+='<em style="'+pos+'width:'+100*span/gridWidth(b)+'%">'+(labels.size>1?'mix':[...labels][0])+'</em>'
  }
  return html?'<div class="rhythmLane">'+html+'</div>':''
 }
