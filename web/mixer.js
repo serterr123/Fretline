@@ -323,6 +323,8 @@ function setCompactMix(value){
 function switchPart(i,fromSwipe=false){
  const all=tracks()
  if(!all[i]||i===(song.selected||0))return
+ // No channels yet means playback is still loading its sounds.
+ if(channels.length)schedule(1.5)
  closePad();clearSelection();clip=null
  song.selected=i;historyStack=[];redoStack=[];save()
  draw(false,false,true);refreshMix();showCursor(cursor,true)

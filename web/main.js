@@ -264,7 +264,7 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
   snapshot={slots:printedSlots,all:measureCache,lines:arrangeMeasures(track,measureCache,layoutWidth),width:layoutWidth}
  }
  recentLayouts.set(track,snapshot)
- if(recentLayouts.size>3)recentLayouts.delete(recentLayouts.keys().next().value)
+ if(recentLayouts.size>8)recentLayouts.delete(recentLayouts.keys().next().value)
  renderSheet(snapshot.lines);sectionHeaders();headline();showCursor(cursor);markLoop()
  if(rangeStart!==null)markRangeStart()
  if(refreshMixer)warmSounds()
@@ -445,11 +445,13 @@ function jump(n){
  if(was)start(false)
  else rememberPosition()
 }
-function schedule(){
+// Audio is queued a short way ahead. Ask for more before work that will
+// keep the main thread busy, such as drawing another instrument.
+function schedule(ahead=.18){
  if(!playing)return
  const now=context.currentTime
- scheduleClicks(now)
- while(scheduled<loopEnd()&&origin+secondsAt(scheduled)<now+.18){
+ scheduleClicks(now,ahead)
+ while(scheduled<loopEnd()&&origin+secondsAt(scheduled)<now+ahead){
   const at=scheduled++,i=writtenAt(at),skip=Math.max(0,scheduledStart-at)
   if(origin+secondsAt(at+skip)<now-.12)continue
   // The note engine describes durations at the base BPM. Convert both
@@ -568,7 +570,7 @@ function writeTitle(create){
 const menu=$('#menu')
 if(window.FretlineFiles?.setOrientation){
  const orientation=$('#orientation')
- orientation.hidden=false
+ $('#orientationRow').hidden=false
  orientation.value=window.FretlineFiles.orientation()
  orientation.onchange=()=>{
   menu.close()
@@ -603,7 +605,7 @@ if(location.origin==='https://appassets.androidplatform.net'){
  updates.className='appUpdates'
  updates.href='https://appassets.androidplatform.net/updates'
  updates.innerHTML=icon('import')+'App updates'
- menu.append(updates)
+ $('#menuApp').append(updates)
  updates.onclick=()=>menu.close()
 }
 $('#library').onclick=()=>{

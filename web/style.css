@@ -27,11 +27,16 @@ h1,h2,p{margin:0}
 #play{height:42px;min-width:95px;font-size:15px;border-radius:24px}
 #menu{width:min(360px,94%);padding:14px}
 #menu .row{padding-left:9px}
-#menu .actions{display:grid;gap:0}
-#menu .actions button{height:48px;gap:12px;justify-content:flex-start;font-size:15px;padding:0 10px}
+#menu h3{margin:0 0 4px;padding:0 9px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--soft)}
+#menu section+section{margin-top:9px;border-top:1px solid var(--edge);padding-top:9px}
+#menu .actions{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#menu .actions button{height:48px;gap:8px;justify-content:flex-start;font-size:14px;padding:0 9px;text-align:left;line-height:1.2}
 #menu .actions i{color:var(--link)}
-.menuSong{padding:10px 12px;border-radius:10px;background:var(--chip);overflow-wrap:anywhere;margin:9px 0}
+#menu .menuSong{padding:10px 12px;border:0;border-radius:10px;background:var(--chip);overflow-wrap:anywhere;margin-top:9px}
 .menuSong small{color:var(--link);display:block;margin-top:3px}
+.menuSong .actions{margin-top:8px}
+#menu .menuSong .actions button{background:var(--surface);justify-content:center}
+#orientationRow:not([hidden]){display:flex;align-items:center;justify-content:space-between;padding:4px 10px;font-weight:650}
 .square{width:40px;padding:0}
 .timeline{flex:1;gap:17px;margin:0 24px 0 11px;min-width:0}
 time{font-variant-numeric:tabular-nums;font-weight:610;font-size:14px;color:var(--soft)}
@@ -410,7 +415,7 @@ body:not(.editing) .beat{display:none}
 #barForm p{font-size:13px;margin:10px 0;line-height:1.45}
 #barForm #err{color:var(--danger,#d14550)}
 .editing .number{box-shadow:inset 0 0 0 1px var(--edge)}
-#orientation:not([hidden]){margin-left:auto;max-width:45%;background:var(--chip);color:var(--link);font-size:13px;font-weight:650;border:0;border-radius:8px;height:38px;padding:0 6px}
+#orientation{background:var(--chip);color:var(--link);font-size:13px;font-weight:650;border:0;border-radius:8px;height:38px;padding:0 6px}
 @media(orientation:landscape) and (max-height:500px){
  :root{--height:25px;--label:24px}
  .wrap{width:100%}
@@ -434,12 +439,18 @@ body:not(.editing) .beat{display:none}
 }
 @media(orientation:landscape) and (max-height:500px) and (min-width:560px){
  #menu{width:min(720px,97%);padding:10px}
- #menu[open]{display:grid;grid-template-columns:42% 1fr;column-gap:12px;align-items:center}
- #menu .row{grid-column:1/-1}
- #menu .actions{grid-area:2/2/8/3}
- #menu .actions button{height:35px;font-size:14px}
- #menu .appUpdates{margin:0;grid-column:1}
- .menuSong{margin:4px 0}
+ #menu[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start;align-items:start}
+ #menu .menuHead{grid-column:1/-1}
+ #menu .menuSong{grid-area:2/1;margin:0;padding-block:6px}
+ #menu .menuTabs{grid-area:3/1}
+ #menu .menuApp{grid-area:4/1/5/3;margin-top:5px;padding-top:5px}
+ #menu .menuApp h3{display:none}
+ #menu .menuView{grid-area:2/2/4/3;margin:0;border:0;padding:0}
+ #menu :is(#theme,#notationToggle){height:36px}
+ #menu #zoomControl{margin-block:2px}
+ #menu #zoomControl button{height:34px}
+ #menu .actions button{height:36px}
+ #menu .appUpdates{margin:0;min-height:36px}
  #pad .techniques button{font-size:12px}
  #pad .padOptions{grid-template-columns:44px repeat(4,minmax(0,1fr))}
  #pad .lengths{grid-template-columns:44px repeat(7,minmax(0,1fr))}
@@ -715,10 +726,9 @@ body:not(.mixOpen) #miniMix{display:none}
  #body:has(#catalog)>.row{grid-column:span 2}
  #body:has(#catalog) #list{max-height:64dvh}
 }
-.tourLinks{display:flex;gap:6px;border-top:1px solid var(--edge);padding:7px 0}
+.tourLinks{display:flex;gap:6px;padding-bottom:4px}
 .tourLinks button{flex:1;padding:0 3px;color:var(--link);font-size:14px;gap:6px}
 .tourLinks svg{width:17px}
-@media(max-height:500px) and (orientation:landscape){#menu .tourLinks{grid-column:1;padding:2px 0}}
 html:has(#tour[open]){overflow:hidden}
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;margin:0;border:none;background:transparent;box-shadow:none;border-radius:0}
 #tour::backdrop{background:transparent}
@@ -743,7 +753,7 @@ html:has(#tour[open]){overflow:hidden}
  #tourNext,.tourActions button{height:38px}
 }
 .tourActions [hidden]{display:none}
-#installPanel{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1;border-top:1px solid var(--edge);padding:8px 2px 0}
+#installPanel{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 0}
 #installApp{background:var(--chip);color:var(--link);font-size:14px;flex:none}
 #installApp[hidden]{display:none}
 #offlineState{font-size:13px;color:var(--soft)}
@@ -790,7 +800,9 @@ html:has(#tour[open]){overflow:hidden}
 }
 @media(max-height:790px) and (orientation:portrait){
  #menu{padding-block:8px;max-height:92dvh}
- #menu .menuSong{padding-block:6px;margin-block:5px}
+ #menu .menuSong{padding-block:6px;margin-top:5px}
+ #menu section+section{margin-top:5px;padding-top:5px}
+ #menu .actions button{height:48px}
  #menu #zoomControl{margin-block:4px}
  #menu .tourLinks{padding-block:4px}
 }

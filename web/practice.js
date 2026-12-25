@@ -43,7 +43,7 @@ function alignClick(position){
  const {at,bar}=runs[clickBar],{span}=pulse(bar)
  nextClick=at+Math.ceil((position-at)/span-.000001)*span
 }
-function scheduleClicks(now){
+function scheduleClicks(now,ahead){
  if(!practice.click)return
  const {runs}=timeline()
  while(clickBar<runs.length){
@@ -51,7 +51,7 @@ function scheduleClicks(now){
   if(nextClick>=run.end-.000001){nextClick=run.end;clickBar++;continue}
   if(ab&&nextClick>=ab.end)return
   const when=origin+secondsAt(nextClick)
-  if(when>now+.18)break
+  if(when>now+ahead)break
   if(when>=now-.025)playClick(Math.max(when,now),nextClick===run.at,true)
   nextClick+=pulse(run.bar).span
  }

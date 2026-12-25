@@ -3,7 +3,7 @@ function browserInstall(){
  const panel=document.createElement('div')
  panel.id='installPanel'
  panel.innerHTML='<button id="installApp">Install Fretline</button><small id="offlineState" role="status"></small>'
- menu.append(panel)
+ $('#menuApp').append(panel)
  const state=$('#offlineState'),button=$('#installApp')
  let promptInstall
  function standalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone}
