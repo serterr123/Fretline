@@ -21,5 +21,7 @@ if 'RELEASE_NUMBER' in os.environ:
     root=doc.getroot()
     ns='{http://schemas.android.com/apk/res/android}'
     root.set(ns+'versionCode',str(3+n))
-    root.set(ns+'versionName',f'0.3.{n}')
+    if n==21:
+        raise ValueError('Build 24 is reserved for the Play rehearsal')
+    root.set(ns+'versionName',f'0.4.{n-22}' if n>=22 else f'0.3.{n}')
 doc.write(target/'AndroidManifest.xml',encoding='utf-8')

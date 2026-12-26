@@ -29,7 +29,7 @@ public final class TabFiles {
     private final ExecutorService queue=Executors.newSingleThreadExecutor();
     private final ArrayList<Entry> path=new ArrayList<>(), entries=new ArrayList<>();
     private byte[] pending;
-    private int selecting;
+    private int selecting,incoming;
     private static final class Entry {
         final String id,name;
         final boolean directory;
@@ -114,11 +114,58 @@ public final class TabFiles {
                 if(path.isEmpty())path.add(new Entry(DocumentsContract.getTreeDocumentId(tree),"My folder",true));
                 if(index>=0){
                     Entry item=entries.get(index);
-                    if(!item.directory){readFile(request,tree,item);return;}
+                    if(!item.directory){readFile(request,DocumentsContract.buildDocumentUriUsingTree(tree,item.id),item.name);return;}
                     path.add(item);
                 }else if(index==-2&&path.size()>1)path.remove(path.size()-1);
                 list(request,tree);
             }catch(Exception e){fail(request,"Couldn’t open this item. Check folder access or reconnect.");}
+        });
+    }
+    // Keep document IDs in the native layer and bound work for large libraries.
+    private volatile int scanRequest;
+    @JavascriptInterface public void cancelScan(){scanRequest=0;}
+    @JavascriptInterface public void subfolders(int request){
+        scanRequest=request;
+        queue.execute(()->{
+            try{
+                Uri tree=Uri.parse(prefs.getString("tree",""));
+                Entry current=path.get(path.size()-1);
+                ArrayList<Entry> dirs=new ArrayList<>(),found=new ArrayList<>();
+                java.util.HashSet<String> seen=new java.util.HashSet<>();
+                seen.add(current.id);
+                dirs.add(new Entry(current.id,"",true));
+                JSONArray rows=new JSONArray();
+                String[] columns={Document.COLUMN_DOCUMENT_ID,Document.COLUMN_DISPLAY_NAME,Document.COLUMN_MIME_TYPE};
+                boolean partial=false;
+                int chars=0;
+                scan: for(int i=0;i<dirs.size();i++){
+                    if(scanRequest!=request)return;
+                    Entry dir=dirs.get(i);
+                    Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,dir.id);
+                    try(Cursor c=host.getContentResolver().query(children,columns,null,null,null)){
+                        if(c==null){partial=true;continue;}
+                        while(c.moveToNext()){
+                            if(scanRequest!=request)return;
+                            String id=c.getString(0),name=c.getString(1);
+                            if(id==null||name==null)continue;
+                            String relative=dir.name+name;
+                            if(relative.length()>1024){partial=true;continue;}
+                            if(Document.MIME_TYPE_DIR.equals(c.getString(2))){
+                                if(dirs.size()>=256){partial=true;continue;}
+                                if(seen.add(id))dirs.add(new Entry(id,relative+"/",true));
+                            }else if(name.matches("(?i).+[.](mid|midi|gp[3-8x]?)")){
+                                if(found.size()>=5000||(chars+=relative.length())>400000){partial=true;break scan;}
+                                rows.put(new JSONObject().put("index",found.size()).put("name",relative));
+                                found.add(new Entry(id,name,false));
+                            }
+                        }
+                    }catch(RuntimeException e){partial=true;}
+                }
+                if(scanRequest!=request)return;
+                entries.clear();entries.addAll(found);
+                send(request,new JSONObject().put("name",current.name).put("recursive",true)
+                    .put("partial",partial).put("rows",rows).toString());
+            }catch(Exception e){fail(request,"Can’t scan this folder. Reconnect it or try a smaller folder.");}
         });
     }
     private void list(int request,Uri tree)throws Exception{
@@ -140,8 +187,23 @@ public final class TabFiles {
         }
         send(request,new JSONObject().put("name",current.name).put("up",path.size()>1).put("rows",rows).toString());
     }
-    private void readFile(int request,Uri tree,Entry item)throws Exception{
-        Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,item.id);
+    void receive(Uri uri){
+        cancelScan();
+        int request=--incoming;
+        send(request,"{incoming:true}");
+        queue.execute(()->{
+            String name="Shared tab";
+            try(Cursor c=host.getContentResolver().query(uri,
+                    new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+                if(c!=null&&c.moveToFirst()&&!c.isNull(0))name=c.getString(0);
+            }catch(RuntimeException ignored){}
+            try{
+                if(name.length()>256)name=name.substring(name.length()-256);
+                readFile(request,uri,name);
+            }catch(Exception e){fail(request,"Can’t read this attachment. Save it to Files and use Open a tab.");}
+        });
+    }
+    private void readFile(int request,Uri uri,String name)throws Exception{
         try(InputStream input=host.getContentResolver().openInputStream(uri)){
             if(input==null)throw new IOException();
             byte[] buf=new byte[48*1024];
@@ -152,7 +214,7 @@ public final class TabFiles {
                 send(request,"{chunk:'"+Base64.encodeToString(buf,0,n,Base64.NO_WRAP)+"'}");
             }
         }
-        send(request,new JSONObject().put("file",item.name).toString());
+        send(request,new JSONObject().put("file",name).toString());
     }
     private void send(int request,String json){
         String js="window.folderReply("+request+","+json.replace("\u2028","\\u2028").replace("\u2029","\\u2029")+")";
@@ -212,5 +274,5 @@ public final class TabFiles {
             });
         }
     }
-    void destroy(){queue.shutdownNow();}
+    void destroy(){cancelScan();queue.shutdownNow();}
 }

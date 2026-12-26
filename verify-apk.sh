@@ -18,13 +18,13 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
             raise SystemExit('Incorrect sound asset '+clip)
 PYVERIFY
 "$tools/aapt2" dump badging "$apk" > build/package.txt
-pattern="^package: name='app[.]fretline[.]tabs' versionCode='([1-9][0-9]{0,8})' versionName='0[.]3[.]([1-9][0-9]{0,8})'"
+pattern="^package: name='app[.]fretline[.]tabs' versionCode='([1-9][0-9]{0,8})' versionName='0[.]4[.](0|[1-9][0-9]{0,7})'"
 [[ $(head -1 build/package.txt) =~ $pattern ]]
 code=${BASH_REMATCH[1]}
 number=${BASH_REMATCH[2]}
-test "$code" -eq "$((3+number))"
-echo "Verified Fretline 0.3.$number (build $code)"
+test "$code" -eq "$((25+number))"
+echo "Verified Fretline 0.4.$number (build $code)"
 if [[ -n ${GITHUB_ENV:-} ]]; then
   echo "CODE=$code" >> "$GITHUB_ENV"
-  echo "VERSION=0.3.$number" >> "$GITHUB_ENV"
+  echo "VERSION=0.4.$number" >> "$GITHUB_ENV"
 fi

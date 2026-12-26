@@ -1,11 +1,12 @@
 """Exercise both grips with Android-style touch events, including rotation."""
 from pathlib import Path
+from editor_fixture import editor_session
 from playwright.sync_api import sync_playwright
 folder=Path(__file__).resolve().parents[1]/'build'
 with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':360,'height':750},is_mobile=True,has_touch=True,device_scale_factor=1)
- page.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
+ page.add_init_script(editor_session)
  errors=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.set_default_timeout(12000)
@@ -51,6 +52,20 @@ with sync_playwright() as pw:
   drag(box['x']+box['width']/2,box['y']+box['height']/2,0,dy)
   actual=page.locator('#mixResize').get_attribute('aria-valuenow')
   assert int(actual)==expected,(actual,expected,errors)
+ grip=page.locator('#mixResize')
+ box=grip.bounding_box()
+ assert box['width']>=128 and box['height']>=44
+ page.screenshot(path=folder/'mixer041.png')
+ # Near-edge grabs, short pulls and taps should all work.
+ drag(box['x']+8,box['y']+12,0,-12)
+ assert grip.get_attribute('aria-valuenow')=='4'
+ box=grip.bounding_box()
+ drag(box['x']+box['width']-8,box['y']+32,0,12)
+ assert grip.get_attribute('aria-valuenow')=='3'
+ grip.tap()
+ assert page.is_hidden('#trackList')
+ grip.tap()
+ assert page.is_visible('#trackList')
  resize(-68,5)
  page.reload()
  assert page.evaluate('practice.click&&!practice.follow&&practice.bars===2&&$("#trackList").offsetHeight===170')

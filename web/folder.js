@@ -9,7 +9,7 @@ function folderFrame(){
  dialog('Tab folder','<div class="folderHeader"></div><div id="folderBody"></div><div class="sectionActions"><button id="detach">Disconnect</button><button class="primary" id="connect">Choose folder</button></div>')
  $('#detach').hidden=!tabFiles?.connected()&&!browserTabs.length
  $('#detach').onclick=()=>{
-  if(tabFiles)tabFiles.disconnect(++folderRequest)
+  if(tabFiles){tabFiles.cancelScan?.();tabFiles.disconnect(++folderRequest)}
   else {browserTabs=[];folderLabel();modal.close()}
  }
  $('#connect').onclick=chooseFolder
@@ -17,6 +17,7 @@ function folderFrame(){
 function chooseFolder(){
  if(tabFiles){
   folderParts=[]
+  tabFiles.cancelScan?.()
   tabFiles.chooseFolder(++folderRequest)
  }else{
   const input=document.createElement('input')
@@ -37,7 +38,17 @@ function showBrowserTabs(){
  folderLabel()
  showFolder({name:'Selected tabs',rows:browserTabs.map((f,index)=>({index,name:f.webkitRelativePath||f.name}))})
 }
-function showFolder({name,rows,up}){
+let folderQuery=''
+function scanFolder(query){
+ folderQuery=query
+ $('#folderBody').innerHTML='<p role="status">Finding tabs in subfolders…</p><button id="stopScan">Cancel</button>'
+ $('#stopScan').onclick=()=>{tabFiles.cancelScan();browseFolder(-1)}
+ tabFiles.subfolders(++folderRequest)
+}
+modal.addEventListener('close',()=>{
+ if(!modal.open){tabFiles?.cancelScan?.();folderParts=[]}
+})
+function showFolder({name,rows,up,recursive=false,partial=false}){
  folderFrame()
  const head=$('.folderHeader')
  if(up){
@@ -52,27 +63,75 @@ function showFolder({name,rows,up}){
  filter.setAttribute('aria-label',filter.placeholder)
  const list=document.createElement('div')
  list.className='folderList'
- body.append(filter,list)
- rows.sort((a,b)=>Number(!!b.dir)-Number(!!a.dir)||a.name.localeCompare(b.name,undefined,{numeric:true}))
+ body.append(filter)
+ if(tabFiles?.subfolders){
+  const tools=document.createElement('div')
+  tools.className='row folderTools'
+  tools.innerHTML='<button id="deepSearch"></button><button id="refreshFolder">Refresh</button>'
+  tools.firstChild.textContent=recursive?'This folder only':'Include subfolders'
+  tools.firstChild.onclick=()=>recursive?browseFolder(-1):scanFolder(filter.value)
+  tools.lastChild.onclick=()=>recursive?scanFolder(filter.value):browseFolder(-1)
+  body.append(tools)
+  if(recursive)filter.value=folderQuery
+ }
+ if(partial){
+  const warning=document.createElement('p')
+  warning.textContent='Some folders were unavailable or too large. Open a smaller folder for more results.'
+  body.append(warning)
+ }
+ body.append(list)
+ rows.sort((a,b)=>Number(!!b.dir)-Number(!!a.dir)||collator.compare(a.name,b.name))
  function drawFiles(){
-  const found=rows.filter(row=>row.name.toLowerCase().includes(filter.value.trim().toLowerCase()))
+  const terms=searchKey(filter.value).split(/\s+/).filter(Boolean)
+  const found=rows.filter(row=>terms.every(word=>searchKey(row.name).includes(word)))
   list.replaceChildren()
   if(!found.length)list.textContent=rows.length?'No matches.':'No MIDI or Guitar Pro files found.'
-  for(const row of found){
+  let offset=0
+  function page(){
+   for(const row of found.slice(offset,offset+80)){
    const button=document.createElement('button')
    button.innerHTML=icon(row.dir?'folder':'note')
    const text=document.createElement('span');text.textContent=row.name
    button.append(text)
    button.onclick=()=>tabFiles?browseFolder(row.index):readScoreFile(browserTabs[row.index])
    list.append(button)
+   }
+   offset+=80
+   if(offset<found.length){
+    const more=document.createElement('button')
+    more.textContent='Show more · '+(found.length-offset)+' remaining'
+    more.onclick=()=>{more.remove();page()}
+    list.append(more)
+   }
   }
+  page()
   list.scrollTop=0
  }
  filter.oninput=drawFiles;drawFiles()
 }
+let sharedRequest=0
 window.folderReply=(request,result)=>{
+ if(request<0&&result.incoming){
+  importJob++
+  sharedRequest=request
+  folderParts=[]
+  if(tour.open)tour.close()
+  if(menu.open)menu.close()
+  if(playback.open)playback.close()
+  if(fullSheet)setFull(false)
+  dialog('Opening shared tab','<p id="incomingFile">Reading the attachment…</p>')
+  return
+ }
  folderLabel()
- if(request!==folderRequest||!modal.open||!$('#folderBody'))return
+ if(!modal.open)return
+ if(request<0){
+  if(request!==sharedRequest||!$('#incomingFile'))return
+  if(result.error){
+   folderParts=[]
+   $('#incomingFile').textContent=result.error
+   return
+  }
+ }else if(request!==folderRequest||!$('#folderBody'))return
  if(result.detached){modal.close();return}
  if(result.cancelled)return
  if(result.chunk!=null){

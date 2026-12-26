@@ -58,27 +58,51 @@ function initMixGrip(){
   save()
   if(!list.hidden)$('#mixer').style.setProperty('--pos',Math.min(100,cursor*100/length())+'%')
  }
- grip.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return
-  drag={id:e.pointerId,y:e.clientY,start:list.offsetHeight,row:mixLimits().row}
-  grip.setPointerCapture(e.pointerId)
- }
- grip.onpointermove=e=>{
-  if(drag?.id!==e.pointerId||Math.abs(drag.y-e.clientY)<4&&!drag.moved)return
-  drag.moved=true
-  set(Math.round((drag.start+drag.y-e.clientY)/drag.row))
- }
- grip.onlostpointercapture=()=>{
+ function finish(){
+  grip.classList.remove('grabbing')
   if(drag?.moved)commit()
   drag=null
  }
+ function move(e){
+  if(drag?.id!==e.pointerId)return
+  const dy=drag.y-e.clientY
+  if(!drag.moved&&Math.abs(dy)<8)return
+  drag.moved=true
+  // A short deliberate pull should change at least one row.
+  const delta=Math.abs(dy)<8?0:Math.sign(dy)*Math.max(1,Math.round(Math.abs(dy)/drag.row))
+  const target=drag.start+delta
+  if(target!==drag.last){set(target);drag.last=target}
+ }
+ // A short touch drag can end over a button that just moved underneath
+ // the finger. Pointerup handles the tap, so suppress the synthetic click.
+ grip.addEventListener('touchend',e=>e.preventDefault(),{passive:false})
+ grip.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||drag)return
+  const row=mixLimits().row,start=Math.round(list.offsetHeight/row)
+  drag={id:e.pointerId,y:e.clientY,x:e.clientX,start,row,last:start}
+  grip.classList.add('grabbing')
+  grip.setPointerCapture(e.pointerId)
+ }
+ grip.onpointermove=move
+ grip.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return
+  move(e)
+  if(!drag.moved&&Math.abs(drag.x-e.clientX)<8)$('#toggleMix').click()
+  finish()
+ }
+ grip.onpointercancel=grip.onlostpointercapture=e=>{if(drag?.id===e.pointerId)finish()}
  grip.onkeydown=e=>{
+  if(e.key===' '||e.key==='Enter'){
+   e.preventDefault();e.stopPropagation()
+   if(!e.repeat)$('#toggleMix').click()
+   return
+  }
   const n=Number(grip.getAttribute('aria-valuenow'))
   const next={ArrowUp:n+1,ArrowDown:n-1,Home:0,End:mixLimits().max}[e.key]
   if(next==null)return
   e.preventDefault();set(next);commit()
  }
- window.addEventListener('resize',()=>{drag=null;fitMixer()})
+ window.addEventListener('resize',()=>{finish();fitMixer()})
 }
 function expandMix(open){
  document.body.classList.toggle('mixOpen',open)

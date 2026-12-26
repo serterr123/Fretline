@@ -143,7 +143,7 @@ function scoreBars(midi,until){
  if(midi.barMap)return midi.barMap
  const changes=midi.meters||[],map=[]
  let i=0,tick=0,m=midi.meter
- while(tick<until&&map.length<=256){
+ while(tick<until&&map.length<=MAX_BARS){
   while(changes[i]?.tick<=tick)m=changes[i++]
   const duration=Math.min(m.num*4*midi.ppq/m.den,(changes[i]?.tick??Infinity)-tick)
   if(!Number.isFinite(duration)||duration<=0)throw Error('Unsupported time signature.')
@@ -157,7 +157,7 @@ function scoreGrid(midi,notes){
  const warnings=[]
  const end=notes.reduce((at,n)=>Math.max(at,n.end||0,n.tick+1),1)
  const map=scoreBars(midi,end)
- if(map.length>256)throw Error('Choose a shorter part with up to 256 bars.')
+ if(map.length>MAX_BARS)throw Error('Choose a shorter part with up to '+MAX_BARS+' bars.')
  if(map.some(m=>m.num<1||m.den>32||m.duration<=0||m.duration>ppq*32))throw Error('Unsupported measure length or time signature.')
  const signature=meter.num+'/'+meter.den
  const bpm=Math.min(999,Math.max(4,midi.bpm))
@@ -291,7 +291,7 @@ function midiToTab(midi,partIndex,shift=0,grid=null){
  const measures=layout?grid.bars:Math.max(grid.bars,Math.ceil(last/width))
  const steps=layout?layout.starts.at(-1):measures*width
  const blockTotal=layout?layout.blocks.length-1:measures*groups
- if(measures>256||steps>8192)throw Error('Choose a shorter part with up to 256 bars and 8,192 steps.')
+ if(measures>MAX_BARS||steps>MAX_STEPS)throw Error('Choose a shorter part with up to ' + scoreLimit + '.')
  const bars=Array.from({length:blockTotal},(_,b)=>blank(blockSize(grid,b),rows))
  const held=Array(rows).fill(0),dynamics={},palm={},fx={}
  let position=3,kept=0
@@ -354,7 +354,7 @@ function arrangement(midi,source=midi.parts){
  const measures=layout?grid.bars:Math.max(grid.bars,Math.ceil(last/width))
  const steps=layout?layout.starts.at(-1):measures*width
  const blockTotal=layout?layout.blocks.length-1:measures*groups
- if(!measures||measures>256||steps>8192)throw Error('Choose a shorter song or import one part (up to 256 bars and 8,192 steps).')
+ if(!measures||measures>MAX_BARS||steps>MAX_STEPS)throw Error('Choose a shorter song or import one part (up to ' + scoreLimit + ').')
  if(rounded)warnings.push('Some notes sit between grid lines. Playback keeps their original timing.')
  const skipped=parts.reduce((sum,p)=>sum+(p.skipped||0),0)
  if(skipped)warnings.push(skipped+' muted or unsupported notes skipped.')

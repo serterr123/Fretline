@@ -16,7 +16,9 @@
  </div>
  <button id="theme" role="switch" aria-checked="false"><i data-i="moon"></i>Dark mode<span></span></button>
  <button id="notationToggle" role="switch" aria-checked="true"><i data-i="note"></i>Rhythm notation<span></span></button>
+ <button id="launchHome" role="switch" aria-checked="true"><i data-i="home"></i>Start on Home<span></span></button>
  <div class="actions">
+  <button id="goHome"><i data-i="home"></i>Home</button>
   <button id="library"><i data-i="library"></i>My tabs</button>
   <button id="import"><i data-i="import"></i>Import MIDI or Guitar Pro</button>
   <button id="folder"><i data-i="folder"></i><span>Connect folder</span></button>
@@ -107,7 +109,7 @@
 <aside id="mixer" aria-label="Instrument mixer">
  <div class="mixWrap">
   <div class="mixHead">
-   <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
+   <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" title="Drag to resize or tap to toggle tracks" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
    <button id="toggleMix" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg>Tracks <span id="trackCount"></span><i data-i="down"></i></button>
    <button id="focusName" aria-haspopup="dialog"></button><div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div><button id="miniMix" title="Compact mixer" aria-label="Compact mixer" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h14M3 13h14M8 2l2 2 2-2M8 18l2-2 2 2"/></svg></button><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
    <div id="tabMode" role="group" aria-label="Tab mode">

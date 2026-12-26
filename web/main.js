@@ -1,6 +1,7 @@
 'use strict'
 const $=q=>document.querySelector(q)
 const paths={
+ home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
  moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',
  folder:'M3 19V5h7l2 3h9v11H3Z',
  export:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
@@ -24,7 +25,7 @@ document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const key='fretline-v1',score=$('#score'),pad=$('#pad'),modal=$('#modal'),seek=$('#seek')
 let library
 try{library=JSON.parse(localStorage.getItem(key))}catch{}
-if(!library?.songs?.length)library={songs:[document.body.hasAttribute("data-hosted")?bandDemo():demo()],active:0}
+if(!library?.songs?.length)library={songs:[bandDemo()],active:0}
 let song=library.songs[library.active],cursor=0,selection=null,historyStack=[],lastLayout=0,noticeTimer
 let edited=false,playing=false,origin=0,scheduled=0,scheduledStart=0,clock,playingStep=-1
 function message(t){
@@ -545,10 +546,11 @@ function selectSong(i,alreadySaved=false){
  edited=false;library.active=i;song=library.songs[i];historyStack=[];redoStack=[];cursor=0;elapsedStep=0
  if(!alreadySaved){song.openedAt=Date.now();save()}
  modal.close();draw();window.scrollTo(0,0);restorePosition()
+ if(home.open)leaveHome()
 }
 function writeTitle(create){
  dialog(create?'New tab':'Rename tab','<form id="form"><label for="name">Tab name</label><input id="name" type="text" maxlength="64" required placeholder="Untitled riff">'+
- (create?'<label for="paste">Paste a six-string tab (optional)</label><textarea id="paste" maxlength="40000" rows="7" spellcheck="false" placeholder="e|----------------|&#10;B|----------0-----|&#10;G|--------0---0---|&#10;D|------2-------2-|&#10;A|----2-----------|&#10;E|--0-------------|"></textarea><p>Leave this blank to start with an empty bar. Pasted notes are spaced evenly in each bar. Use numbers, dashes and bar lines.</p>':'')+
+ (create?'<label for="paste">Paste a six-string tab (optional)</label><textarea id="paste" maxlength="160000" rows="7" spellcheck="false" placeholder="e|----------------|&#10;B|----------0-----|&#10;G|--------0---0---|&#10;D|------2-------2-|&#10;A|----2-----------|&#10;E|--0-------------|"></textarea><p>Leave this blank to start with an empty bar. Pasted notes are spaced evenly in each bar. Use numbers, dashes and bar lines.</p>':'')+
  '<p id="err" role="alert"></p><button class="primary wide">'+(create?'Create tab':'Save name')+'</button></form>')
  const field=$('#name')
  if(!create)field.value=song.name
@@ -560,7 +562,6 @@ function writeTitle(create){
   if(!create){song.name=name;save();headline();modal.close();return}
   try{
    const bars=$('#paste').value.trim()?parseTab($('#paste').value):[blank()]
-   if(bars.length>256)throw Error('Please paste up to 256 bars at a time.')
    library.songs.unshift({name,bars,bpm:96});selectSong(0)
   }catch(err){$('#err').textContent=err.message}
  }
@@ -611,7 +612,7 @@ $('#library').onclick=()=>{
  openCollection()
 }
 document.addEventListener('keydown',e=>{
- if(tour.open||playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
+ if(home.open||tour.open||playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(!editing)return
@@ -634,7 +635,7 @@ window.addEventListener('resize',()=>{
 })
 window.addEventListener('pagehide',()=>stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
-song.openedAt??=Date.now()
+if(!song.starter)song.openedAt??=Date.now()
 initMixer()
 initDrawer()
 initZoom()

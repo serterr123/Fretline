@@ -2,6 +2,7 @@
 from pathlib import Path
 from pad_tools import tap_tool
 import subprocess
+from editor_fixture import editor_session
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
 folder=base/'build'
@@ -16,7 +17,7 @@ require('fs').writeFileSync('build/techniques.gp',new a.exporter.Gp7Exporter().e
 with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport={'width':360,'height':720},is_mobile=True,has_touch=True)
- page.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
+ page.add_init_script(editor_session)
  errors=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.set_default_timeout(5000)

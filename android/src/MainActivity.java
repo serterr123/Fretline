@@ -16,6 +16,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private Updates updates;
     private TabFiles files;
+    private boolean pageReady;
     private static final int SCORE_FILE=23;
     private ValueCallback<Uri[]> pending;
     private void completePicker(Uri uri) {
@@ -32,6 +33,7 @@ public final class MainActivity extends Activity {
     private static final String PAGE="https://appassets.androidplatform.net/Fretline.html";
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        if(state!=null)setIntent(new Intent(Intent.ACTION_MAIN));
         updates=new Updates(this);
         web=new WebView(this);
         // A WebView can draw through its own padding. Size the entire viewport
@@ -101,6 +103,10 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient(){
+            @Override public void onPageFinished(WebView view,String url){
+                pageReady=true;
+                receiveScore();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
                 if(request.isForMainFrame() && request.hasGesture() &&
                    "https://appassets.androidplatform.net/updates".equals(request.getUrl().toString()))updates.settings();
@@ -124,8 +130,36 @@ public final class MainActivity extends Activity {
             web.loadDataWithBaseURL(PAGE,bytes.toString("UTF-8"),"text/html","UTF-8",null);
         } catch(IOException e){throw new IllegalStateException(e);}
     }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if(pageReady)receiveScore();
+    }
+    private void receiveScore(){
+        Intent intent=getIntent();
+        if(intent==null)return;
+        String action=intent.getAction();
+        if(!Intent.ACTION_VIEW.equals(action)&&!Intent.ACTION_SEND.equals(action))return;
+        setIntent(new Intent(Intent.ACTION_MAIN));
+        if((intent.getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0)return;
+        Uri uri=null;
+        try{
+            if(Intent.ACTION_VIEW.equals(action))uri=intent.getData();
+            else{
+                uri=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                android.content.ClipData clip=intent.getClipData();
+                if(uri==null&&clip!=null&&clip.getItemCount()==1)uri=clip.getItemAt(0).getUri();
+            }
+            if(uri==null||!"content".equals(uri.getScheme())||uri.getAuthority()==null||
+               (getPackageName()+".update").equals(uri.getAuthority()))throw new IllegalArgumentException();
+        }catch(RuntimeException e){
+            Toast.makeText(this,"Share one Guitar Pro or MIDI file, or open it from Fretline.",Toast.LENGTH_LONG).show();
+            return;
+        }
+        files.receive(uri);
+    }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{if(tour.open)finishTour();else if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else if(picked)clearSelection();else if(chooseAB)clearLoop();else if(fullSheet)setFull(false);else return false;return true})()",r->{
+        web.evaluateJavascript("(()=>{if(tour.open)finishTour();else if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(home.open){if(!homeFromSheet)return false;resumeTab(false)}else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else if(picked)clearSelection();else if(chooseAB)clearLoop();else if(fullSheet)setFull(false);else showHome(false);return true})()",r->{
             if(!"true".equals(r))finish();
         });
     }

@@ -19,11 +19,11 @@ with sync_playwright() as pw:
    if u==origin+'/share':return r.fulfill(status=204)
    r.abort()
   p.route('**/*',serve)
-  p.goto(url)
+  p.goto(url);p.tap('#resumeTab')
   tap=p.tap
   assert p.is_visible('#tour') and p.is_hidden('#tourBack'),errors
   if not hosted:
-   tap('#tourSkip');p.reload()
+   tap('#tourSkip');p.reload();p.tap('#resumeTab')
    assert p.is_hidden('#tour')
    tap('#logo');tap('#theme');tap('#replayTour')
   start=p.evaluate('JSON.stringify(song)')
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     tap('#tourBack');assert p.is_hidden('#tourBack');tap('#tourNext')
    tap('#tourNext')
   assert p.is_hidden('#tour') and start==p.evaluate('JSON.stringify(song)')
-  p.reload()
+  p.reload();p.tap('#resumeTab')
   assert p.is_hidden('#tour')
   tap('#logo');tap('#replayTour');p.keyboard.press('Escape')
   assert p.is_hidden('#tour')
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
    assert p.evaluate('activeTrack().solo&&rows()===4')
    tap('.trackRow:nth-child(1) .pickTrack')
    tap('#editMode');tap('.cell >> nth=1');tap('[data-key="4"]')
-   p.reload();assert p.locator('.cell').nth(1).inner_text()=='4'
+   p.reload();p.tap('#resumeTab');assert p.locator('.cell').nth(1).inner_text()=='4'
    p.evaluate('navigator.share=async data=>window.shared=data')
   tap('#logo');tap('#shareApp')
   if hosted:

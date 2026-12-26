@@ -6,7 +6,7 @@ function resizeMeasure(next,bar,signature){
  const div=song.div||2,width=num*4*div/den
  if(!Number.isInteger(width))throw Error('This beat grid cannot fit that meter. Try a different denominator.')
  const end=sectionStep(bar+1),delta=width-(end-sectionStep(bar))
- if(length()+delta>8192)throw Error('This change would exceed 8,192 steps.')
+ if(length()+delta>MAX_STEPS)throw Error('This change would exceed '+MAX_STEPS.toLocaleString('en-US')+' steps.')
  const widths=Array.from({length:measures(song)},(_,i)=>sectionStep(i+1)-sectionStep(i))
  const names=widths.map((_,i)=>meterAt(i))
  widths[bar]=width;names[bar]=signature
@@ -57,8 +57,8 @@ function addMeasure(){
  const last=measures(song)-1,signature=meterAt(last)
  const [num,den]=signature.split('/').map(Number)
  const width=num*4*(song.div||2)/den
- if(!Number.isInteger(width)||measures(song)>=256||length()+width>8192){
-  message('This tab has reached its measure or grid limit.');return
+ if(!Number.isInteger(width)||measures(song)>=MAX_BARS||length()+width>MAX_STEPS){
+  message('This grid must fit within '+scoreLimit+'.');return
  }
  stop();closePad()
  if(song.layout){

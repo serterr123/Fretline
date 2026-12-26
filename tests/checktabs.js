@@ -17,3 +17,7 @@ assert.throws(()=>parseTab(tab.replace('12','25')))
 assert.throws(()=>parseTab('-----'))
 assert.throws(()=>parseTab(tab.replace('--7--','--7h9--')))
 console.log('Tab parser and example passed')
+
+const manyBars=n=>Array(6).fill('|0'.repeat(n)+'|').join('\n')
+assert.equal(parseTab(manyBars(512)).length,512)
+assert.throws(()=>parseTab(manyBars(513)),/512 bars/)

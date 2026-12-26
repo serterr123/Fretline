@@ -12,9 +12,16 @@ git fetch origin main
 git merge-base --is-ancestor origin/main HEAD
 test "$(gh api "repos/$repo" --jq .visibility)" = public
 latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
-[[ $latest =~ ^v0\.3\.([1-9][0-9]{0,8})$ ]]
-number=$(( BASH_REMATCH[1] + 1 ))
-tag="v0.3.$number"
+if [[ $latest = v0.3.20 ]]; then
+  patch=0
+elif [[ $latest =~ ^v0\.4\.(0|[1-9][0-9]{0,7})$ ]]; then
+  patch=$(( BASH_REMATCH[1] + 1 ))
+else
+  echo "Unexpected release $latest" >&2
+  exit 1
+fi
+number=$((22+patch))
+tag="v0.4.$patch"
 file="build/Fretline-$((number+3)).apk"
 node tests/checktabs.js
 node tests/midi.js

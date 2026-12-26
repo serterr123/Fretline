@@ -1,3 +1,7 @@
+// Shared by paste, editing, and both file importers. A full 4/4 bar
+// at 32nd-note resolution needs 32 steps, even on a single track.
+const MAX_BARS=512,MAX_STEPS=MAX_BARS*32
+const scoreLimit=MAX_BARS+' bars and '+MAX_STEPS.toLocaleString('en-US')+' steps'
 const strings=['e','B','G','D','A','E']
 const blank=(count=8,rows=6)=>Array.from({length:rows},()=>Array(count).fill(null))
 function demo(){
@@ -46,6 +50,7 @@ function parseTab(text){
    })
    const positions=[...cols.keys()].sort((a,b)=>a-b)
    const n=Math.max(1,Math.ceil(positions.length/8))
+   if(bars.length+n>MAX_BARS)throw Error('Please paste up to '+MAX_BARS+' bars at a time.')
    const group=Array.from({length:n},()=>blank())
    positions.forEach((pos,j)=>{
     const place=Math.floor(j*n*8/positions.length)
@@ -58,7 +63,7 @@ function parseTab(text){
  return bars
 }
 
-// Give browser visitors a complete arrangement to try without a file.
+// Give new players a complete arrangement to try without a file.
 function bandDemo(){
  const {name,bpm,bars,rests,sections}=demo()
  const bass=[],events={}
@@ -71,7 +76,7 @@ function bandDemo(){
   }
   bass.push(line)
  }
- return {name,bpm,sections,div:2,columns:8,blocks:bars.length,groups:1,selected:0,mixOpen:true,tracks:[
+ return {name,bpm,sections,starter:"sunset",div:2,columns:8,blocks:bars.length,groups:1,selected:0,mixOpen:true,tracks:[
   {name:'Guitar',program:25,bars,rests,volume:95},
   {name:'Bass',program:33,tuning:[43,38,33,28],bars:bass,volume:60},
   {name:'Drums',percussion:true,events,volume:55}

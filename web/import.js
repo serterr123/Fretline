@@ -9,8 +9,8 @@ function loadGuitarPro(bytes){
  const url=URL.createObjectURL(new Blob([$('#gpReader').textContent],{type:'text/javascript'}))
  let worker,timer,cancel
  return new Promise((resolve,reject)=>{
-  cancel=()=>resolve(null)
-  modal.addEventListener('close',cancel,{once:true})
+  cancel=()=>{if(!modal.open)resolve(null)}
+  modal.addEventListener('close',cancel)
   worker=new Worker(url)
   timer=setTimeout(()=>reject(Error('Processing took too long. Try exporting a smaller score.')),15000)
   worker.onerror=()=>reject(Error('Couldn’t load the Guitar Pro reader. Update Android System WebView and try again.'))
@@ -19,11 +19,19 @@ function loadGuitarPro(bytes){
  }).finally(()=>{modal.removeEventListener('close',cancel);clearTimeout(timer);worker?.terminate();URL.revokeObjectURL(url)})
 }
 picker.onchange=()=>readScoreFile(picker.files[0])
+let importJob=0
 async function readScoreFile(file,sectionsOnly=false){
+ const job=++importJob
  if(!file)return
  try{
   if(file.size>MIDI_LIMIT)throw Error('Choose a MIDI or Guitar Pro file up to 8 MB.')
   const bytes=new Uint8Array(await file.arrayBuffer())
+  let digest=''
+  if(!sectionsOnly&&globalThis.crypto?.subtle){
+   const hash=await crypto.subtle.digest('SHA-256',bytes)
+   digest=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+  }
+  if(job!==importJob)return
   const header=String.fromCharCode(...bytes.slice(0,32))
   let score
   if(header.startsWith('MThd'))score=readMidi(bytes)
@@ -31,17 +39,35 @@ async function readScoreFile(file,sectionsOnly=false){
    dialog('Reading Guitar Pro','<p>Loading tracks on this device…</p>')
    const loading=$('#body p')
    score=await loadGuitarPro(bytes)
-   if(!score||!modal.open||!loading.isConnected)return
+   if(job!==importJob||!score||!modal.open||!loading.isConnected)return
   }else throw Error('Choose a Standard MIDI (.mid, .midi) or Guitar Pro file (.gp3, .gp4, .gp5, .gpx, .gp).')
   if(sectionsOnly){previewSections(score,file.name);return}
-  scorePreview(score,score.title||file.name.replace(/\.(midi|mid|gp[3-8x]?)$/i,'').trim().slice(0,64))
+  scorePreview(score,score.title||file.name.replace(/\.(midi|mid|gp[3-8x]?)$/i,'').trim().slice(0,64),{file:file.name.slice(-256),digest})
  }catch(error){
+  if(job!==importJob)return
   dialog('Couldn’t import file','<p id="err" role="alert"></p><button class="primary wide" id="retry">Choose another file</button>')
   $('#err').textContent=error.message
   $('#retry').onclick=()=>{if(sectionsOnly)sectionPicker();else{modal.close();chooseScore()}}
  }finally{picker.value=''}
 }
-function scorePreview(midi,title){
+function matchImport(source,title){
+ const copies=library.songs.filter(t=>source.digest&&t.source?.digest===source.digest)
+ const similar=copies.length?copies:library.songs.filter(t=>
+  t.source?.file===source.file||!t.starter&&searchKey(t.name)===searchKey(title))
+ if(!similar.length)return
+ const box=document.createElement('div')
+ box.id='existingTab'
+ box.innerHTML='<p></p><button type="button" id="openSaved">Open saved tab</button>'
+ box.firstChild.textContent=copies.length?'Already imported. Open your saved copy or import again to keep both.':
+  'A saved tab has the same file name or title. Importing keeps both versions.'
+ const options=document.createElement('select')
+ options.setAttribute('aria-label','Saved versions')
+ similar.forEach((t,i)=>options.add(new Option([t.name,t.shelf,t.bpm+' BPM',measures(t)+' bars'].filter(Boolean).join(' · '),i)))
+ box.lastChild.onclick=()=>selectSong(library.songs.indexOf(similar[+options.value]))
+ box.lastChild.before(options)
+ $('#midiForm').before(box)
+}
+function scorePreview(midi,title,source){
  dialog(midi.gp?'Import Guitar Pro':'Import MIDI','<form id="midiForm"><label for="midiTitle">Tab name</label><input id="midiTitle" type="text" maxlength="64" required>'+
  '<div id="parts"><label for="part">Instrument part</label><select id="part"></select></div>'+
  '<label for="octave" id="pitchLabel">Pitch</label><select id="octave"><option value="0">Original pitch</option><option value="12">One octave higher</option><option value="-12">One octave lower</option></select>'+
@@ -49,6 +75,7 @@ function scorePreview(midi,title){
  '<p id="err" role="alert"></p><button class="primary wide" id="importTab">Import as new tab</button></form><button id="chooseAgain">Choose another file</button>')
  const part=$('#part'),octave=$('#octave'),info=$('#midiInfo'),submit=$('#importTab')
  $('#midiTitle').value=title||midi.parts[0].name.slice(0,64)
+ if(source)matchImport(source,$('#midiTitle').value)
  const multi=midi.parts.length>1
  if(multi)part.add(new Option('All instruments · '+midi.parts.length+' tracks','all'))
  midi.parts.forEach((p,i)=>{
@@ -119,7 +146,7 @@ function scorePreview(midi,title){
   const name=$('#midiTitle').value.trim()
   if(!name){$('#err').textContent='Enter a tab name.';return}
   if(!preview)return
-  const imported={...preview.song,name,artist:midi.artist||'',openedAt:Date.now()}
+  const imported={...preview.song,source,name,artist:midi.artist||'',openedAt:Date.now()}
   try{
    localStorage.setItem(key,JSON.stringify({...library,active:0,songs:[imported,...library.songs]}))
   }catch{

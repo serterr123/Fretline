@@ -1,11 +1,12 @@
 """Large phone score. Check bounded fret grids, re-entry and cursor tracking."""
 from pathlib import Path
+from editor_fixture import editor_session
 from playwright.sync_api import sync_playwright
 folder=Path(__file__).resolve().parents[1]/'build'
 with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  page=br.new_page(viewport=dict(width=360,height=750),is_mobile=True,has_touch=True)
- page.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
+ page.add_init_script(editor_session)
  errors=[]
  page.on('pageerror',lambda e: errors.append(str(e)))
  page.set_default_timeout(10000)
@@ -21,13 +22,13 @@ with sync_playwright() as pw:
  page.tap('#done')
  page.wait_for_function('!playback.open')
  page.evaluate("""()=>{
-  const bars=Array.from({length:160},(_,i)=>{
+  const bars=Array.from({length:512},(_,i)=>{
    const bar=blank()
    for(let c=0;c<8;c++)bar[4][c]=(i+c)%10
    return bar
   })
   song=library.songs[0]={name:'Long study',bpm:120,bars,fx:{},palm:{},sections:{0:'Intro',100:'Bridge',154:'Outro'}}
-  for(let b=0;b<160;b++){
+  for(let b=0;b<512;b++){
    if(b%3===0)song.fx[noteId(b,1,4)]={vibrato:true}
    if(b%5===0)song.fx[noteId(b,3,4)]={bend:bendCurve('rise',200)}
    if(b%7===0)song.palm[noteId(b,4,4)]=true
@@ -42,7 +43,7 @@ with sync_playwright() as pw:
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  def sweep():
   height=page.evaluate('score.offsetHeight')
-  for b in [20,62,159,1,132,100]:
+  for b in [20,256,511,1,400,100]:
    visit(b)
    assert page.inner_text(cell(b))==str(b%10)
    assert abs(page.evaluate('score.offsetHeight')-height)<2
@@ -72,10 +73,10 @@ with sync_playwright() as pw:
  page.wait_for_function('lastLayout>=3')
  page.evaluate('setSheetZoom(100)')
  sweep()
- page.evaluate('jump(158*8);showCursor(cursor,true)')
- page.wait_for_selector(cell(158))
+ page.evaluate('jump(510*8);showCursor(cursor,true)')
+ page.wait_for_selector(cell(510))
  page.tap('#play')
- page.wait_for_function('playing&&cursor>158*8')
+ page.wait_for_function('playing&&cursor>510*8')
  assert page.locator('.sounding .here').count()==6
  page.tap('#play')
  assert not errors,errors

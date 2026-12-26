@@ -202,8 +202,8 @@ function spliceMeasures(first,last,remove,quick=false){
  if(remove)order.splice(first,count)
  else order.splice(last+1,0,...order.slice(first,last+1))
  const widths=order.map(i=>sectionStep(i+1)-sectionStep(i))
- if(!order.length||order.length>256||widths.reduce((a,b)=>a+b,0)>8192){
-  message('Keep at least one bar and at most 256 bars or 8,192 steps.');return
+ if(!order.length||order.length>MAX_BARS||widths.reduce((a,b)=>a+b,0)>MAX_STEPS){
+  message('Keep at least one bar and at most '+scoreLimit+'.');return
  }
  const next=structuredClone(song)
  next.layout=layoutFor(widths,order.map(meterAt),gridWidth())

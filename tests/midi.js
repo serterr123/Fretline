@@ -68,7 +68,16 @@ assert.throws(()=>readMidi(file([0,144,129,20])))
 assert.throws(()=>readMidi(file([0,60,90])))
 assert.throws(()=>readMidi(file([255,255,255,255,127])))
 assert.throws(()=>readMidi(file([0,255,3,127,3])))
-assert.throws(()=>readMidi(file([...vlq(480*4*300),144,66,100])).parts.map((p,i)=>midiToTab({parts:[p],ppq:480,bpm:120,meter:{num:4,den:4}},0)),/shorter/)
+// A note at the last 32nd of bar 512 needs the entire 16,384-step grid.
+const longScore=bars=>readMidi(file([0,192,27,...vlq(1920*bars-60),144,66,100,60,128,66,0],percussion))
+for(const convert of [m=>midiToTab(m,0),m=>arrangement(m)]){
+ assert.equal(convert(longScore(301)).measures,301)
+ const full=convert(longScore(512))
+ assert.equal(full.measures,512)
+ assert.equal(full.song.div,8)
+ assert.equal((full.song.tracks?.[0]||full.song).bars.length,2048)
+ assert.throws(()=>convert(longScore(513)),/512 bars/)
+}
 for(let i=0;i<multi.length;i++)assert.throws(()=>readMidi(multi.subarray(0,i)))
 const testdir=__dirname+'/../build/'
 fs.mkdirSync(testdir,{recursive:true})

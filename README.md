@@ -1,16 +1,43 @@
 # Fretline
 
+## Fretline 0.4.1
+
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.1/Fretline-0.4.1.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.1/Fretline-0.4.1.html)
+
+Open the APK on Android and choose **Update** if you have the gold pick version 0.4.0. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Bring over your tabs** in the new app for transfer instructions.
+
+On your PC, save the HTML file and open it in a current desktop browser. It includes the editor and instrument sounds. Your saved library stays local to the browser. Use Guitar Pro or MIDI files to transfer songs between devices.
+
+### Work on the code from a PC
+
+Clone the project using GitHub Desktop or run these commands with Git and Python 3 installed on Windows.
+
+```powershell
+git clone https://github.com/serterr123/Fretline.git
+cd Fretline
+py -X utf8 build.py
+Start-Process .\build\Fretline.html
+```
+
+Edit the files in `web/`, rebuild and reload the page. Changes to `web/mixer.js` and `web/style.css` control the mixer. The Android file picker and document handling are in `android/src/`. Generated files under `build/` stay out of version control. The desktop build requires no Android signing key.
+
+### Getting started
+
+Home shows your current section and bar. Tap the title to read or the play button to listen immediately. Tap a practice riff for a three-track exercise. Use Recent or Favorites, search across all saved tabs, or choose View all for folder management. From a sheet use the pick menu to return Home or disable Start on Home.
+
+Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
+
+The hosted preview below may run an older version. The download links above are for 0.4.1.
+
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → Share app** to send the same public link without including your songs.
 
-The six-step quick tour highlights the main controls on first launch, including the first time you open the app after this update. Choose **Skip** or **Done** to dismiss it. Choose **Pick logo → Quick tour** to see it again. Clearing site or app data also resets the tour.
+The six-step quick tour highlights the main controls when opening your first sheet normally. The Home play shortcut skips the tour. Choose **Skip** or **Done** to dismiss it. Choose **Pick logo → Quick tour** to see it again. Clearing site or app data also resets the tour.
 
-[Download the latest Android APK](https://github.com/serterr123/Fretline/releases/latest) under **Assets**. If you already have Fretline, open the APK and choose **Update**. Leave the app installed to keep your tabs.
-
-Fretline is a small, offline guitar tablature editor. Open build/Fretline.html in a modern desktop browser, or install build/Fretline.apk on Android 8 or later with an up-to-date Android System WebView. The Android package can check for GitHub releases and ask Android to install verified updates. The editor works offline. Import uses the system file picker.
+Fretline works offline on Android 8 or later with an up-to-date Android System WebView. Import uses the system file picker.
 
 **View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tap a fret or an empty string position in View to move there. Playing continues from the tapped spot. When paused, tap Play to start there. A soft yellow highlight follows the whole current measure. Choose **Edit** beside Tracks to enter notes, change techniques, add bars or undo. Return to **View** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
 
-Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Dark mode, Connect folder, Export MIDI or Guitar Pro and Android App updates. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Select **Edit** and tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. In View, tap a bar number to move there. In Edit, the same number opens shared bar settings.
+Tap the pick logo in the top left to open My tabs, Import, New tab, Rename tab, Dark mode, Connect folder, Export MIDI or Guitar Pro and other settings. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Select **Edit** and tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. In View, tap a bar number to move there. In Edit, the same number opens shared bar settings.
 
 New tabs start with eight eighth-note positions in 4/4. Added bars follow the final meter. The tempo control adjusts playback. Pasted tabs use aligned columns for chords and distribute the notes evenly through each bar. Complex timing and playing techniques are simplified. Playback uses offline General MIDI samples. Dark mode is saved on this device.
 
@@ -130,7 +157,7 @@ Swipe left or right across the instrument name to switch parts during playback, 
 
 With **Tracks** open, tap the compact mixer button beside **Reset mix** to show just names, mute and solo. Tap a row name to expand the controls for that track. Tap it again to fold them away. The compact preference stays on this device.
 
-Drag the short horizontal handle above **Tracks** up or down. The height snaps to whole track rows. Drag all the way down to collapse the panel. The phone remembers separate heights for portrait and landscape.
+Drag the raised handle above **Tracks** up or down. A short pull changes one row. Tap the handle to collapse or reopen the mixer. The height snaps to whole track rows. Drag all the way down to collapse the panel. The phone remembers separate heights for portrait and landscape.
 
 - Press **Play** to hear the tracks together. Tap a track name to display its part without changing playback position. Every pitched part uses an editable fret grid, including older multitrack imports. Where the source has no playable fingering, the app estimates string positions and may add strings to fit the pitch range. Notes that cannot fit a 12-string grid remain in playback. Drums keep their beat grid.
 - **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Adjust volume with the slider. **Reset mix** restores the starting levels and clears all mutes and solos.
@@ -143,11 +170,15 @@ Guitar Pro imports keep fretted slides, both vibrato widths, tremolo picking, tr
 
 **MIDI** supports beat-based type 0 and 1 files (.mid and .midi). Each track and channel combination becomes a separate part, including channel 10 drums. In a full arrangement the original pitches are retained. For single guitar arrangements, Fretline estimates string positions and allows octave changes. A combined guitar arrangement may skip out-of-range notes, drums or dense chords. Sustain pedals, bends and program changes are omitted.
 
-Import limits are 256 measures, 8,192 steps, 96 tracks and 100,000 notes per arrangement, or 40,000 notes for individual guitar conversions. Available device storage also limits the size of the library.
+Editing and import support up to 512 measures and 16,384 grid steps, enough for 512 bars of 4/4 at 32nd-note resolution. Larger meters may reach the step limit sooner. Import limits include, 96 tracks and 100,000 notes per arrangement, or 40,000 notes for individual guitar conversions. Available device storage also limits the size of the library.
 
 The display uses eighths, triplets, sixteenths or 32nds based on note starts. Playback retains the timing offsets of imported notes between grid positions. The app reads discrete tempo changes, including changes within a bar, and meter changes that fit its grid. Continuous tempo ramps are approximated as steps. Use the same Android package and signing certificate for updates. Open the APK and choose Update. Keep the existing app installed to preserve local data.
 
 ## Android updates
+
+The gold pick app uses the signed APK attached to the [0.4.1 release](https://github.com/serterr123/Fretline/releases/tag/v0.4.1). Install updates manually. The APK at `release/Fretline.apk` belongs to the older purple pick channel.
+
+### Earlier purple pick versions
 
 From version 0.3.1, official APKs come with the update source included. Open **Pick logo → App updates** (in 0.3.4 and 0.3.5, **Pick logo → My tabs → App updates**), enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
 
@@ -161,7 +192,9 @@ Publish only `index.html`, `manifest.webmanifest`, `sw.js`, `instruments.bin`, `
 
 Run `python3 build.py` from this folder to rebuild the standalone HTML. DM Sans is bundled under the SIL Open Font License in web/OFL.txt.
 
-To rebuild the Android package, use a Linux machine with Java 21, zip, OpenSSL, Google Android SDK platform 35 and build tools 35.0.0, plus Eclipse ECJ 3.39.0. Set SDK_DIR to the directory containing ecj-3.39.0.jar, BUILD_TOOLS to the Android build tools directory and ANDROID_JAR to the platform's android.jar. Run `bash apk.sh`. A local signing key is generated on first build. Keep your key private and reuse it for upgrades. A rebuild with a different key will not update an existing installation.
+For the gold pick Android build, use `bash standalone-apk.sh` with SDK platform 36. See [Independent Android build](RELEASES.md#independent-android-build-for-fretline-04) for setup. Run `python3 tests/edge_controls.py`, `python3 tests/long_sheet.py` and `python3 tests/bar_limit.py` for the mixer and long-score tests.
+
+To rebuild the earlier purple pick Android package, use a Linux machine with Java 21, zip, OpenSSL, Google Android SDK platform 35 and build tools 35.0.0, plus Eclipse ECJ 3.39.0. Set SDK_DIR to the directory containing ecj-3.39.0.jar, BUILD_TOOLS to the Android build tools directory and ANDROID_JAR to the platform's android.jar. Run `bash apk.sh`. A local signing key is generated on first build. Keep your key private and reuse it for upgrades. A rebuild with a different key will not update an existing installation.
 
 Run `node tests/checktabs.js` and `node tests/midi.js` to test the parsers and create the MIDI fixtures. Run `python3 tests/check.py` and `python3 tests/import.py` for browser checks with Python Playwright and /usr/bin/chromium. The checks run the built HTML on a temporary loopback server. Set PREVIOUS to the absolute path of the original HTML to test saved tabs across an update.
 

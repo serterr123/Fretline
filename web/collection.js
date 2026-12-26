@@ -15,19 +15,32 @@ function folderOptions(select,selected,all=false){
 function searchKey(value){
  return value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 }
-function visibleTabs(){
+function visibleTabs(filters=catalog){
  const entries=library.songs.slice().sort((a,b)=>(b.openedAt||0)-(a.openedAt||0))
- const visible=catalog.view==='recent'?entries.filter(t=>t.openedAt).slice(0,10):entries
- const words=searchKey(catalog.search).split(/\s+/).filter(Boolean)
+ const visible=filters.view==='recent'?entries.filter(t=>t.openedAt).slice(0,10):entries
+ const words=searchKey(filters.search).split(/\s+/).filter(Boolean)
  const results=visible.filter(t=>{
-  if(catalog.view==='stars'&&!t.favorite)return false
-  if(catalog.folder==='-'?t.shelf:catalog.folder&&catalog.folder!=='/'+t.shelf)return false
+  if(filters.view==='stars'&&!t.favorite)return false
+  if(filters.folder==='-'?t.shelf:filters.folder&&filters.folder!=='/'+t.shelf)return false
   const text=searchKey([t.name,t.artist,t.shelf].join(' '))
   return words.every(w=>text.includes(w))
  })
- if(catalog.sort==='title')results.sort((a,b)=>collator.compare(a.name,b.name))
- if(catalog.sort==='artist')results.sort((a,b)=>Number(!a.artist)-Number(!b.artist)||collator.compare(a.artist||'',b.artist||'')||collator.compare(a.name,b.name))
+ if(filters.sort==='title')results.sort((a,b)=>collator.compare(a.name,b.name))
+ if(filters.sort==='artist')results.sort((a,b)=>Number(!a.artist)-Number(!b.artist)||collator.compare(a.artist||'',b.artist||'')||collator.compare(a.name,b.name))
  return results
+}
+function favoriteButton(t,refresh){
+ const star=document.createElement('button')
+ star.className='starTab'
+ star.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.9 6 6.7.9-4.8 4.7 1.1 6.7-5.9-3.2-5.9 3.2 1.1-6.7-4.8-4.7 6.7-.9Z"/></svg>'
+ star.setAttribute('aria-label','Favorite '+t.name)
+ star.setAttribute('aria-pressed',String(!!t.favorite))
+ star.onclick=()=>{
+  t.favorite=!t.favorite;save()
+  if(refresh)refresh()
+  else star.setAttribute('aria-pressed',String(t.favorite))
+ }
+ return star
 }
 function refreshTabs(){
  const list=$('#list'),items=visibleTabs()
@@ -43,20 +56,14 @@ function refreshTabs(){
  for(const t of items){
   const row=document.createElement('div')
   row.className='row item'
-  row.innerHTML='<button class="openTab">'+icon('note')+'<span><b></b><small></small></span></button><button class="starTab" aria-label="Favorite"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.9 6 6.7.9-4.8 4.7 1.1 6.7-5.9-3.2-5.9 3.2 1.1-6.7-4.8-4.7 6.7-.9Z"/></svg></button><button class="tabInfo" aria-label="Tab details">•••</button>'
-  const open=row.firstElementChild,star=open.nextElementSibling,info=row.lastElementChild
+  row.innerHTML='<button class="openTab">'+icon('note')+'<span><b></b><small></small></span></button><button class="tabInfo" aria-label="Tab details">•••</button>'
+  const open=row.firstElementChild,info=row.lastElementChild
   open.classList.toggle('current',song===t)
   open.querySelector('b').textContent=t.name
   const count=measures(t)
   open.querySelector('small').textContent=[t.artist,t.shelf,catalog.view==='recent'&&t.openedAt?date.format(t.openedAt):'',count+(count===1?' bar':' bars'),t.bpm+' BPM'].filter(Boolean).join(' · ')
   open.onclick=()=>selectSong(library.songs.indexOf(t))
-  star.setAttribute('aria-label','Favorite '+t.name)
-  star.setAttribute('aria-pressed',String(!!t.favorite))
-  star.onclick=()=>{
-   t.favorite=!t.favorite;save()
-   if(catalog.view==='stars')refreshTabs()
-   else star.setAttribute('aria-pressed',String(t.favorite))
-  }
+  open.after(favoriteButton(t,catalog.view==='stars'?refreshTabs:null))
   info.setAttribute('aria-label','Tab details for '+t.name)
   info.onclick=()=>editTabDetails(t)
   list.append(row)

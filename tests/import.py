@@ -1,6 +1,7 @@
 """Run node tests/midi.js and python3 build.py before this test."""
 import functools,http.server,threading,os
 from pathlib import Path
+from editor_fixture import editor_session
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
 folder=base/'build'
@@ -12,7 +13,7 @@ with sync_playwright() as pw:
  for w,h in [(1350,930),(390,844),(320,620)]:
   ctx=br.new_context(viewport={'width':w,'height':h},is_mobile=w<500,has_touch=w<500)
   p=ctx.new_page()
-  p.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
+  p.add_init_script(editor_session)
   p.set_default_timeout(4000)
   p.set_default_navigation_timeout(30000)
   errors=[]

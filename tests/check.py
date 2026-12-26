@@ -1,4 +1,5 @@
 from pathlib import Path
+from editor_fixture import editor_session
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[1]
 import http.server, functools,threading
@@ -9,7 +10,7 @@ with sync_playwright() as pw:
  br=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
  for w,h in [(1360,960),(390,844)]:
   p=br.new_page(viewport={'width':w,'height':h},has_touch=w<500,is_mobile=w<500)
-  p.add_init_script("localStorage.setItem('fretline-tour-seen','1')")
+  p.add_init_script(editor_session)
   p.set_default_timeout(3000)
   errors=[]
   p.on('pageerror',lambda e: errors.append(str(e)))

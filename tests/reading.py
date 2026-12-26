@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(10000)
  url='https://appassets.androidplatform.net/Fretline.html'
  p.route('**/*',lambda r:r.fulfill(path=base/'Android.html',content_type='text/html') if r.request.url==url else r.abort())
- p.goto(url)
+ p.goto(url);p.tap('#resumeTab')
  tap=p.tap
  def key(k):tap_tool(p,k)
  def cell(b,c,s=5):return f'[data-bar="{b}"] [data-string="{s}"][data-col="{c}"]'
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  p.evaluate('window.original=JSON.stringify(exportMidi())')
  tap('#logo');tap('#notationToggle');tap('#closeMenu')
  assert p.is_hidden('.rhythmLane') and p.is_hidden('.restMark') and p.evaluate('original===JSON.stringify(exportMidi())')
- p.reload()
+ p.reload();p.tap('#resumeTab')
  assert p.is_hidden('.rhythmLane')
  tap('#logo');tap('#notationToggle');tap('#closeMenu')
  assert p.is_visible('.rhythmLane')
