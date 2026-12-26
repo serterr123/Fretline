@@ -165,4 +165,4 @@ function initHome(){
  if(first)showHome(false)
  else offerTour()
 }
-initHome()
+startLibrary()

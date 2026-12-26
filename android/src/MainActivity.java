@@ -159,7 +159,7 @@ public final class MainActivity extends Activity {
         files.receive(uri);
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(()=>{if(tour.open)finishTour();else if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(home.open){if(!homeFromSheet)return false;resumeTab(false)}else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else if(picked)clearSelection();else if(chooseAB)clearLoop();else if(fullSheet)setFull(false);else showHome(false);return true})()",r->{
+        web.evaluateJavascript("(()=>{if(!song)return false;if(importSaving)return true;if(tour.open)finishTour();else if(playback.open)closePlayback();else if(modal.open)modal.close();else if(menu.open)menu.close();else if(home.open){if(!homeFromSheet)return false;resumeTab(false)}else if(!pad.hidden)closePad();else if(rangeStart!==null)cancelRange();else if(picked)clearSelection();else if(chooseAB)clearLoop();else if(fullSheet)setFull(false);else showHome(false);return true})()",r->{
             if(!"true".equals(r))finish();
         });
     }

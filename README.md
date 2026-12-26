@@ -1,10 +1,12 @@
 # Fretline
 
-## Fretline 0.4.1
+## Fretline 0.4.2
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.1/Fretline-0.4.1.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.1/Fretline-0.4.1.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.2/Fretline-0.4.2.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.2/Fretline-0.4.2.html)
 
-Open the APK on Android and choose **Update** if you have the gold pick version 0.4.0. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Bring over your tabs** in the new app for transfer instructions.
+Open the APK on Android and choose **Update** if you have gold pick version 0.4.0 or 0.4.1. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Bring over your tabs** in the new app for transfer instructions.
+
+**Large libraries** move automatically to IndexedDB on this device. When importing a large tab, wait for the sheet to open before closing Fretline. The previous library stays in place until the first database save succeeds. If you saw the storage error in an earlier version, open the original file again after updating. Keep backups of important edits and avoid opening an older player against a migrated library.
 
 On your PC, save the HTML file and open it in a current desktop browser. It includes the editor and instrument sounds. Your saved library stays local to the browser. Use Guitar Pro or MIDI files to transfer songs between devices.
 
@@ -27,7 +29,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.1.
+The hosted preview below may run an older version. The download links above are for 0.4.2.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → Share app** to send the same public link without including your songs.
 
@@ -170,13 +172,13 @@ Guitar Pro imports keep fretted slides, both vibrato widths, tremolo picking, tr
 
 **MIDI** supports beat-based type 0 and 1 files (.mid and .midi). Each track and channel combination becomes a separate part, including channel 10 drums. In a full arrangement the original pitches are retained. For single guitar arrangements, Fretline estimates string positions and allows octave changes. A combined guitar arrangement may skip out-of-range notes, drums or dense chords. Sustain pedals, bends and program changes are omitted.
 
-Editing and import support up to 512 measures and 16,384 grid steps, enough for 512 bars of 4/4 at 32nd-note resolution. Larger meters may reach the step limit sooner. Import limits include, 96 tracks and 100,000 notes per arrangement, or 40,000 notes for individual guitar conversions. Available device storage also limits the size of the library.
+Editing and import support up to 512 measures and 16,384 grid steps, enough for 512 bars of 4/4 at 32nd-note resolution. Larger meters may reach the step limit sooner. Import limits include, 96 tracks and 100,000 notes per arrangement, or 40,000 notes for individual guitar conversions. The library can grow beyond the original Web Storage limit. Available storage, browser quotas and device memory still apply.
 
 The display uses eighths, triplets, sixteenths or 32nds based on note starts. Playback retains the timing offsets of imported notes between grid positions. The app reads discrete tempo changes, including changes within a bar, and meter changes that fit its grid. Continuous tempo ramps are approximated as steps. Use the same Android package and signing certificate for updates. Open the APK and choose Update. Keep the existing app installed to preserve local data.
 
 ## Android updates
 
-The gold pick app uses the signed APK attached to the [0.4.1 release](https://github.com/serterr123/Fretline/releases/tag/v0.4.1). Install updates manually. The APK at `release/Fretline.apk` belongs to the older purple pick channel.
+The gold pick app uses the signed APK attached to the [0.4.2 release](https://github.com/serterr123/Fretline/releases/tag/v0.4.2). Install updates manually. The APK at `release/Fretline.apk` belongs to the older purple pick channel.
 
 ### Earlier purple pick versions
 

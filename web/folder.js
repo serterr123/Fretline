@@ -111,6 +111,7 @@ function showFolder({name,rows,up,recursive=false,partial=false}){
 }
 let sharedRequest=0
 window.folderReply=(request,result)=>{
+ if(!song||importSaving){pendingFiles.push([request,result]);return}
  if(request<0&&result.incoming){
   importJob++
   sharedRequest=request

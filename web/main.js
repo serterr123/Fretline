@@ -22,19 +22,12 @@ function icon(name){
  return '<svg viewBox="0 0 24 24" fill="'+(['play','pause','reset','note'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(['pause','play'].includes(name)?0:2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
 }
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
-const key='fretline-v1',score=$('#score'),pad=$('#pad'),modal=$('#modal'),seek=$('#seek')
-let library
-try{library=JSON.parse(localStorage.getItem(key))}catch{}
-if(!library?.songs?.length)library={songs:[bandDemo()],active:0}
-let song=library.songs[library.active],cursor=0,selection=null,historyStack=[],lastLayout=0,noticeTimer
+const score=$('#score'),pad=$('#pad'),modal=$('#modal'),seek=$('#seek')
+let cursor=0,selection=null,historyStack=[],lastLayout=0,noticeTimer
 let edited=false,playing=false,origin=0,scheduled=0,scheduledStart=0,clock,playingStep=-1
 function message(t){
  clearTimeout(noticeTimer);$('#notice').textContent=t
  noticeTimer=setTimeout(()=>$('#notice').textContent='',2900)
-}
-function save(){
- try{localStorage.setItem(key,JSON.stringify(library))}
- catch{message('Storage unavailable. Changes last only until you close this page.')}
 }
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const gridWidth=b=>song.layout&&b!=null?blockSize(song,b):song.columns||8
@@ -539,7 +532,7 @@ function dialog(title,content,keepPlaying=false){
  $('#close').onclick=()=>modal.close()
  if(!modal.open)modal.showModal()
 }
-modal.addEventListener('click',e=>{if(e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}})
+modal.addEventListener('click',e=>{if(!importSaving&&e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}})
 function selectSong(i,alreadySaved=false){
  rememberPosition();clearSelection();clip=null;clearLoop()
  closePad();editing=false
@@ -612,7 +605,7 @@ $('#library').onclick=()=>{
  openCollection()
 }
 document.addEventListener('keydown',e=>{
- if(home.open||tour.open||playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
+ if(!song||home.open||tour.open||playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
  if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(!editing)return
@@ -625,6 +618,7 @@ document.addEventListener('keydown',e=>{
  }
 })
 window.addEventListener('resize',()=>{
+ if(!song)return
  closePad()
  if(barsPerLine()===lastLayout&&layoutWidth===staffWidth())return
  // Reflow only the sheet. Keep the playing pass, mixer and audio clock.
@@ -635,13 +629,14 @@ window.addEventListener('resize',()=>{
 })
 window.addEventListener('pagehide',()=>stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
-if(!song.starter)song.openedAt??=Date.now()
-initMixer()
-initDrawer()
-initZoom()
-initRehearsal()
-initSelection()
-draw()
-restorePosition()
-
-initTour()
+function startEditor(){
+ if(!song.starter)song.openedAt??=Date.now()
+ initMixer()
+ initDrawer()
+ initZoom()
+ initRehearsal()
+ initSelection()
+ draw()
+ restorePosition()
+ initTour()
+}

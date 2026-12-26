@@ -36,7 +36,7 @@ function favoriteButton(t,refresh){
  star.setAttribute('aria-label','Favorite '+t.name)
  star.setAttribute('aria-pressed',String(!!t.favorite))
  star.onclick=()=>{
-  t.favorite=!t.favorite;save()
+  t.favorite=!t.favorite;save([t])
   if(refresh)refresh()
   else star.setAttribute('aria-pressed',String(t.favorite))
  }
@@ -108,7 +108,7 @@ function editTabDetails(t){
    library.folders.push(folder)
   }
   Object.assign(t,{name,artist,shelf:folder})
-  save();if(song===t)headline()
+  save([t]);if(song===t)headline()
   openCollection()
  }
  $('#deleteTab').onclick=()=>{
@@ -142,7 +142,7 @@ function manageShelves(previous){
   if(!validShelf(name,previous))return
   if(previous)replaceShelf(previous,name)
   else library.folders.push(name)
-  save();manageShelves()
+  save(library.songs);manageShelves()
  }
  for(const folder of shelfFolders()){
   const row=document.createElement('div')
@@ -155,7 +155,7 @@ function manageShelves(previous){
    dialog('Remove folder?','<p id="confirm"></p><button id="removeShelf" class="wide primary">Remove folder</button><button id="cancel" class="wide">Cancel</button>')
    $('#confirm').textContent='Tabs in “'+folder+'” will move to Unfiled. All tabs will be kept.'
    $('#cancel').onclick=()=>manageShelves()
-   $('#removeShelf').onclick=()=>{replaceShelf(folder,'');save();manageShelves()}
+   $('#removeShelf').onclick=()=>{replaceShelf(folder,'');save(library.songs);manageShelves()}
   }
   $('#shelfList').append(row)
  }

@@ -141,17 +141,31 @@ function scorePreview(midi,title,source){
  }
  part.onchange=octave.onchange=update
  $('#chooseAgain').onclick=()=>{modal.close();chooseScore()}
- $('#midiForm').onsubmit=e=>{
+ $('#midiForm').onsubmit=async e=>{
   e.preventDefault()
   const name=$('#midiTitle').value.trim()
   if(!name){$('#err').textContent='Enter a tab name.';return}
-  if(!preview)return
+  if(!preview||importSaving)return
   const imported={...preview.song,source,name,artist:midi.artist||'',openedAt:Date.now()}
+  rememberPosition()
+  importSaving=true
+  modal.inert=true
+  modal.oncancel=e=>e.preventDefault()
+  submit.disabled=true
+  submit.textContent='Saving…'
+  $('#err').textContent=''
   try{
-   localStorage.setItem(key,JSON.stringify({...library,active:0,songs:[imported,...library.songs]}))
-  }catch{
-   $('#err').textContent='Not enough local storage. Choose a smaller file or one instrument.'
+   await persistLibrary({...library,active:0,songs:[imported,...library.songs]},[imported])
+  }catch(error){
+   $('#err').textContent=storageError(error)
    return
+  }finally{
+   importSaving=false
+   modal.inert=false
+   modal.oncancel=null
+   submit.disabled=false
+   submit.textContent='Import as new tab'
+   queueMicrotask(deliverFiles)
   }
   library.songs.unshift(imported);selectSong(0,true)
  }
