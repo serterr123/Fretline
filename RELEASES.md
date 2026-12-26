@@ -34,3 +34,5 @@ The offline practice app has ID `app.fretline.practice`, a gold pick icon, its o
 Set KEY_DIR to the directory containing the private PKCS12 keystore signing.p12 (alias fretline) and password file password. The public certificate SHA-256 for the first practice build is 5f9100b840a34415c06bff52c36feb9769c11c770b6d3e3cf56aa5df4918cb8b. Do not commit any signing credentials.
 
 Use SDK platform 36, Build Tools 35.0.0, Java 21 and ECJ 3.39.0. With SDK_DIR, BUILD_TOOLS and ANDROID_JAR set as described in README, run `bash standalone-apk.sh`. Verify with `STANDALONE_APK=build/Fretline-standalone.apk python3 tests/home.py`. Do not send this build to the original GitHub release channel.
+
+For the practice release workflow, copy the verified signed APK to `release/Fretline-practice.apk` and update `release/practice-notes.md`. Run `bash verify-practice.sh "$BUILD_TOOLS"`. Commit the APK with `git add -f release/Fretline-practice.apk` and commit the source and notes together. A push to main with a changed practice APK triggers the practice workflow. It verifies the package and publishes both Android and desktop builds without changing the legacy latest-release pointer.

@@ -1,0 +1,52 @@
+name: Fretline practice app and PC release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['release/Fretline-practice.apk']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fretline-practice-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'serterr123/Fretline' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check signature, app ID, version, editor, samples and supported bar count
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            sdkmanager "build-tools;35.0.0"
+          fi
+          bash verify-practice.sh "$tools"
+          node tests/checktabs.js
+          node tests/midi.js
+      - name: Publish the gold pick APK and PC editor without changing the purple pick channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          tag="v$VERSION"
+          base="Fretline-$VERSION"
+          cp release/Fretline-practice.apk "build/$base.apk"
+          cp build/Fretline.html "build/$base.html"
+          gh release create "$tag" "build/$base.apk" "build/$base.html" --target "$GITHUB_SHA" --latest=false \
+            --title "Fretline $VERSION · Android and PC" --notes-file release/practice-notes.md
+          for ext in apk html; do
+            expected="sha256:$(sha256sum "build/$base.$ext" | cut -d' ' -f1)"
+            actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name==\"$base.$ext\") | .digest")
+            test "$actual" = "$expected"
+          done
