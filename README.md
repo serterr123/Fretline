@@ -1,10 +1,10 @@
 # Fretline
 
-## Fretline 0.4.2
+## Fretline 0.4.5 · Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.2/Fretline-0.4.2.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.2/Fretline-0.4.2.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.5/Fretline-0.4.5.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.5/Fretline-0.4.5.html)
 
-Open the APK on Android and choose **Update** if you have gold pick version 0.4.0 or 0.4.1. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Bring over your tabs** in the new app for transfer instructions.
+Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Bring over your tabs** in the new app for transfer instructions.
 
 **Large libraries** move automatically to IndexedDB on this device. When importing a large tab, wait for the sheet to open before closing Fretline. The previous library stays in place until the first database save succeeds. If you saw the storage error in an earlier version, open the original file again after updating. Keep backups of important edits and avoid opening an older player against a migrated library.
 
@@ -29,7 +29,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.2.
+The hosted preview below may run an older version. The download links above are for 0.4.5.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → Share app** to send the same public link without including your songs.
 
@@ -178,17 +178,11 @@ The display uses eighths, triplets, sixteenths or 32nds based on note starts. Pl
 
 ## Android updates
 
-The gold pick **0.4.3 development build** adds **Check for updates** below Practice riffs on Home and in the pick menu. Install the first signed build with this button manually over 0.4.2. Keep the existing app installed.
+In gold pick 0.4.3 or later, choose **Check for updates** on Home or in the pick menu. For 0.4.0 through 0.4.2, download the APK above and choose **Update**. Keep the app installed to preserve your tabs.
 
 Tap the button to check public GitHub releases. Fretline downloads a newer gold pick APK only after you choose Update. It verifies the download, package, build number and signing certificate before handing off to Android. The editor still works offline. The check sends no songs or library data.
 
-The gold pick app uses the signed APK attached to the [0.4.2 release](https://github.com/serterr123/Fretline/releases/tag/v0.4.2). Install updates manually. The APK at `release/Fretline.apk` belongs to the older purple pick channel.
-
-### Earlier purple pick versions
-
-From version 0.3.1, official APKs come with the update source included. Open **Pick logo → App updates** (in 0.3.4 and 0.3.5, **Pick logo → My tabs → App updates**), enter `serterr123/Fretline` and tap **Check now**. The automatic option checks when you open or return to Fretline, at most once a day after a successful check. If a check fails it can retry after an hour. With no source set there are no update requests.
-
-When you choose Update, Fretline downloads the APK to its private cache and verifies its size, GitHub checksum, package name, higher version code and matching signing certificate. From 0.3.9, the updater also compares the version name with the release tag and verifies the official signing certificate fingerprint for the official source. Android handles installation and asks for confirmation. On first use it may ask you to allow Fretline as an install source. Saved tabs and imported files are never sent to GitHub. See RELEASES.md for setup and limitations.
+The [purple pick edition](https://github.com/serterr123/Fretline/tree/archive/purple-pick-v0.3.20) was archived at 0.3.20. It has separate storage. Keep it installed until you have transferred your tabs. All new Android releases target the gold pick edition.
 
 Keep [Google Play Protect](https://support.google.com/googleplay/answer/2812853) on. If Google asks to scan an unfamiliar build, let it scan the app and read the result. If it reports a harmful app or blocks the install, stop. A matching signature identifies the publisher. Google independently assesses the app.
 
@@ -199,8 +193,6 @@ Publish only `index.html`, `manifest.webmanifest`, `sw.js`, `instruments.bin`, `
 Run `python3 build.py` from this folder to rebuild the standalone HTML. DM Sans is bundled under the SIL Open Font License in web/OFL.txt.
 
 For the gold pick Android build, use `bash standalone-apk.sh` with SDK platform 36. See [Independent Android build](RELEASES.md#independent-android-build-for-fretline-04) for setup. Run `python3 tests/edge_controls.py`, `python3 tests/long_sheet.py` and `python3 tests/bar_limit.py` for the mixer and long-score tests.
-
-To rebuild the earlier purple pick Android package, use a Linux machine with Java 21, zip, OpenSSL, Google Android SDK platform 35 and build tools 35.0.0, plus Eclipse ECJ 3.39.0. Set SDK_DIR to the directory containing ecj-3.39.0.jar, BUILD_TOOLS to the Android build tools directory and ANDROID_JAR to the platform's android.jar. Run `bash apk.sh`. A local signing key is generated on first build. Keep your key private and reuse it for upgrades. A rebuild with a different key will not update an existing installation.
 
 Run `node tests/checktabs.js` and `node tests/midi.js` to test the parsers and create the MIDI fixtures. Run `python3 tests/check.py` and `python3 tests/import.py` for browser checks with Python Playwright and /usr/bin/chromium. The checks run the built HTML on a temporary loopback server. Set PREVIOUS to the absolute path of the original HTML to test saved tabs across an update.
 

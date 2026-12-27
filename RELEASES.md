@@ -1,21 +1,12 @@
 # Fretline releases
 
-For the gold pick app, see the [independent build instructions](#independent-android-build-for-fretline-04). Keep releases separate with `--latest=false` so older phones continue to check their own channel.
+Publish only the gold pick app (`app.fretline.practice`) from main. Follow the [build instructions](#independent-android-build-for-fretline-04). Keep `--latest=false` because older purple clients still query the GitHub latest-release pointer.
 
-The [legacy Android update channel](https://github.com/serterr123/Fretline/releases/latest) serves signed APKs. The browser build has no installer or update checks.
-
-## Publish a legacy purple pick build
-
-1. Use the original signing machine with the tools in README.md, GitHub CLI connected to the repository, and json-20250107.jar in SDK_DIR. Keep KEY_DIR outside the checkout. It contains the original signing.p12 and password files. Back them up privately. Never commit them or put them in the app.
-2. Commit reviewed source changes on main. From a clean working tree run `bash publish.sh` with KEY_DIR set. The script runs the tab, MIDI and release policy tests, builds the next 0.4 patch version and verifies the signer, application ID, version, bundled editor and update address. It commits the signed APK and pushes main. The release commit contains a public signed installer in release/Fretline.apk. No signing credentials go to GitHub.
-3. [GitHub Actions](https://github.com/serterr123/Fretline/actions) automatically verifies the new installer, attaches it to a release for that commit and checks the GitHub download digest. Check the workflow result and the latest release. For a failed upload with no existing tag, run the workflow again on main. Never overwrite an existing version.
-4. Verify the update on an Android device. Keep the existing app installed. From 0.3.6, open Pick logo → App updates, enter serterr123/Fretline and tap Check now. Earlier versions need an initial manual APK update. Official builds from 0.3.1 include this address.
-
-Code-only pushes do not publish installers. The release job runs on a change to release/Fretline.apk on main or a manual dispatch on main. It uses GitHub's built-in workflow token on a standard hosted runner. Protect the main branch and review workflow changes. No custom GitHub secrets are required.
+The [purple pick archive](https://github.com/serterr123/Fretline/tree/archive/purple-pick-v0.3.20) preserves the final 0.3.20 release. Keep its APK and tags intact.
 
 ## Update checks
 
-A release tagged v0.4.N has an APK named Fretline-C.apk, where C is N plus 25. Fretline checks the GitHub SHA-256 digest, package ID, higher version code and original signing certificate. It rejects packages over 32 MiB. The 0.3.9 updater also checks the version name against the release tag and pins the official source to the same SHA-256 certificate fingerprint as verify-apk.sh. Android handles installation and asks for confirmation.
+For tag v0.4.N use Fretline-0.4.N.apk and build number 25 + N. The Android updater verifies the GitHub digest, package ID, version, build number and original signing certificate. Android asks before installing.
 
 ## Play Protect
 
@@ -25,7 +16,7 @@ For personal testing, Android offers [free limited distribution registration](ht
 
 ## Local checks
 
-Use `bash tests/releases.sh` for the update policy tests. With KEY_DIR pointing to the existing private signing directory, `bash tests/channel.sh` tests the missing-key failure and a build with a test address. Use `python3 tests/update_ui.py` for the Android settings link and `PREVIOUS=/absolute/path/to/older.html python3 tests/import.py` for browser storage compatibility.
+Use `bash tests/releases.sh` for the update policy tests. Use `python3 tests/update_ui.py` for the Android settings link and `PREVIOUS=/absolute/path/to/older.html python3 tests/import.py` for browser storage compatibility.
 
 ## Independent Android build for Fretline 0.4
 
