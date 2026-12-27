@@ -43,6 +43,12 @@ public final class TabFiles {
     private void toast(String text){
         host.runOnUiThread(()->{if(alive())Toast.makeText(host,text,Toast.LENGTH_LONG).show();});
     }
+    @JavascriptInterface public void drawerTick(){
+        web.post(()->{
+            if(alive()&&web.hasWindowFocus())
+                web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        });
+    }
     @JavascriptInterface public void theme(boolean dark){
         host.runOnUiThread(()->{
             if(!alive())return;

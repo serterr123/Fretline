@@ -101,8 +101,31 @@ function storageError(error){
   'Couldn’t save. Free some device storage and try again. Keep Fretline’s data.':
   'Couldn’t save to this device. Check that site storage is enabled and try again.'
 }
+// Keep full score serialization out of rapid control taps. Commit a burst
+// together, with a bounded delay during continuous use and a flush on stop.
+let controlTimer=0,controlStart=0,pendingControl=null
+function saveControls(){
+ if(!playing)return save()
+ if(pendingControl&&pendingControl!==song)flushControls()
+ if(!pendingControl)controlStart=performance.now()
+ pendingControl=song
+ clearTimeout(controlTimer)
+ controlTimer=setTimeout(flushControls,Math.min(800,Math.max(0,controlStart+4000-performance.now())))
+}
+function flushControls(){
+ if(!pendingControl)return
+ const tab=pendingControl
+ pendingControl=null
+ clearTimeout(controlTimer)
+ bufferPlayback()
+ if(library.songs.includes(tab))return save([tab])
+}
 function save(changed=[song]){
  if(!song||importSaving)return
+ if(pendingControl&&Array.isArray(changed)&&changed.includes(pendingControl)){
+  clearTimeout(controlTimer)
+  pendingControl=null
+ }
  return persistLibrary(library,changed).catch(error=>message(storageError(error)))
 }
 let importSaving=false

@@ -230,6 +230,7 @@ function arrangeMeasures(track,all,available){
  return lines
 }
 function draw(refreshMixer=true,keepRange=false,switching=false){
+ if(playing)bufferPlayback()
  if(!switching){
   recentLayouts.clear();markupCache.clear()
   playGrids=new WeakMap()
@@ -424,11 +425,13 @@ $('#undo').onclick=()=>restoreChange(historyStack,redoStack)
 $('#redo').onclick=()=>restoreChange(redoStack,historyStack)
 $('#add').onclick=addMeasure
 function stop(){
+ resumeFollow()
  const loopWasPlaying=playing&&ab
  if(playing)rememberPosition()
  loadId++
  clearMotion();stopClicks();highlightMeasure(-1)
  playing=false;clearTimeout(clock);silence();restAudio()
+ flushControls()
  if(loopWasPlaying){elapsedStep=firstPass(cursor);timing(cursor,elapsedStep)}
  $('#play').innerHTML=icon('play')+'Play'
 }
@@ -439,11 +442,15 @@ function jump(n){
  if(was)start(false)
  else rememberPosition()
 }
-function schedule(){
+// Cover a layout or a large save without extending the normal tempo response.
+function bufferPlayback(){
+ if(playing&&channels.length)schedule(.40)
+}
+function schedule(ahead=.22){
  if(!playing)return
  const now=context.currentTime
- scheduleClicks(now)
- while(scheduled<loopEnd()&&origin+secondsAt(scheduled)<now+.18){
+ scheduleClicks(now,ahead)
+ while(scheduled<loopEnd()&&origin+secondsAt(scheduled)<now+ahead){
   const at=scheduled++,i=writtenAt(at),skip=Math.max(0,scheduledStart-at)
   if(origin+secondsAt(at+skip)<now-.12)continue
   // The note engine describes durations at the base BPM. Convert both
@@ -469,7 +476,8 @@ function tick(){
  const phase=beat+Math.floor((t-beat)*count/base)*base/count
  if(playingStep!==phase){
   playingStep=phase
-  showCursor(t,practice.follow&&phase===blockStart(blockAt(n)))
+  // Slow frames can skip the first subdivision of a new line.
+  showCursor(t,practice.follow&&currentBar!==barNodes[blockAt(n)])
  }
  cursor=n
  if(elapsedStep!==Math.floor(elapsed))timing(t,Math.floor(elapsed))
@@ -488,7 +496,7 @@ function transportPulse(){
  const slot=printedSlots[b]?.find(x=>x.at>local+.00001)
  if(slot)next=Math.min(next,position+slot.at-local)
  const wait=1000*(origin+secondsAt(next)-now)
- clock=setTimeout(transportPulse,Math.max(4,Math.min(55,Math.ceil(wait))))
+ clock=setTimeout(transportPulse,Math.max(4,Math.min(45,Math.ceil(wait))))
 }
 async function start(withCount=true){
  clearSelection();cancelRange();closePad();unlock();silence()
@@ -632,6 +640,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 function startEditor(){
  if(!song.starter)song.openedAt??=Date.now()
  initMixer()
+ initReading()
  initDrawer()
  initZoom()
  initRehearsal()

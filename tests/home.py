@@ -15,7 +15,7 @@ with sync_playwright() as pw:
   with zipfile.ZipFile(os.environ['STANDALONE_APK']) as apk:
    assert apk.testzip() is None
    html=apk.read('assets/Fretline.html')
-   assert b'App updates' not in html and b'Bring over your tabs' in html
+   assert b'Check for updates' in html and b'Bring over your tabs' in html
    assert sum(n.endswith('.ogg') for n in apk.namelist())==129
    assert not any(n.endswith(('.p12','.jks','password','.keystore')) for n in apk.namelist())
    clips={i:base64.b64encode(apk.read(f'assets/sounds/{i}.ogg')).decode() for i in [25,30,33,128]}

@@ -178,6 +178,10 @@ The display uses eighths, triplets, sixteenths or 32nds based on note starts. Pl
 
 ## Android updates
 
+The gold pick **0.4.3 development build** adds **Check for updates** below Practice riffs on Home and in the pick menu. Install the first signed build with this button manually over 0.4.2. Keep the existing app installed.
+
+Tap the button to check public GitHub releases. Fretline downloads a newer gold pick APK only after you choose Update. It verifies the download, package, build number and signing certificate before handing off to Android. The editor still works offline. The check sends no songs or library data.
+
 The gold pick app uses the signed APK attached to the [0.4.2 release](https://github.com/serterr123/Fretline/releases/tag/v0.4.2). Install updates manually. The APK at `release/Fretline.apk` belongs to the older purple pick channel.
 
 ### Earlier purple pick versions

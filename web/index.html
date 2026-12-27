@@ -88,6 +88,7 @@
 <div id="floating"><button id="liveSection" aria-label="Choose a section"><strong></strong><small></small></button><button id="liveReset" aria-label="Back to start"><i data-i="reset"></i></button><button id="floatPlay" class="primary"></button><button id="exitFull">Exit</button></div>
 <div id="dragRange" role="status" hidden></div>
 <div id="selectionBar" hidden></div>
+<button id="returnToPlayhead" hidden>Back to playhead</button>
 <main class="wrap">
  <div class="paper">
   <div class="player">
@@ -110,8 +111,11 @@
  <div class="mixWrap">
   <div class="mixHead">
    <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" title="Drag to resize or tap to toggle tracks" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
-   <button id="toggleMix" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg>Tracks <span id="trackCount"></span><i data-i="down"></i></button>
-   <button id="focusName" aria-haspopup="dialog"></button><div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div><button id="miniMix" title="Compact mixer" aria-label="Compact mixer" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h14M3 13h14M8 2l2 2 2-2M8 18l2-2 2 2"/></svg></button><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
+   <button id="toggleMix" aria-label="Toggle tracks" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg><span class="tracksLabel">Tracks</span><span id="trackCount"></span><i data-i="down"></i></button>
+   <button id="focusName" aria-haspopup="dialog"></button>
+   <button id="quickMute" aria-pressed="false">M</button>
+   <button id="quickSolo" aria-pressed="false">S</button>
+   <div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div><button id="miniMix" title="Compact mixer" aria-label="Compact mixer" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h14M3 13h14M8 2l2 2 2-2M8 18l2-2 2 2"/></svg></button><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
    <div id="tabMode" role="group" aria-label="Tab mode">
     <button id="viewMode" aria-pressed="true" aria-controls="score">View</button>
     <button id="editMode" aria-pressed="false" aria-controls="score">Edit</button>

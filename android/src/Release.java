@@ -12,7 +12,9 @@ final class Release {
     private static final Pattern REPO = Pattern.compile("([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9_.-]{1,100})");
     private static final Pattern APK = Pattern.compile("Fretline-([1-9][0-9]{0,8})[.]apk");
     private static final int MAX_BYTES=32*1024*1024;
-    private static final String OFFICIAL_REPO="serterr123/Fretline";
+    static final String PRACTICE_PACKAGE="app.fretline.practice";
+    private static final String PRACTICE_SIGNER="5f9100b840a34415c06bff52c36feb9769c11c770b6d3e3cf56aa5df4918cb8b";
+    static final String OFFICIAL_REPO="serterr123/Fretline";
     private static final String OFFICIAL_SIGNER="a97178fa0b5c3397584370e85ea5cc02087700dae80f6edb3e9292fb5e19a88d";
     final String tag, link, digest;
     final int code, bytes;
@@ -36,15 +38,52 @@ final class Release {
             Matcher m=APK.matcher(filename);
             if(!m.matches())continue;
             int code=Integer.parseInt(m.group(1));
-            String link="https://github.com/"+repo(repository)+"/releases/download/"+tag+"/"+filename;
-            String digest=asset.getString("digest");
-            long bytes=asset.getLong("size");
-            if(!link.equalsIgnoreCase(asset.getString("browser_download_url"))||!digest.matches("sha256:[a-f0-9]{64}")||bytes<=0||bytes>MAX_BYTES)
-                throw new IOException("Unexpected metadata");
-            if(code<=current)return null;
-            return new Release(tag,link,digest,code,(int)bytes);
+            Release result=asset(repository,tag,asset,code);
+            return code>current?result:null;
         }
         throw new IOException("Release has no Fretline installer");
+    }
+    private static Release asset(String repository,String tag,JSONObject asset,int code)throws JSONException,IOException{
+        String filename=asset.getString("name");
+        String link="https://github.com/"+repo(repository)+"/releases/download/"+tag+"/"+filename;
+        String digest=asset.getString("digest");
+        long bytes=asset.getLong("size");
+        if(!link.equalsIgnoreCase(asset.getString("browser_download_url"))||!digest.matches("sha256:[a-f0-9]{64}")||bytes<=0||bytes>MAX_BYTES)
+            throw new IOException("Unexpected metadata");
+        return new Release(tag,link,digest,code,(int)bytes);
+    }
+    // Gold builds are deliberately excluded from GitHub's /latest pointer.
+    // The version-to-build mapping is enforced by verify-practice.sh.
+    static Release practice(JSONArray list,int installed)throws JSONException,IOException{
+        JSONObject newest=null;
+        int code=-1;
+        for(int i=0;i<list.length();i++){
+            JSONObject item=list.getJSONObject(i);
+            String tag=item.optString("tag_name");
+            if(item.optBoolean("draft")||item.optBoolean("prerelease")||
+               !tag.matches("v0[.]4[.](0|[1-9][0-9]{0,7})"))continue;
+            int candidate=25+Integer.parseInt(tag.substring(5));
+            if(candidate>code){newest=item;code=candidate;}
+        }
+        if(newest==null)throw new IOException("No practice release found");
+        if(code<=installed)return null;
+        String tag=newest.getString("tag_name");
+        JSONArray assets=newest.getJSONArray("assets");
+        for(int i=0;i<assets.length();i++){
+            JSONObject apk=assets.getJSONObject(i);
+            if(("Fretline-"+tag.substring(1)+".apk").equals(apk.getString("name")))
+                return asset(OFFICIAL_REPO,tag,apk,code);
+        }
+        throw new IOException("Missing practice APK");
+    }
+    static Release latestPractice(int installed)throws Exception{
+        ByteArrayOutputStream data=new ByteArrayOutputStream();
+        fetch("https://api.github.com/repos/"+OFFICIAL_REPO+"/releases?per_page=100",4*1024*1024,null,data);
+        return practice(new JSONArray(data.toString("UTF-8")),installed);
+    }
+    boolean matchesPractice(String version,byte[] cert)throws java.security.NoSuchAlgorithmException{
+        return cert!=null&&tag.equals("v"+version)&&
+            PRACTICE_SIGNER.equals(hex(MessageDigest.getInstance("SHA-256").digest(cert)));
     }
     static boolean allowedRedirect(URL u){
         String h=u.getHost().toLowerCase(Locale.ROOT);

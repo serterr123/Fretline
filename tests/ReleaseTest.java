@@ -23,6 +23,23 @@ public final class ReleaseTest{
         JSONObject asset=new JSONObject().put("name","Fretline-4.apk").put("digest",digest).put("size",3)
             .put("browser_download_url","https://github.com/example/fretline/releases/download/v0.3.1/Fretline-4.apk");
         JSONObject data=new JSONObject().put("tag_name","v0.3.1").put("assets",new JSONArray().put(asset));
+        JSONObject goldAsset=new JSONObject().put("name","Fretline-0.4.10.apk").put("digest",digest).put("size",3)
+            .put("browser_download_url","https://github.com/serterr123/Fretline/releases/download/v0.4.10/Fretline-0.4.10.apk");
+        JSONObject gold=new JSONObject().put("tag_name","v0.4.10").put("assets",new JSONArray().put(asset).put(goldAsset));
+        JSONArray feed=new JSONArray().put(data).put(new JSONObject().put("tag_name","v0.4.11").put("prerelease",true))
+            .put(gold).put(new JSONObject().put("tag_name","v0.4.12").put("draft",true))
+            .put(new JSONObject().put("tag_name","v0.4.9"));
+        Release practice=Release.practice(feed,28);
+        require(practice.code==35&&practice.tag.equals("v0.4.10")&&practice.link.endsWith("/Fretline-0.4.10.apk"));
+        require(!practice.matchesPractice("0.4.10",new byte[]{1}));
+        require(Release.practice(feed,35)==null&&Release.practice(feed,36)==null);
+        fails(()->Release.practice(new JSONArray().put(data),28));
+        goldAsset.put("name","Fretline-35.apk");
+        fails(()->Release.practice(feed,28));
+        goldAsset.put("name","Fretline-0.4.10.apk").put("digest","sha256:invalid");
+        fails(()->Release.practice(feed,28));
+        goldAsset.put("digest",digest).put("browser_download_url","https://example.com/Fretline-0.4.10.apk");
+        fails(()->Release.practice(feed,28));
         Release release=Release.parse(repo,data,3);
         require(release.code==4);
         require(release.matchesRelease(repo,"0.3.1",new byte[]{1}));

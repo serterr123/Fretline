@@ -101,15 +101,27 @@ function glideCursor(grid,slot,b){
  const at=blockStart(b)+slot.at
  if(index<0||t<at-.0001||t>=at+slot.span)return
  const end=Math.min(loopEnd(),elapsed+at+slot.span-t)
- if(!reduceMotion.matches&&end>elapsed){
-  const next=slots[index+1],travel=(.5+(next?next.width/(2*slot.width):0))*100
+ if(!reduceMotion.matches&&end>elapsed+.000001){
+  // At a bar boundary meet the previous glide at the left grid edge.
+  // An explicit start or seek always begins on the selected note.
+  const next=slots[index+1],start=index===0&&elapsed-(t-at)>scheduledStart+.0001?-50:0
+  const finish=(.5+(next?next.width/(2*slot.width):0))*100
   const fraction=(t-at)/slot.span
-  const transform=f=>'translateX('+(travel*f)+'%)'
+  const transform=f=>'translateX('+(start+(finish-start)*f)+'%)'
   cursorMark.classList.add('moving')
-  cursorMotion=cursorMark.animate([{transform:transform(fraction)},{transform:transform(fraction+(end-elapsed)/slot.span)}],
-    {duration:Math.max(1,1000*(secondsAt(end)-secondsAt(elapsed))),fill:'forwards',easing:'linear'})
+  const from=secondsAt(elapsed),duration=secondsAt(end)-from
+  const frames=[{transform:transform(fraction),offset:0}]
+  // A printed column can span tempo changes. Interpolate on the audio timeline.
+  const ticks=timeline().ticks
+  for(let i=indexAt(ticks,elapsed)+1;ticks[i]<end;i++){
+   const tick=ticks[i]
+   frames.push({transform:transform(fraction+(tick-elapsed)/slot.span),offset:(secondsAt(tick)-from)/duration})
+  }
+  frames.push({transform:transform(fraction+(end-elapsed)/slot.span),offset:1})
+  cursorMotion=cursorMark.animate(frames,{duration:Math.max(1,1000*duration),fill:'forwards',easing:'linear'})
  }
  // Keep the hint local. Do not mount off-screen lines to find a note.
+ if(scheduled<loopEnd()&&origin+secondsAt(scheduled)-now<.08)return
  let pos=end
  for(let k=0;k<32&&pos<loopEnd()-.00001&&pos-elapsed<=(song.div||2);k++){
   const written=writtenAt(pos+.000001),target=blockAt(written)

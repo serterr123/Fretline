@@ -138,11 +138,54 @@ function highlightMeasure(number){
  litMeasure=first
  toggle(litMeasure,true)
 }
+// A deliberate scroll suspends tracking for this play session only.
+// Listen for user input, never for scroll events from our own animation.
+const returnToPlayhead=document.getElementById('returnToPlayhead')
+function resumeFollow(){
+ returnToPlayhead.hidden=true
+}
+function browseSheet(){
+ if(!playing||!practice.follow||!returnToPlayhead.hidden)return
+ returnToPlayhead.hidden=false
+ window.scrollTo({top:window.scrollY,behavior:'instant'})
+}
+function initReading(){
+ let touch
+ score.addEventListener('touchstart',e=>{
+  touch=e.touches.length===1?e.touches[0]:null
+ },{passive:true})
+ score.addEventListener('touchmove',e=>{
+  if(!touch||e.touches.length!==1)return
+  const p=e.touches[0]
+  if(Math.abs(p.clientY-touch.clientY)>12)browseSheet()
+ },{passive:true})
+ score.addEventListener('wheel',e=>{
+  if(!e.ctrlKey&&e.deltaY)browseSheet()
+ },{passive:true})
+ returnToPlayhead.onclick=()=>{
+  resumeFollow()
+  showCursor(playingStep>=0?playingStep:cursor,true)
+ }
+}
+function followLine(line){
+ const top=$('.player').offsetHeight+4
+ const bottom=innerHeight-(fullSheet?65:$('#mixer').offsetHeight+18)
+ const box=line.getBoundingClientRect()
+ const next=playing&&line.nextElementSibling
+ const below=next&&(!ab||blockStart(+next.dataset.start)<ab.end)&&next.getBoundingClientRect()
+ // Only advance early when both lines fit. Never scroll the current notes away.
+ const preview=below&&below.bottom>bottom&&below.bottom-box.top<=bottom-top
+ if(box.top<top-4||box.bottom>bottom||preview){
+  const delta=box.top-top
+  if(Math.abs(delta)>3)window.scrollBy({top:delta,behavior:reduceMotion.matches?'instant':'smooth'})
+ }
+}
 function showCursor(n,follow=false){
  const index=Math.min(length()-.00001,n),b=blockAt(index)
  const bar=barNodes[b]
  if(!bar)return
  const line=bar.closest('.line')
+ if(playing&&!returnToPlayhead.hidden)follow=false
  if(follow)fillLine(line)
  const grid=bar.firstElementChild,pos=index-blockStart(b)
  const slot=printedSlots[b].findLast(x=>x.at<=pos+.00001)
@@ -167,15 +210,11 @@ function showCursor(n,follow=false){
   line.zoom=sheetZoom
   line.overflow=line.scrollWidth>line.clientWidth
  }
- if(line.overflow){
+ if(line.overflow&&returnToPlayhead.hidden){
   const area=line.getBoundingClientRect(),mark=cursorMark.getBoundingClientRect()
   if(mark.left<area.left+25||mark.right>area.right)line.scrollLeft+=(mark.left-area.left-38)/(sheetZoom/100)
  }
- if(follow){
-  const area=bar.closest('.measure').getBoundingClientRect()
-  if(area.bottom>innerHeight-(fullSheet?65:$('#mixer').offsetHeight)-8||area.top<$('.player').offsetHeight)
-   window.scrollBy({top:area.top-$('.player').offsetHeight-(innerHeight<500?5:18),behavior:'smooth'})
- }
+ if(follow)followLine(line)
 }
 
 // A normal fret edit cannot change the number of grid columns in Edit.

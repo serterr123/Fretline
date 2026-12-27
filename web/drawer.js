@@ -82,18 +82,27 @@ function closePlayback(){
 }
 function initDrawer(){
  const edge=$('#edgeHandle'),card=$('.edgeCard')
+ const threshold=34
+ function tick(d,e){
+  if(d.ticked||!d.opening||e.pointerType!=='touch'||e.clientX-d.x<=threshold)return
+  d.ticked=true
+  try{
+   if(window.FretlineFiles?.drawerTick)window.FretlineFiles.drawerTick()
+   else navigator.vibrate?.(8)
+  }catch{} // Haptics are optional, including in embedded browsers.
+ }
  $('#sidePlay').onclick=()=>$('#play').click()
  $('#sideReset').onclick=()=>$('#reset').click()
  new MutationObserver(syncTransport).observe($('#play'),{childList:true})
  $('#speed').oninput=e=>changeRate(+e.target.value)
- $('#speed').onchange=save
+ $('#speed').onchange=saveControls
  for(const [id,direction] of [['slower',-1],['faster',1],['originalSpeed',0]]){
   $('#'+id).onclick=()=>{
    const r=$('#speed')
    if(direction>0)r.stepUp()
    else if(direction<0)r.stepDown()
    else r.value=song.baseBpm||song.bpm
-   changeRate(+r.value);save()
+   changeRate(+r.value);saveControls()
   }
  }
  $('#clickOn').onchange=e=>{
@@ -105,6 +114,7 @@ function initDrawer(){
   storePractice()
  }
  $('#followPlay').onchange=e=>{
+  resumeFollow()
   practice.follow=e.target.checked
   if(playing&&practice.follow)showCursor(cursor,true)
   storePractice()
@@ -118,7 +128,7 @@ function initDrawer(){
   clearTimeout(drawerTimer);drawerTimer=0;drawerDrag=null
   edge.setAttribute('aria-expanded','false')
   if(tempoDirty){
-   tempoDirty=false;recentLayouts.clear();save()
+   tempoDirty=false;recentLayouts.clear();saveControls()
    // Only the tempo labels need refreshing. Keep the current scroll position.
    for(const head of score.querySelectorAll('.barHead')){
     head.closest('.line').frame=null
@@ -135,7 +145,7 @@ function initDrawer(){
   if(e.button!==0||!e.isPrimary||drawerTimer)return
   suppressClick=false
   if(!opening&&e.target.closest('input,button,label'))return
-  drawerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false}
+  drawerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false,frame:null}
  }
  edge.onpointerdown=e=>begin(e,true)
  playback.onpointerdown=e=>begin(e,false)
@@ -150,9 +160,15 @@ function initDrawer(){
    }
    d.moving=true
    if(d.opening)practicePanel(true)
+   d.width=card.offsetWidth
    playback.setPointerCapture(e.pointerId)
   }
-  drawerProgress((d.opening?0:1)+dx/card.offsetWidth,true)
+  tick(d,e)
+  d.progress=(d.opening?0:1)+dx/d.width
+  if(d.frame===null)d.frame=requestAnimationFrame(()=>{
+   d.frame=null
+   if(drawerDrag===d)drawerProgress(d.progress,true)
+  })
  },true)
  function finish(e){
   const d=drawerDrag
@@ -161,7 +177,9 @@ function initDrawer(){
   if(!d.moving)return
   suppressClick=true
   setTimeout(()=>suppressClick=false,250)
-  const moved=e.type==='pointerup'&&Math.abs(e.clientX-d.x)>34
+  if(d.frame!==null)cancelAnimationFrame(d.frame)
+  const moved=e.type==='pointerup'&&(e.clientX-d.x)*(d.opening?1:-1)>threshold
+  if(moved)tick(d,e)
   if(d.opening===moved)drawerProgress(1)
   else closePlayback()
  }

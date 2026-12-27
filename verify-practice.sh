@@ -12,6 +12,7 @@ out=$(mktemp -d "$PWD/build/check-practice.XXXXXX")
 mkdir -p "$out/assets"
 python3 tools/standalone.py "$out"
 "$tools/aapt2" dump badging "$apk" > "$out/metadata"
+python3 tools/check-practice-permissions.py "$out/metadata"
 python3 - "$apk" "$out" <<'PY'
 import os, re, sys, zipfile
 from pathlib import Path
@@ -24,7 +25,7 @@ assert re.fullmatch(r'0[.]4[.][0-9]+',version)
 assert int(code)==25+int(version.split('.')[-1])
 metadata=(out/'metadata').read_text()
 assert metadata.startswith(f"package: name='app.fretline.practice' versionCode='{code}' versionName='{version}'")
-assert 'uses-permission' not in metadata
+
 with zipfile.ZipFile(apk) as z:
  assert z.read('assets/Fretline.html')==(out/'assets/Fretline.html').read_bytes()
  for n in range(129):

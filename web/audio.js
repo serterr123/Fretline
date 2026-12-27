@@ -81,6 +81,8 @@ function mix(){
  const all=tracks(),solo=all.some(t=>t.solo)
  channels.forEach((ch,i)=>{
   const t=all[i],level=audible(t,solo)?(t.volume??100)/100:0
+  if(ch.mixLevel===level)return
+  ch.mixLevel=level
   ch.bus.gain.setTargetAtTime(level,context.currentTime,.005)
  })
 }

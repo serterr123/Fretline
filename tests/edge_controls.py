@@ -13,18 +13,30 @@ with sync_playwright() as pw:
  url='https://appassets.androidplatform.net/Fretline.html'
  page.route('**/*',lambda r:r.fulfill(path=folder/'Android.html',content_type='text/html') if r.request.url==url else r.abort())
  page.goto(url)
+ page.evaluate("window.ticks=0;window.FretlineFiles={drawerTick(){window.ticks++}}")
  cdp=page.context.new_cdp_session(page)
  def drag(x,y,dx,dy):
   for i in range(9):
+   # Pace the swipe so Chrome doesn't treat it as a fling and swallow the next tap.
+   page.wait_for_timeout(17)
    cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',touchPoints=[dict(x=x+i*dx/8,y=y+i*dy/8)]))
+  page.wait_for_timeout(17)
   cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
   page.wait_for_timeout(650)
  drag(6,270,2,-105)
  assert page.evaluate('!playback.open&&scrollY>0')
+ drag(6,270,24,0)
+ assert page.evaluate('!playback.open&&ticks===0')
  drag(6,270,194,3)
+ assert page.evaluate('ticks===1')
  assert page.evaluate('playback.open&&document.querySelector(".edgeCard").getBoundingClientRect().left>0')
  page.tap('#sidePlay')
  page.wait_for_function('playing&&channels.length')
+ page.evaluate('window.startedAt=origin')
+ drag(230,page.locator('.edgeCard').bounding_box()['y']+30,-155,0)
+ assert page.evaluate('!playback.open&&playing&&ticks===1')
+ drag(6,270,194,3)
+ assert page.evaluate('playback.open&&ticks===2&&playing&&channels.length&&origin===startedAt')
  page.tap('#faster')
  assert page.evaluate('playing&&song.bpm===97')
  page.tap('#originalSpeed')
@@ -42,6 +54,7 @@ with sync_playwright() as pw:
  page.tap('#edgeHandle')
  page.touchscreen.tap(345,370)
  page.wait_for_function('!playback.open')
+ assert page.evaluate('ticks===2')
  page.evaluate("""()=>{
   const bars=song.bars
   song=library.songs[0]={name:'Ensemble',bpm:100,tracks:Array.from({length:7},(_,i)=>({name:'Track '+i,bars,volume:85})),blocks:bars.length,columns:8,div:2,groups:1,selected:0,mixOpen:true}

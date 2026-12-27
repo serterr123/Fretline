@@ -16,11 +16,13 @@ final class Updates {
     private final ExecutorService queue=Executors.newSingleThreadExecutor();
     private final PackageInfo current;
     private final String defaultRepo;
+    private final boolean practice;
     private boolean busy,foreground,waitingForPermission;
     private static final long DAY=86400000L;
 
     Updates(Activity activity){
         host=activity;
+        practice=Release.PRACTICE_PACKAGE.equals(host.getPackageName());
         prefs=host.getSharedPreferences("updates",Context.MODE_PRIVATE);
         try{
             current=host.getPackageManager().getPackageInfo(host.getPackageName(),flags());
@@ -39,7 +41,7 @@ final class Updates {
     }
     private long version(PackageInfo info){return Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;}
     private boolean valid(){return foreground&&!host.isFinishing()&&!host.isDestroyed();}
-    private String source(){return prefs.getString("repo",defaultRepo);}
+    private String source(){return practice?Release.OFFICIAL_REPO:prefs.getString("repo",defaultRepo);}
     private void toast(String message){if(valid())Toast.makeText(host,message,Toast.LENGTH_LONG).show();}
     void pause(){foreground=false;}
     void destroy(){queue.shutdownNow();}
@@ -52,10 +54,11 @@ final class Updates {
             return;
         }
         long elapsed=System.currentTimeMillis()-prefs.getLong("last",0);
-        if(!busy&&!source().isEmpty()&&prefs.getBoolean("auto",true)&&(elapsed>=DAY||elapsed<0))check(false);
+        if(!practice&&!busy&&!source().isEmpty()&&prefs.getBoolean("auto",true)&&(elapsed>=DAY||elapsed<0))check(false);
     }
     void settings(){
         if(busy){toast("An update check or download is already running.");return;}
+        if(practice){check(true);return;}
         LinearLayout box=new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(22*host.getResources().getDisplayMetrics().density);
@@ -97,12 +100,12 @@ final class Updates {
         if(manual)toast("Checking GitHub Releases…");
         queue.execute(()->{
             try{
-                Release release=Release.latest(repo,current.versionCode);
+                Release release=practice?Release.latestPractice(current.versionCode):Release.latest(repo,current.versionCode);
                 host.runOnUiThread(()->{
                     busy=false;
                     if(!valid()||!repo.equals(source()))return;
                     prefs.edit().putLong("last",System.currentTimeMillis()).apply();
-                    if(release==null){if(manual)toast("Fretline is up to date.");return;}
+                    if(release==null){if(manual)toast("Fretline "+current.versionName+" is up to date.");return;}
                     new AlertDialog.Builder(host).setTitle("Fretline "+release.tag+" is available")
                         .setMessage("Download the update from "+repo+"? Your saved tabs stay on this device. Android will ask you to confirm.")
                         .setNegativeButton("Later",null).setPositiveButton("Update",(d,b)->download(repo,release)).show();
@@ -127,7 +130,9 @@ final class Updates {
                 PackageInfo candidate=host.getPackageManager().getPackageArchiveInfo(temp.getAbsolutePath(),flags());
                 if(candidate==null)throw new IOException();
                 byte[] cert=signer(candidate);
-                if(!release.matchesRelease(repo,candidate.versionName,cert)||
+                boolean matches=practice?release.matchesPractice(candidate.versionName,cert):
+                    release.matchesRelease(repo,candidate.versionName,cert);
+                if(!matches||
                     !Release.trusted(current.packageName,version(current),signer(current),
                         candidate.packageName,version(candidate),cert,release.code))throw new IOException();
                 if(!temp.renameTo(UpdateFile.file(host)))throw new IOException();
@@ -156,7 +161,7 @@ final class Updates {
                 }).show();
             return;
         }
-        Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(UpdateFile.URI,UpdateFile.MIME)
+        Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(UpdateFile.uri(host),UpdateFile.MIME)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try{host.startActivity(intent);}catch(ActivityNotFoundException|SecurityException e){toast("Android could not open the installer.");}
     }

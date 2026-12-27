@@ -12,24 +12,14 @@ root.find('uses-sdk').set(ns+'targetSdkVersion','36')
 app=root.find('application')
 app.set(ns+'label','Fretline 0.4')
 app.find('activity').set(ns+'name','app.fretline.tabs.MainActivity')
-for permission in root.findall('uses-permission'):
-    assert permission.get(ns+'name') in ('android.permission.INTERNET','android.permission.REQUEST_INSTALL_PACKAGES')
-    root.remove(permission)
-for provider in app.findall('provider'):
-    assert provider.get(ns+'name')=='.UpdateFile'
-    app.remove(provider)
+provider=app.find('provider')
+provider.set(ns+'name','app.fretline.tabs.UpdateFile')
+provider.set(ns+'authorities',root.get('package')+'.update')
 tree.write(out/'AndroidManifest.xml',encoding='utf-8')
 shutil.copytree('android/res',out/'res')
 icon=out/'res/drawable/pick.xml'
 icon.write_text(icon.read_text().replace('#ffffff','#221947',1).replace('#5547ed','#ffb76c').replace('strokeColor="#ffffff"','strokeColor="#241756"'))
 activity=Path('android/src/MainActivity.java').read_text()
-for snippet in ('    private Updates updates;\n','        updates=new Updates(this);\n','updates.pause();','updates.resume();','updates.destroy();'):
-    activity=activity.replace(snippet,'')
-i=activity.index('                if(request.isForMainFrame()')
-j=activity.index('                if(request.isForMainFrame()',i+1)
-assert 'updates.settings()' in activity[i:j]
-activity=activity[:i]+activity[j:]
-assert 'updates' not in activity.lower()
 activity=activity.replace('        root.requestApplyInsets();','''        root.requestApplyInsets();
         if(Build.VERSION.SDK_INT>=33){
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -37,9 +27,10 @@ activity=activity.replace('        root.requestApplyInsets();','''        root.r
         }''').replace('@Override public void onBackPressed(){','@Override public void onBackPressed(){navigateBack();}\n    private void navigateBack(){')
 (out/'MainActivity.java').write_text(activity)
 page=Path('build/Android.html').read_text()
-i=page.index("if(location.origin==='https://appassets.androidplatform.net'){\n const updates")
-j=page.index("$('#library').onclick=",i)
-page=page[:i]+"""function transferHelp(){
+page=page.replace("updates.innerHTML=icon('import')+'App updates'", "updates.id='practiceUpdate';updates.innerHTML=icon('import')+'Check for updates'")
+page=page.replace('<div id="riffs"></div>', '<div id="riffs"></div><a id="homeUpdate" class="appUpdates" style="margin-top:16px" href="https://appassets.androidplatform.net/updates">Check for updates</a>')
+j=page.index("$('#library').onclick=")
+page=page[:j]+"""function transferHelp(){
  menu.close()
  dialog('Bring over your tabs','<p>Fretline 0.4 saves its own library on this phone. Your earlier app keeps its tabs and settings.</p>'+
  '<h3>Already have the song files?</h3><p>Choose Open a tab for a Guitar Pro or MIDI file. Choose Connect folder on Home to browse a folder.</p>'+
@@ -65,5 +56,5 @@ page=page.replace("  list.append(empty)","""  list.append(empty)
   }""")
 version=root.get(ns+'versionName')
 page=page.replace('Fretline</h1>',f'Fretline <small style="font-size:13px;color:var(--link);letter-spacing:0">{version}</small></h1>')
-assert 'App updates' not in page and 'https://appassets.androidplatform.net/updates' not in page
-(out/'assets/Fretline.html').write_text(page)
+assert 'practiceUpdate' in page and 'homeUpdate' in page and page.count('https://appassets.androidplatform.net/updates')==2
+(out/'assets/Fretline.html').write_bytes(page.encode('utf-8'))

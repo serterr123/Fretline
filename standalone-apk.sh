@@ -14,7 +14,7 @@ cp build/sounds/[0-9]*.ogg "$target/assets/sounds/"
 python3 tools/standalone.py "$target"
 "$tools/aapt2" compile --dir "$target/res" -o "$target/res.zip"
 "$tools/aapt2" link -I "$android" -A "$target/assets" --manifest "$target/AndroidManifest.xml" -o "$target/base.apk" "$target/res.zip"
-java -jar "$sdk/ecj-3.39.0.jar" -encoding UTF-8 -proc:none -1.8 -nowarn -d "$target/classes" -cp "$android" "$target/MainActivity.java" android/src/TabFiles.java
+java -jar "$sdk/ecj-3.39.0.jar" -encoding UTF-8 -proc:none -1.8 -nowarn -d "$target/classes" -cp "$android" "$target/MainActivity.java" android/src/{TabFiles,Updates,UpdateFile,Release}.java
 (cd "$target/classes" && zip -rq "$target/code.jar" .)
 "$tools/d8" --min-api 26 --lib "$android" --output "$target/dex" "$target/code.jar"
 (cd "$target/dex" && zip -q "$target/base.apk" *.dex)
@@ -27,5 +27,5 @@ grep -qx 'Signer #1 certificate SHA-256 digest: 5f9100b840a34415c06bff52c36feb97
 "$tools/aapt2" dump badging "$apk" > "$target/metadata"
 grep -E "^package: name='app.fretline.practice'|^application-label:|^launchable-activity:|^targetSdkVersion:" "$target/metadata"
 grep -q "^package: name='app.fretline.practice'" "$target/metadata"
-if grep -q '^uses-permission' "$target/metadata"; then exit 1; fi
+python3 tools/check-practice-permissions.py "$target/metadata"
 cp "$apk" "${APK_OUTPUT:-build/Fretline-standalone.apk}"

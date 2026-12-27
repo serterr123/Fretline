@@ -25,6 +25,10 @@ function mixHeight(){
 // Height is measured in complete rows. Keep independent sizes for the two
 // phone orientations and keep each song's existing open/closed state.
 const mixSizes={}
+const shortScreen=matchMedia('(orientation: landscape) and (max-height: 500px)')
+// Preserve the regular per-song preference when the phone rotates.
+function mixKey(){return shortScreen.matches?'landscapeMixOpen':'mixOpen'}
+function preferredMix(){return song[mixKey()]??(!shortScreen.matches&&tracks().length>1)}
 try{Object.assign(mixSizes,JSON.parse(localStorage.getItem('fretline-mixer-rows')))}catch{}
 const mixOrientation=()=>(compactMix?'compact-':'')+(innerWidth>innerHeight?'landscape':'portrait')
 function mixLimits(){
@@ -53,9 +57,9 @@ function initMixGrip(){
   else fitMixer()
  }
  function commit(){
-  song.mixOpen=!list.hidden
+  song[mixKey()]=!list.hidden
   try{localStorage.setItem('fretline-mixer-rows',JSON.stringify(mixSizes))}catch{}
-  save()
+  saveControls()
   if(!list.hidden)$('#mixer').style.setProperty('--pos',Math.min(100,cursor*100/length())+'%')
  }
  function finish(){
@@ -112,8 +116,18 @@ function expandMix(open){
  $('#clearMix').hidden=!open
  fitMixer()
 }
+function quickMix(solo){
+ const part=activeTrack()
+ for(const key of ['mute','solo']){
+  const button=$(key==='mute'?'#quickMute':'#quickSolo')
+  button.setAttribute('aria-pressed',String(!!part[key]))
+  button.setAttribute('aria-label',(key==='mute'?'Mute ':'Solo ')+trackName(part))
+ }
+ $('#trackCount').classList.toggle('otherSolo',solo&&!part.solo)
+}
 function refreshMix(){
  const all=tracks(),solo=all.some(t=>t.solo)
+ quickMix(solo)
  $('#focusName').classList.toggle('swipeable',all.length>1)
  $('#focusName').disabled=all.length===1
  $('#focusName').title=all.length>1?'Choose a track or swipe to switch instruments':''
@@ -166,7 +180,12 @@ function renderMixer(){
    toggle.onclick=()=>{
     track[key]=!track[key]
     if(track[key])track[key==='mute'?'solo':'mute']=false
-    refreshMix();save()
+    mix()
+    for(const state of ['mute','solo'])row.querySelector('.'+state).setAttribute('aria-pressed',String(!!track[state]))
+    const solo=all.some(t=>t.solo)
+    quickMix(solo)
+    all.forEach((t,index)=>list.children[index].classList.toggle('quiet',!audible(t,solo)))
+    saveControls()
    }
   }
   const vol=row.querySelector('input')
@@ -177,7 +196,7 @@ function renderMixer(){
    vol.title=vol.value+'%'
    mix()
   }
-  vol.onchange=save
+  vol.onchange=saveControls
   const chart=row.querySelector('.overview')
   if(measures(song)>54)chart.style.gap='0'
   chart.setAttribute('aria-label','Seek by bar on '+name)
@@ -190,12 +209,16 @@ function renderMixer(){
   list.append(row)
  })
  if(compactMix)mixerDetails()
- expandMix(song.mixOpen??(all.length>1))
+ expandMix(preferredMix())
  list.scrollTop=changed?0:previous
  refreshMix()
 }
 function initMixer(){
  initMixGrip()
+ shortScreen.addEventListener('change',()=>{if(song)expandMix(preferredMix())})
+ // Route through the same buttons so solo exclusion and gain ramps stay identical.
+ $('#quickMute').onclick=()=>$('#trackList').children[song.selected||0].querySelector('.mute').click()
+ $('#quickSolo').onclick=()=>$('#trackList').children[song.selected||0].querySelector('.solo').click()
  initPartSwipes()
  try{setCompactMix(localStorage.getItem('fretline-compact-mix')==='yes')}catch{}
  $('#miniMix').onclick=()=>{
@@ -204,11 +227,12 @@ function initMixer(){
   message(compactMix?'Compact mixer · Tap a name for controls':'Full mixer')
  }
  $('#toggleMix').onclick=()=>{
-  song.mixOpen=$('#trackList').hidden;expandMix(song.mixOpen);save();timing(cursor)
+  song[mixKey()]=$('#trackList').hidden;expandMix(preferredMix());saveControls()
+  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',cursor*100/length()+'%')
  }
  $('#clearMix').onclick=()=>{
   tracks().forEach(t=>{t.mute=t.solo=false;t.volume=song.tracks?85:100})
-  refreshMix();save()
+  refreshMix();saveControls()
  }
  new ResizeObserver(mixHeight).observe($('#mixer'))
 }
@@ -348,7 +372,7 @@ function switchPart(i,fromSwipe=false){
  const all=tracks()
  if(!all[i]||i===(song.selected||0))return
  closePad();clearSelection();clip=null
- song.selected=i;historyStack=[];redoStack=[];save()
+ song.selected=i;historyStack=[];redoStack=[];saveControls()
  draw(false,false,true);refreshMix();showCursor(cursor,true)
  if(fromSwipe){
   if(compactMix)mixerDetails()
