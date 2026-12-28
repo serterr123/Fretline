@@ -240,6 +240,15 @@ function repeatPanel(type){
  const arm=trill?'':'<button data-key="arm" aria-pressed="'+!!fx.arm+'">Tremolo bar · Dip or dive</button>'
  pad.innerHTML='<div class="repeatPanel" data-repeat="'+type+'">'+html+arm+'</div>'
  pad.scrollTop=0
+ if(trill)$('#trillTarget').onchange=previewRepeat
+ previewRepeat()
+}
+function previewRepeat(){
+ const repeat=pad.querySelector('.repeatPanel').dataset.repeat
+ const rate=+pad.querySelector('.rates [aria-pressed=true]').dataset.key.slice(4)
+ const fx={...selection.fx,repeat,rate}
+ if(repeat==='trill')fx.target=+$('#trillTarget').value
+ previewEdit(selection,fx,true)
 }
 function editRepeat(key){
  const {s,b,c,fx}=selection
@@ -249,13 +258,9 @@ function editRepeat(key){
  if(key==='back'){back();return}
  if(key.startsWith('rate')){
   for(const button of pad.querySelectorAll('.rates button'))button.setAttribute('aria-pressed',button.dataset.key===key)
-  return
+  return previewRepeat()
  }
- if(key==='previewTrill'){
-  const rate=+pad.querySelector('.rates [aria-pressed=true]').dataset.key.slice(4)
-  previewTrill(s,cur,+$('#trillTarget').value,rate,selection.pm)
-  return
- }
+ if(key==='previewTrill')return previewRepeat()
  delete fx.repeat;delete fx.rate;delete fx.target;delete fx.alternate
  if(key==='applyRepeat'){
   fx.repeat=pad.querySelector('.repeatPanel').dataset.repeat
@@ -334,7 +339,7 @@ function drawBend(){
   '<text x="225" y="'+(y(level)+5)+'" fill="currentColor">'+(level<0?'−':'')+(bendHeights[Math.abs(level)]||Math.abs(level)+'¢')+'</text></svg>'
 }
 function editPitch(key){
- if(key==='bend'||key==='slide'||key==='arm'){pitchPanel(key);return}
+ if(key==='bend'||key==='slide'||key==='arm'){pitchPanel(key);previewEdit(selection,pitchDraft(key));return}
  const {s,b,c,fx}=selection
  const cur=activeTrack().bars[b]?.[s][c]
  const back=()=>openPad(b,s,c,pad.dataset.upper==='yes',selection)
@@ -350,14 +355,20 @@ function editPitch(key){
    if(option.closest('.heights')&&pitchChoice('shapes')==='custom')select(pad.querySelector('.shapes button'))
    drawBend()
   }
-  return
+  return previewEdit(selection,pitchDraft(type))
  }
+ selection.fx=pitchDraft(type,key==='removePitch')
+ if(cur!=null)place(cur)
+ else back()
+}
+function pitchDraft(type,remove=false){
+ const fx={...selection.fx}
  if(type!=='slide'){
-  if(key==='removePitch')delete fx[type]
+  if(remove)delete fx[type]
   else fx[type]=selectedBend()
  }else{
   for(const field of ['slide','slideIn','toNext','legato'])delete fx[field]
-  if(key==='applyPitch'){
+  if(!remove){
    const incoming=pitchChoice('incoming'),out=pitchChoice('outgoing')
    if(incoming!=='off')fx.slideIn=incoming==='below'?-3:3
    if(out==='shift'||out==='legato'){
@@ -366,6 +377,5 @@ function editPitch(key){
    }else if(out!=='none')fx.slide=out==='up'?3:-3
   }
  }
- if(cur!=null)place(cur)
- else back()
+ return fx
 }

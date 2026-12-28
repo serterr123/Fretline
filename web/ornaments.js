@@ -30,16 +30,21 @@ function editOrnament(key){
    }
    type.onchange()
   }
+  for(const field of pad.querySelectorAll('select'))field.addEventListener('change',()=>editOrnament('preview'))
+  editOrnament('preview')
   pad.scrollTop=0;return
  }
  const kind=pad.querySelector('.ornament').dataset.ornament
- if(key==='removeOrnament')delete fx[kind]
- else if(kind==='grace')fx.grace={fret:+$('#graceFret').value}
+ const draft={...fx}
+ if(key==='removeOrnament')delete draft[kind]
+ else if(kind==='grace')draft.grace={fret:+$('#graceFret').value}
  else{
   const type=+$('#harmonicType').value,value=type===1?fret:+$('#partial').value
-  if(type===1&&fret!=null&&!nodes[fret]){message('Use a natural harmonic fret, such as 5, 7 or 12.');return}
-  fx.harmonic={type,value,pitch:nodes[value]}
+  if(type===1&&fret!=null&&!nodes[fret]){if(key!=='preview')message('Use a natural harmonic fret, such as 5, 7 or 12.');return}
+  draft.harmonic={type,value,pitch:nodes[value]}
  }
+ if(key==='preview')return previewEdit(selection,draft)
+ selection.fx=draft
  if(fret==null)back()
  else place(fret)
 }

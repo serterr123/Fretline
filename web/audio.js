@@ -101,12 +101,14 @@ function mix(){
   ch.bus.gain.setTargetAtTime(level,context.currentTime,.005)
  })
 }
+function disconnectTrack(ch){
+ ch.lfo?.stop()
+ ch.bus.disconnect()
+ for(const node of ch.sources)try{node.stop()}catch{}
+}
 function silence(){
- for(const ch of channels){
-  ch.lfo?.stop()
-  ch.bus.disconnect()
-  for(const node of ch.sources)try{node.stop()}catch{}
- }
+ stopPreview()
+ for(const ch of channels)disconnectTrack(ch)
  channels=[]
 }
 // One amp and cabinet per guitar track. The samples retain their pick
@@ -170,26 +172,27 @@ function applyTrackEq(track,ch){
  }
  ch.bands.forEach((node,i)=>node.gain.setTargetAtTime(track.eq?.[i]||0,context.currentTime,.01))
 }
+function connectTrack(track){
+ const bus=context.createGain()
+ bus.gain.value=0
+ let out=bus,lfo
+ const program=programOf(track)
+ if(program>=24&&program<=31&&!track.dry){
+  const amp=guitarAmp(bus,program)
+  out=amp.out;lfo=amp.lfo
+ }
+ if(track.percussion&&track.kitTone){
+  out=context.createBiquadFilter();out.type='highshelf';out.frequency.value=2400
+  out.gain.value=track.kitTone==='Bright'?6:-8
+  bus.connect(out)
+ }
+ const ch={bus,out,lfo,voices:[],sources:new Set()}
+ out.connect(output);out.connect(reverb)
+ applyTrackEq(track,ch)
+ return ch
+}
 function connectTracks(){
- channels=tracks().map(track=>{
-  const bus=context.createGain()
-  bus.gain.value=0
-  let out=bus,lfo
-  const program=programOf(track)
-  if(program>=24&&program<=31&&!track.dry){
-   const amp=guitarAmp(bus,program)
-   out=amp.out;lfo=amp.lfo
-  }
-  if(track.percussion&&track.kitTone){
-   out=context.createBiquadFilter();out.type='highshelf';out.frequency.value=2400
-   out.gain.value=track.kitTone==='Bright'?6:-8
-   bus.connect(out)
-  }
-  const ch={bus,out,lfo,voices:[],sources:new Set()}
-  out.connect(output);out.connect(reverb)
-  applyTrackEq(track,ch)
-  return ch
- })
+ channels=tracks().map(connectTrack)
  mix()
 }
 function route(ch,p,g,pm=false,t=0,fx){
@@ -506,16 +509,34 @@ function resolveSlide(track,b,c,s,fret,fx){
  const next=followingNote(track,b,c,s)
  return {...fx,slide:next?next.fret-fret:null,slideSteps:next?.steps}
 }
-// Audition a quarter note at the current measure's tempo without changing
-// the draft, its written length, the transport position or the undo stack.
-function previewTrill(s,fret,target,rate,pm){
- unlock();silence();connectTracks()
- const track=activeTrack(),ch=channels[song.selected||0]
- const bpm=bpmAt(elapsedStep),start=context.currentTime+.03
- strokes({repeat:'trill',rate},60/bpm,(i,delay,hold)=>{
-  const up=i%2?target>fret:target<fret
-  pluck(s,i%2?target:fret,start+delay,hold,100,track,ch,pm,i?{kind:up?'H':'P'}:null)
- },bpm)
+// Preview only the edited string. Keep its signal separate from transport
+// channels so a muted track or a solo elsewhere cannot hide the edit.
+let editChannel=null,previewId=0
+function stopPreview(){
+ previewId++
+ if(!editChannel)return
+ disconnectTrack(editChannel)
+ editChannel=null
+}
+function previewEdit(note,fx=note.fx,quarter=false){
+ if(!editing||playing)return
+ const {b,c,s,span}=note,track=activeTrack(),fret=track.bars?.[b]?.[s]?.[c]
+ stopPreview()
+ if(fret==null)return
+ unlock()
+ const request=previewId,program=programOf(track)
+ function play(){
+  if(request!==previewId||playing||!editing||track!==activeTrack()||document.hidden)return
+  const ch=editChannel=connectTrack(track)
+  ch.bus.gain.value=(track.volume||80)/100
+  const when=context.currentTime+.012
+  const ratio=song.bpm/bpmAt(elapsedStep)
+  const real=t=>when+(t-when)*ratio
+  real.until=when+3
+  perform(track,ch,b,c,s,fret,when,span,real,{fx,quarter})
+ }
+ if(presets.get(program)?.buffer)play()
+ else loadPreset(program).then(play)
 }
 function strokes(fx,duration,play,bpm=song.bpm){
  if(!fx?.repeat){play(0,0,duration);return}
@@ -526,14 +547,14 @@ function strokes(fx,duration,play,bpm=song.bpm){
   play(i,t,Math.min(period*.94,duration-t))
  }
 }
-function perform(track,ch,b,c,s,fret,when,span,real){
+function perform(track,ch,b,c,s,fret,when,span,real,preview){
  const id=noteId(b,c,s,track.bars[b].length)
  const dyn=track.dynamics?.[id]
- let fx=resolveSlide(track,b,c,s,fret,track.fx?.[id])
+ let fx=resolveSlide(track,b,c,s,fret,preview?preview.fx:track.fx?.[id])
  // A legato destination skips the pick transient only during continuous play.
  if(Math.abs((ch?.voices?.[s]?.legatoEnd??-1)-when)<.025&&!fx?.kind)fx={...fx,kind:'H'}
  const tie=tiesFor(track).get(id)
- if(ch&&tie&&tie.id!==id)return
+ if(!preview&&ch&&tie&&tie.id!==id)return
  let duration=fx?.len?240/song.bpm/fx.len:dyn?dyn[0]*step():null
  if(fx?.repeat)duration??=60/song.bpm
  if(fx?.dotted)duration=(duration??span*step())*1.5
@@ -551,7 +572,8 @@ function perform(track,ch,b,c,s,fret,when,span,real){
   }
  }
  const velocity=Math.min(150,(fx?.velocity??dyn?.[1]??100)*(fx?.accent?1.28:1)*(fx?.ghost ? .56:1))
- if(fx?.repeat){
+ if(preview?.quarter)duration=60/song.bpm
+ if(fx?.repeat&&!preview?.quarter){
   if(ch)duration=Math.min(duration,(followingNote(track,b,c,s,duration/step())?.steps??Infinity)*step())
   else {connectTracks();ch=channels[song.selected||0]}
  }
@@ -579,7 +601,7 @@ function perform(track,ch,b,c,s,fret,when,span,real){
    const onset=real?real(when+delay):when+delay
    if(onset>=real?.until)return
    if(real&&hold!=null)hold=Math.max(.001,real(when+delay+hold)-onset)
-   if(real?.until)hold=Math.min(hold??Infinity,real.until-onset)
+   if(real?.until&&(!preview||hold!=null))hold=Math.min(hold??Infinity,real.until-onset)
    pluck(s,pitchFret,real?Math.max(onset,context.currentTime):onset,hold,velocity,track,ch,track.palm?.[id],effect)
   }
  })

@@ -1,5 +1,5 @@
 This release updates **Fretline 0.4** with the gold pick icon. Open the APK and choose **Update**. Keep the existing app installed. The purple pick edition remains separate.
 
-- Swipe left or right across a mixer row for volume. The percentage and green-to-red strip show the setting, with red at maximum.
-- Tap the pencil beside the section strip to mark a section, rename, duplicate, move, resize or delete it on all tracks. Undo is available in Edit mode.
-- Includes 0.4.16's streamlined note editor and 0.4.17's full-width timeline with fine seeking.
+- In Edit mode, tap a note to hear it. Fret, technique and dynamics changes play the new sound automatically.
+- Hear trill speed, bends, slides, harmonics and grace notes while adjusting them. Apply saves the change.
+- Previews use the selected instrument even when muted or another part is soloed. The playback mix stays unchanged.

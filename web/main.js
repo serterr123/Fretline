@@ -78,6 +78,7 @@ function modeControls(){
 }
 function setEditing(on){
  if(editing===on)return
+ if(!on)stopPreview()
  clip=null
  closePad();cancelRange();clearSelection()
  const anchor=visibleBar()?.dataset.bar
@@ -273,6 +274,7 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
  if(refreshMixer)warmSounds()
 }
 function closePad(){
+ if(selection)stopPreview()
  pad.hidden=true;selection=null
  score.querySelector('.chosen')?.classList.remove('chosen')
 }
@@ -317,10 +319,7 @@ function place(fret){
  const bar=barOfBlock(b)
  const hit=track.bars.slice(firstBlock(bar),firstBlock(bar+1)).some(staff=>staff.some(row=>row.some(v=>v!=null)))
  $('#trackList').children[song.selected||0].querySelector('.overview').children[bar].classList.toggle('hit',hit)
- if(fret!==null){
-  unlock();silence()
-  perform(track,null,b,c,s,fret,context.currentTime,span)
- }
+ previewEdit({b,c,s,span},fx)
 }
 function openPad(b,s,c,upper=false,draft=null){
  if(!editing)return
@@ -342,7 +341,10 @@ function openPad(b,s,c,upper=false,draft=null){
  selection={b,s,c,pm,fx,at:slot.at,span,proposed,inherit:draft?draft.inherit:cur==null}
  const cell=barNodes[b].querySelector('[data-string="'+s+'"][data-col="'+c+'"]')
  cell.classList.add('chosen')
- if(!draft)padPage='frets'
+ if(!draft){
+  padPage='frets'
+  if(cur!=null)previewEdit(selection)
+ }
  notePages(track,b,s,c,proposed?{...slot,count:proposed}:slot,cur,fx,pm,upper)
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'

@@ -488,7 +488,7 @@ function setCompactMix(value){
 function switchPart(i,fromSwipe=false){
  const all=tracks()
  if(!all[i]||i===(song.selected||0))return
- closePad();clearSelection();clip=null
+ stopPreview();closePad();clearSelection();clip=null
  song.selected=i;historyStack=[];redoStack=[];saveControls()
  if(playback.open)showEq()
  draw(false,false,true);refreshMix();showCursor(cursor,true)

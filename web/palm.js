@@ -43,6 +43,7 @@ function beginRange(){
 }
 function finishRange(end){
  const track=activeTrack(),ids=[]
+ const note=rangeStart
  const start=blockStart(rangeStart.b)+rangeStart.at
  const low=Math.min(start,end),high=Math.max(start,end)
  for(let b=blockAt(low);b<=blockAt(high);b++){
@@ -59,5 +60,6 @@ function finishRange(end){
  remember()
  for(const id of ids)setPalm(track,id,on)
  save();draw(false)
+ previewEdit(note)
  message((on?'Palm muted ':'Removed palm mute from ')+ids.length+(ids.length===1?' note':' notes'))
 }
