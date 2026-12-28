@@ -1,6 +1,17 @@
 // The same draft stays active while changing pages. Only a fret or an
 // applied edit commits it. Keep the four page buttons in a fixed position.
 let padPage='frets'
+// Match the eight levels used by the Guitar Pro reader and writer.
+const dynamicNames=['ppp','pp','p','mp','mf','f','ff','fff']
+const dynamicVelocity=i=>25+12*i
+function velocityRow(track,id,fx){
+ const imported=track.dynamics?.[id]?.[1]
+ const value=fx.velocity??imported
+ const level=value==null?-1:Math.max(0,Math.min(7,Math.round((value-25)/12)))
+ return '<div class="velocityTitle"><b>Dynamics'+(value==null?'':' · '+value)+'</b><button data-key="velReset" '+(fx.velocity==null?'disabled':'')+'>'+(imported==null?'Default':'Original')+'</button></div>'+
+  '<div class="velocities" role="group" aria-label="Note dynamics">'+dynamicNames.map((name,i)=>
+   '<button data-key="vel'+i+'" aria-pressed="'+(i===level)+'">'+name+'</button>').join('')+'</div>'
+}
 function notePages(track,b,s,c,slot,cur,fx,pm,upper){
  const choice=(key,label,on)=>'<button data-key="'+key+'" aria-pressed="'+!!on+'">'+label+'</button>'
  const group=items=>'<div class="techniques">'+items.join('')+'</div>'
@@ -8,6 +19,7 @@ function notePages(track,b,s,c,slot,cur,fx,pm,upper){
  let keys='<div class="keys">'
  for(let i=start;i<=start+12;i++)keys+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
  keys+='<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
+ keys+=velocityRow(track,noteId(b,c,s),fx)
  let timing='<div class="padOptions lengths" role="group" aria-label="Note length"><b>Length</b>'+lengths.map(n=>choice('len'+n,lengthLabel(n),n===(fx.len||0))).join('')+'</div>'
  if(slot.whole)timing+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Beat</b>'+[2,3,4,8].map((n,i)=>choice('beat'+n,['8ths','Triplet','16ths','32nds'][i],slot.count===n)).join('')+'</div>'
  timing+=group([choice('dotted','Dotted',fx.dotted),choice('tie','Tie',fx.tied),choice('short','Staccato',fx.short),

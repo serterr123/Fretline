@@ -354,12 +354,12 @@ body:not(.editing) .beat{display:none}
 .dark #midiInfo p{color:#ffd98e}
 .dark .cell .glide{background:var(--link)}
 .dark #logo path:first-child{fill:#8276ff}
-:is(#theme,#notationToggle,#launchHome,#miniMix){width:100%;height:44px;font-size:15px;justify-content:flex-start;gap:12px;padding:0 10px}
-:is(#theme,#notationToggle,#launchHome,#miniMix) i{color:var(--link)}
-:is(#theme,#notationToggle,#launchHome,#miniMix) span{margin-left:auto;background:var(--staff);border-radius:16px;width:38px;height:22px;padding:3px}
-:is(#theme,#notationToggle,#launchHome,#miniMix) span:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
-:is(#theme,#notationToggle,#launchHome,#miniMix)[aria-checked=true] span{background:var(--accent)}
-:is(#theme,#notationToggle,#launchHome,#miniMix)[aria-checked=true] span:before{transform:translateX(16px)}
+:is(#theme,#notationToggle,#launchHome,#miniMix,#touchFeedback){width:100%;height:44px;font-size:15px;justify-content:flex-start;gap:12px;padding:0 10px}
+:is(#theme,#notationToggle,#launchHome,#miniMix,#touchFeedback) i{color:var(--link)}
+:is(#theme,#notationToggle,#launchHome,#miniMix,#touchFeedback) span{margin-left:auto;background:var(--staff);border-radius:16px;width:38px;height:22px;padding:3px}
+:is(#theme,#notationToggle,#launchHome,#miniMix,#touchFeedback) span:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
+:is(#theme,#notationToggle,#launchHome,#miniMix,#touchFeedback)[aria-checked=true] span{background:var(--accent)}
+:is(#theme,#notationToggle,#launchHome,#miniMix,#touchFeedback)[aria-checked=true] span:before{transform:translateX(16px)}
 .bar.sounding{--surface:var(--measure);background:var(--measure);border-radius:5px}
 .bar.sounding .grid{background:var(--measure);border-radius:4px}
 .bar.sounding .cell.here span{background:var(--accent);color:white}
@@ -909,4 +909,24 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
  #menu #songsPanel .actions{align-content:start;margin:0;padding:0;border:0}
  #songsPanel .menuSong+.actions{grid-row:2/4}
  #menu .actions button{height:40px}
+}
+
+.articulation em{font-family:Georgia,serif}
+.cell .articulation:has(em){height:12px;line-height:12px;top:-6px;padding-inline:2px}
+#pad .velocities button{font-size:clamp(13px,4vw,16px)}
+#drawerTabs [aria-pressed=true]{background:var(--surface);color:var(--link);box-shadow:0 1px 5px #1713381f}
+#drawerTabs button{padding:0 4px;height:36px;font-size:13px}
+.transpose{border-top:1px solid var(--edge);padding:6px 0 10px}
+.transpose small{color:var(--soft);font-size:12px}
+#resetPitch,.velocityTitle button{color:var(--link);font-size:13px;height:32px;padding:0 5px}
+#shiftValue{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.velocityTitle{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--soft)}
+.velocities{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.velocities button{font:bold italic 16px Georgia,serif;height:36px;background:var(--chip);padding:0;border-radius:7px}
+.velocities button[aria-pressed=true]{color:white;background:var(--accent)}
+@media(max-height:500px){
+ #drawerTabs{margin:3px 0}
+ #drawerTabs button,.velocities button,.velocityTitle button{height:28px}
+ .transpose{padding:0}
+ .transpose small{font-size:11px}
 }

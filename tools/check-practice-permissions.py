@@ -4,7 +4,7 @@ import re,sys
 
 lines=Path(sys.argv[1]).read_text().splitlines()
 permissions=[line for line in lines if line.startswith("uses-permission")]
-expected={"android.permission.INTERNET","android.permission.REQUEST_INSTALL_PACKAGES"}
+expected={"android.permission.INTERNET","android.permission.VIBRATE","android.permission.REQUEST_INSTALL_PACKAGES"}
 names=set()
 for line in permissions:
     match=re.fullmatch(r"uses-permission: name='([^']+)'",line.strip())

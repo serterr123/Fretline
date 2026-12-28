@@ -42,6 +42,7 @@ with sync_playwright() as pw:
  page.tap('#originalSpeed')
  page.tap('#sidePlay')
  assert page.evaluate('!playing&&song.bpm===96')
+ page.tap('[data-drawer=practiceTools]')
  page.tap('#followPlay')
  page.tap('#clickOn')
  page.tap('[data-bars="2"]')

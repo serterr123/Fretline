@@ -28,7 +28,7 @@ function restoreChange(from,to){
   const current=song
   library.songs[library.active]=song=JSON.parse(old.score)
   // Music history must never roll back library organization.
-  for(const field of ['name','artist','favorite','openedAt','shelf','positionKey']){
+  for(const field of ['name','artist','favorite','openedAt','shelf','positionKey','transpose']){
    if(current[field]===undefined)delete song[field]
    else song[field]=current[field]
   }

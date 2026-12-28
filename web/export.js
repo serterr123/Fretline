@@ -172,7 +172,7 @@ function gpSnapshot(){
      if(f==null)continue
      const id=noteId(b,slot.c,s,staff.length),dyn=track.dynamics?.[id],fx=track.fx?.[id]
      const start=Math.max(0,tick(blockStart(b)+slot.at+(dyn?.[2]||0)))
-     notes.push({start,end:start+Math.max(1,tick(noteSteps(fx,dyn,slot.span))),s,f,fx,pm:track.palm?.[id],velocity:dyn?.[1]??97})
+     notes.push({start,end:start+Math.max(1,tick(noteSteps(fx,dyn,slot.span))),s,f,fx,pm:track.palm?.[id],velocity:fx?.velocity??dyn?.[1]??97})
     }
    })
   }

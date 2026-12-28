@@ -1,8 +1,8 @@
 # Fretline
 
-## Fretline 0.4.6 · Gold pick
+## Fretline 0.4.7 · Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.6/Fretline-0.4.6.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.6/Fretline-0.4.6.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.7/Fretline-0.4.7.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.7/Fretline-0.4.7.html)
 
 Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Bring over your tabs** in the new app for transfer instructions.
 
@@ -23,13 +23,21 @@ Start-Process .\build\Fretline.html
 
 Edit the files in `web/`, rebuild and reload the page. Changes to `web/mixer.js` and `web/style.css` control the mixer. The Android file picker and document handling are in `android/src/`. Generated files under `build/` stay out of version control. The desktop build requires no Android signing key.
 
+### Sidebar and dynamics
+
+Pull the left handle for **Song** (tempo and transpose), **Practice** (metronome, count-in, follow and performance mode), or **Loop** (A–B and speed trainer). Transpose shifts all pitched playback by up to 12 semitones either way. It is saved per song. Written frets, drum parts and exported pitches stay unchanged.
+
+In **Edit**, tap a fret and choose a dynamic from **ppp** through **fff**. For a new note, select the dynamic before entering the fret. **Original** restores the imported velocity and **Default** removes a manual override. Guitar Pro uses one dynamic per beat, so different velocities within a chord may be combined on export.
+
+In the pick menu, **App → Touch vibration** controls short pulses on the sidebar and mixer. Switching it on gives a test pulse on a touch device. Android sound and vibration settings may limit feedback.
+
 ### Getting started
 
 Home shows your current section and bar. Tap the title to read or the play button to listen immediately. Tap a practice riff for a three-track exercise. Use Recent or Favorites, search across all saved tabs, or choose View all for folder management. From a sheet use the pick menu to return Home or disable Start on Home.
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.6.
+The hosted preview below may run an older version. The download links above are for 0.4.7.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → App → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → App → Share app** to send the same public link without including your songs.
 

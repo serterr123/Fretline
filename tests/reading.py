@@ -40,7 +40,7 @@ with sync_playwright() as pw:
   tap('#loopFlag')
  drag(0,1);drag(1,0)
  print('Two-way touch loop selection passed')
- tap('#edgeHandle');tap('#fullScreen');p.wait_for_function('!playback.open')
+ tap('#edgeHandle');tap('[data-drawer=practiceTools]');tap('#fullScreen');p.wait_for_function('!playback.open')
  tap('#liveSection');tap('[data-go="4"]')
  assert p.inner_text('#liveSection strong')=='Chorus' and p.is_hidden('.player')
  shot('stage')

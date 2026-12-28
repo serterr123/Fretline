@@ -41,6 +41,7 @@
   <div class="orientationRow"><label for="orientation">Orientation</label><select hidden id="orientation" aria-label="Screen orientation"><option value="auto">Auto-rotate</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></div>
  </section>
  <section id="appPanel" role="tabpanel" aria-labelledby="appTab" hidden>
+  <button id="touchFeedback" role="switch" aria-checked="true"><i data-i="tuning"></i>Touch vibration<span></span></button>
   <button id="launchHome" role="switch" aria-checked="true"><i data-i="home"></i>Start on Home<span></span></button>
  <div class="tourLinks">
   <button id="replayTour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 5 2l-2 2m0 2v2"/></svg>Quick tour</button>
@@ -68,6 +69,12 @@
    <div><strong id="sideSection"></strong><small id="sidePosition"></small></div>
    <button id="sideReset" class="square" aria-label="Back to start"><i data-i="reset"></i></button>
   </div>
+  <div id="drawerTabs" class="menuTabs" role="group" aria-label="Playback settings">
+   <button data-drawer="songTools" aria-pressed="true">Song</button>
+   <button data-drawer="practiceTools" aria-pressed="false">Practice</button>
+   <button data-drawer="loopTools" aria-pressed="false">Loop</button>
+  </div>
+  <section id="songTools">
   <div class="tempoPanel">
    <div class="tempoLabel"><label for="speed">Tempo</label><button id="originalSpeed" aria-label="Restore original tempo"><i data-i="restore"></i><span></span></button></div>
    <div class="tempoSteps">
@@ -77,7 +84,17 @@
    </div>
    <input id="speed" type="range" min="40" max="220" aria-label="Starting tempo">
   </div>
-  <div class="practice">
+   <div class="transpose">
+    <div class="row"><strong>Transpose</strong><button id="resetPitch">Reset</button></div>
+    <div class="tempoSteps">
+     <button id="pitchDown" class="square" aria-label="Down a semitone"><i data-i="minus"></i></button>
+     <output id="shiftValue" aria-live="polite"></output>
+     <button id="pitchUp" class="square" aria-label="Up a semitone"><i data-i="plus"></i></button>
+    </div>
+    <small>Playback only. Frets and drums stay unchanged.</small>
+   </div>
+  </section>
+  <section class="practice" id="practiceTools" hidden>
    <label class="clickRow">Metronome<input id="clickOn" role="switch" type="checkbox"></label>
    <label class="volumeRow">Click volume<input id="clickVolume" type="range" min="1" max="100"></label>
    <div class="countRow"><span>Count-in</span>
@@ -85,6 +102,10 @@
      <button data-bars="0">Off</button><button data-bars="1">1 bar</button><button data-bars="2">2 bars</button>
     </div>
    </div>
+   <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
+   <button id="fullScreen" class="wide">Performance mode</button>
+  </section>
+  <section class="practice" id="loopTools" hidden>
    <div class="practiceGroup">
     <div class="row"><strong>A–B loop</strong><button id="clearLoop" hidden>Clear</button></div>
     <small id="loopLabel"></small>
@@ -96,9 +117,7 @@
     <label>Step<select id="increment"><option>1</option><option>2</option><option>5</option><option>10</option></select>%</label>
     <small>Each full loop speeds up until 100%.</small>
    </div>
-   <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
-   <button id="fullScreen" class="wide">Performance mode</button>
-  </div>
+  </section>
  </div>
 </dialog>
 <button id="loopFlag" hidden></button>

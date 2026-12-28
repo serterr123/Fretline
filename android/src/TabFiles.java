@@ -6,6 +6,9 @@ import android.content.pm.ActivityInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
+import android.media.AudioAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.util.Base64;
@@ -45,8 +48,18 @@ public final class TabFiles {
     }
     @JavascriptInterface public void drawerTick(){
         web.post(()->{
-            if(alive()&&web.hasWindowFocus())
-                web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            if(!alive()||!web.hasWindowFocus())return;
+            try {
+                Vibrator motor=host.getSystemService(Vibrator.class);
+                if(motor!=null&&motor.hasVibrator()){
+                    AudioAttributes touch=new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+                    motor.vibrate(VibrationEffect.createOneShot(22,VibrationEffect.DEFAULT_AMPLITUDE),touch);
+                    return;
+                }
+            } catch(SecurityException ignored) {}
+            web.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
         });
     }
     @JavascriptInterface public void theme(boolean dark){

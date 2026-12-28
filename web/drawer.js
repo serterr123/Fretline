@@ -63,7 +63,8 @@ function drawerProgress(progress,dragging=false){
 function practicePanel(dragging=false){
  if(playback.open||modal.open)return
  closePad()
- showRate();updatePractice()
+ showRate();updatePractice();showPitch()
+ drawerPage('songTools')
  drawerProgress(0,true)
  playback.showModal()
  $('.edgeCard').scrollTop=0
@@ -80,14 +81,47 @@ function closePlayback(){
  clearTimeout(drawerTimer)
  drawerTimer=setTimeout(()=>playback.close(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:175)
 }
+function drawerPage(id){
+ for(const button of playback.querySelectorAll('[data-drawer]')){
+  const selected=button.dataset.drawer===id
+  button.setAttribute('aria-pressed',selected)
+  document.getElementById(button.dataset.drawer).hidden=!selected
+ }
+ $('.edgeCard').scrollTop=0
+}
+function showPitch(){
+ const n=song.transpose||0
+ $('#shiftValue').textContent=(n>0?'+':'')+n+' semitone'+(Math.abs(n)===1?'':'s')
+ $('#pitchDown').disabled=n<=-12
+ $('#pitchUp').disabled=n>=12
+ $('#resetPitch').disabled=!n
+}
+let vibrationOn=true
 function touchTick(e){
+ if(!vibrationOn)return
  if(e.pointerType!=='touch')return
  try{
   if(window.FretlineFiles?.drawerTick)window.FretlineFiles.drawerTick()
-  else navigator.vibrate?.(8)
+  else navigator.vibrate?.(22)
  }catch{} // Haptics are optional, including in embedded browsers.
 }
 function initDrawer(){
+ const feedback=$('#touchFeedback')
+ try{vibrationOn=localStorage.getItem('fretline-vibration')!=='off'}catch{}
+ feedback.setAttribute('aria-checked',vibrationOn)
+ feedback.onclick=e=>{
+  vibrationOn=!vibrationOn
+  feedback.setAttribute('aria-checked',vibrationOn)
+  try{localStorage.setItem('fretline-vibration',vibrationOn?'on':'off')}catch{}
+  if(vibrationOn)touchTick(e)
+ }
+ for(const button of playback.querySelectorAll('[data-drawer]'))
+  button.onclick=()=>drawerPage(button.dataset.drawer)
+ for(const [id,delta] of [['pitchDown',-1],['pitchUp',1],['resetPitch',0]])
+  $('#'+id).onclick=()=>{
+   song.transpose=delta?Math.max(-12,Math.min(12,(song.transpose||0)+delta)):0
+   showPitch();saveControls()
+  }
  const edge=$('#edgeHandle'),card=$('.edgeCard')
  const threshold=34
  function tick(d,e){

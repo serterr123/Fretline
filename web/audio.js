@@ -30,8 +30,12 @@ function unlock(){
  if(context.state==='suspended')context.resume()
  restAudio()
 }
+// Shift the live sound only. Score pitches and export events stay in written key.
+function playbackPitch(track,pitch){
+ return pitch+(track.percussion?0:song?.transpose||0)
+}
 function sound(s,fret,track=activeTrack()){
- const pitch=(track.tuning||tuning)[s]+(track.capo||0)+fret
+ const pitch=playbackPitch(track,(track.tuning||tuning)[s]+(track.capo||0)+fret)
  const key=s+'-'+pitch
  if(soundBank.has(key))return soundBank.get(key)
  const fundamental=440*Math.pow(2,(pitch-69)/12)
@@ -361,7 +365,7 @@ function deadString(ch,s,t,velocity){
 function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null,pm=false,fx){
  if(!ch){connectTracks();ch=channels[song.selected||0]}
  if(fx?.dead)return deadString(ch,s,t,velocity)
- if(sampleNote(track,ch,(track.tuning||tuning)[s]+(track.capo||0)+f,t,duration,velocity,s,pm,fx))return
+ if(sampleNote(track,ch,playbackPitch(track,(track.tuning||tuning)[s]+(track.capo||0)+f),t,duration,velocity,s,pm,fx))return
  const p=context.createBufferSource(),g=context.createGain()
  p.buffer=sound(s,f,track);applyExpression(p,t,duration,fx,pm);route(ch,p,g,pm,t,fx)
  damp(ch.voices[s],t);ch.voices[s]={p,g}
@@ -389,6 +393,7 @@ function drumBuffer(pitch){
  return buffer
 }
 function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
+ pitch=playbackPitch(track,pitch)
  if(fx?.short)duration=Math.max(.025,Math.min(.095,duration*.32))
  if(fx?.ghost)velocity*=.56
  if(fx?.dead)return deadString(ch,null,t,velocity)
@@ -479,7 +484,7 @@ function perform(track,ch,b,c,s,fret,when,span,real){
    if(next)duration=Math.min(duration??Infinity,(sectionStep(bar)+next[0]*(song.div||2)-at)*step())
   }
  }
- const velocity=Math.min(150,(dyn?.[1]??100)*(fx?.accent?1.28:1)*(fx?.ghost ? .56:1))
+ const velocity=Math.min(150,(fx?.velocity??dyn?.[1]??100)*(fx?.accent?1.28:1)*(fx?.ghost ? .56:1))
  if(fx?.repeat){
   if(ch)duration=Math.min(duration,(followingNote(track,b,c,s,duration/step())?.steps??Infinity)*step())
   else {connectTracks();ch=channels[song.selected||0]}

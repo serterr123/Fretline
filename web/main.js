@@ -387,6 +387,13 @@ pad.onclick=e=>{
   selection.proposed=null
  }
  if(k==='dotted'||k.startsWith('len'))selection.inherit=false
+ if(k.startsWith('vel')){
+  if(k==='velReset')delete fx.velocity
+  else fx.velocity=dynamicVelocity(+k.slice(3))
+  if(cur!=null)place(cur)
+  else openPad(b,s,c,pad.dataset.upper==='yes',selection)
+  return
+ }
  if(k==='grace'||k==='harmonic'||pad.querySelector('.ornament'))editOrnament(k)
  else if(k==='rest'||k==='fill')editRest(k==='fill')
  else if(k==='tie')editTie()

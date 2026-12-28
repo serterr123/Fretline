@@ -18,7 +18,9 @@ with sync_playwright() as pw:
  assert 'Practice' not in page.inner_text('#menu')
  page.tap('#closeMenu')
  page.tap('#edgeHandle')
- assert page.is_visible('#speed') and page.is_visible('#clickOn')
+ assert page.is_visible('#speed')
+ page.tap('[data-drawer=practiceTools]')
+ assert page.is_visible('#clickOn')
  page.tap('#done')
  page.wait_for_function('!playback.open')
  page.evaluate("""()=>{
