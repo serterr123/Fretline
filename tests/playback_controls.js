@@ -8,27 +8,47 @@ async function run(){
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   await page.route('http://localhost/player',r=>r.fulfill({path:path.resolve(__dirname,'../build',process.argv[2]||'Fretline.html'),contentType:'text/html'}))
+  await page.route('**/sounds/*.ogg',r=>r.fulfill({path:path.resolve(__dirname,'../build/sounds',r.request().url().split('/').pop()),contentType:'audio/ogg'}))
   await page.addInitScript(()=>{
    localStorage.setItem('fretline-tour-seen','1')
    localStorage.setItem('fretline-launch','sheet')
   })
   await page.goto('http://localhost/player')
   await page.waitForFunction('!!song')
-  await page.evaluate(async()=>{
+  await page.evaluate(async drums=>{
    const base=bandDemo().tracks[0]
    const bars=Array.from({length:512},(_,i)=>base.bars[i%8].map(row=>Array.from({length:32},(_,j)=>j%4?null:row[j/4])))
    song=library.songs[0]={name:'Control stress',bpm:160,div:8,columns:32,blocks:512,groups:1,selected:0,mixOpen:true,
     tracks:Array.from({length:14},(_,i)=>({name:'Guitar '+i,program:25,bars,volume:15}))}
+   if(drums){
+    const hits=[36,38,42,45,47,50,51,55,49,41]
+    song.tracks[0]={name:'Drums',percussion:true,volume:15,
+     events:Array.from({length:16384},(_,i)=>[[hits[i%hits.length],1,.8],[i%2?42:36,1,.75]])}
+   }
+   if(drums)song.tracks[0].events[16383]=[[36,1,.8],[42,1,.8],[38,1,.8],[49,1,.8]]
    draw()
+   if(drums){
+    const last=barNodes[511],height=last.offsetHeight
+    if(document.querySelectorAll('.eventStep').length>=16384)throw Error('All drum rows mounted')
+    showCursor(16383,true)
+    if(last.offsetHeight!==height||last.querySelectorAll('.here span').length!==4)throw Error('Last drum chord shifted or incomplete')
+    showCursor(0,true)
+   }
    await save()
    if(!largeLibrary)throw Error('Expected IndexedDB')
-  })
+  },process.env.VIEWER==='drums')
   if(process.env.VIEWER)await page.evaluate(()=>document.querySelector('#showInstrument').click())
   await page.click('#play')
   await page.waitForFunction('playing&&channels.length===14&&cursor>0')
   const result=await page.evaluate(async()=>{
    const original=origin,buses=channels.slice(),times=[]
    let writes=0,levels=0,next=scheduled,missed=0
+   const paints=[],paint=paintInstrument
+   paintInstrument=function(track,notes){
+    const t=performance.now()
+    paint(track,notes)
+    if(track.percussion)paints.push(performance.now()-t)
+   }
    const stepPlayer=playStep
    playStep=function(track,ch,i,...args){
     if(ch===buses[0]){
@@ -73,9 +93,12 @@ async function run(){
    playStep=stepPlayer
    JSON.stringify=stringify
    AudioParam.prototype.setTargetAtTime=gain
-   return {missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
+   paintInstrument=paint
+   paints.sort((a,b)=>a-b)
+   return {drumFrames:paints.length,paintP95ms:paints[Math.floor(paints.length*.95)],missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
   })
   console.log(result)
+  if(process.env.VIEWER==='drums')assert(result.drumFrames>=8)
   await page.reload()
   await page.waitForFunction('!!song')
   assert(await page.evaluate(()=>song.selected===1&&song.tracks[1].solo&&song.tracks[2].mute&&song.tracks[1].volume===42&&song.tracks.length===14))

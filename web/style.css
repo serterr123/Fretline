@@ -157,10 +157,10 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 .overview:after{content:'';position:absolute;inset:0 auto 0 var(--pos,0%);width:2px;background:var(--ink);box-shadow:0 0 0 1px white}
 .eventScore .line{--label:0px;align-items:stretch}
 .eventScore .bar{display:flex;flex-direction:column}
-.eventScore .grid{grid-template-rows:auto;min-height:68px;flex:1;border:1px solid var(--edge)}
+.eventScore .grid{grid-template-rows:auto;min-height:max(68px,calc(13px + var(--hits,0) * 23.4px));flex:1;border:1px solid var(--edge)}
 .eventScore .grid:before,.eventScore .grid:after{display:none}
 .eventStep{font-size:12px;height:100%;gap:3px;padding:7px 0;flex-direction:column;border-right:1px solid var(--edge);border-radius:0}
-.eventStep span{background:var(--chip);color:var(--link);border-radius:5px;padding:3px 1px}
+.eventStep span{line-height:1.2;background:var(--chip);color:var(--link);border-radius:5px;padding:3px 1px}
 .eventStep.here span{background:var(--accent);color:white}
 @media(max-width:680px){
  .mixHead{gap:4px}
@@ -933,12 +933,16 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 }
 
 /* Keep the diagram below the controls so the mixer handle stays reachable. */
-#instrumentView{position:relative;background:#181b2b;border-radius:12px;margin:4px 0 6px;padding:0 6px 5px;color:#f8f8ff}
+#instrumentView{position:relative;background:#0e1115;border-radius:10px;margin:4px 0 6px;padding:0 6px 5px;color:#f8f8ff}
 .instrumentInfo{height:27px;display:flex;align-items:center;gap:8px;padding:0 31px 0 5px;font-size:12px}
 #instrumentName,#instrumentNotes{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#instrumentName{max-width:48%;color:#d4d7ed}
-#instrumentNotes{margin-left:auto;color:#ffce73;font-weight:750}
-#instrumentCanvas{display:block;width:100%;height:clamp(94px,13dvh,120px)}
+#instrumentName{max-width:48%;color:#b4bdc8;font-size:11px;font-weight:600;letter-spacing:.025em}
+#instrumentView[data-kind=drums] #instrumentCanvas{background:url(KIT_IMAGE) center/contain no-repeat}
+@media(orientation:portrait){
+ #instrumentView[data-kind=drums] #instrumentCanvas{height:clamp(98px,34vw,132px)}
+}
+#instrumentNotes{margin-left:auto;color:#ffda8b;font-size:13px;font-weight:700}
+#instrumentCanvas{display:block;width:100%;height:clamp(94px,13dvh,120px);border-radius:5px}
 #closeInstrument{position:absolute;top:0;right:0;width:34px;height:30px;padding:0;color:#d4d7ed}
 #closeInstrument:hover{background:#ffffff20}
 #closeInstrument svg{width:16px}

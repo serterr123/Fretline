@@ -60,7 +60,7 @@ function clearCursor(){
 function renderSheet(lines){
  highlightMeasure(-1)
  clearCursor()
- const lazy=!activeTrack().events&&lines.reduce((n,line)=>n+line.cells,0)>1600
+ const lazy=lines.reduce((n,line)=>n+line.cells,0)>1600
  const next=[]
  // Parse changed rows in one pass on startup, imports and major reflows.
  // Unchanged rows retain scroll position, focus and mounted fret buttons.

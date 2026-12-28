@@ -37,18 +37,19 @@ async function run(){
   await p.tap('.trackRow:nth-child(3) .pickTrack')
   await view('drums')
   assert.match(await p.innerText('#instrumentNotes'),/Kick/)
-  await shot('kit10')
+  await p.waitForFunction(()=>getComputedStyle(document.querySelector('#instrumentCanvas')).backgroundImage.includes('data:image/webp'))
+  await shot('kit11')
   const kit=await p.evaluate(()=>{
    const track=activeTrack(), canvas=document.querySelector('#instrumentCanvas')
    function frame(pitches){
     paintInstrument(track,pitches.map(pitch=>({pitch})))
     return canvas.toDataURL()
    }
-   const frames=new Set([[],[49],[42],[38],[50],[36],[47],[41],[51],[56],[36,42]].map(frame))
+   const frames=new Set([[],[49],[42],[38],[50],[36],[47],[41],[51],[56],[55],[36,42]].map(frame))
    paintInstrument(track,instrumentNotes)
    return frames.size
   })
-  assert.equal(kit,11)
+  assert.equal(kit,12)
   await tap('play')
   await p.waitForFunction('playing&&cursor>0')
   const clock=await p.evaluate(()=>origin)

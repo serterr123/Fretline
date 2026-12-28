@@ -167,8 +167,14 @@ function measureLayout(track,index){
 }
 function drawBlock(track,{b,bar,group:slots}){
  const w=gridWidth(b)
+ // Reserve space for stacked hits even when a distant drum row is unloaded.
+ let hits=0
+ if(track.events){
+  const start=blockStart(b)
+  for(const {c} of slots)hits=Math.max(hits,track.events[start+c]?.length||0)
+ }
  const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
- let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="grid-template-columns:'+layout+';--cols:'+slots.length+'">'
+ let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="grid-template-columns:'+layout+';--cols:'+slots.length+(hits?';--hits:'+hits:'')+'">'
  return html+'</div></div>'
 }
 function drawCells(track,{b,bar,group:slots}){
