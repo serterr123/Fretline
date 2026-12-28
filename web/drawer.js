@@ -305,7 +305,11 @@ function initDesk(){
   hide.setAttribute('aria-checked',practice.autoHide);wakeControls()
  }
  $('#wakePlayer').onclick=wakeControls
- document.addEventListener('pointerdown',wakeControls,{passive:true})
+ // Keep the wake button under the finger through click. Removing it on
+ // touch-down can send the synthesized tap to Play underneath it.
+ document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#wakePlayer'))wakeControls()
+ },{passive:true})
  document.addEventListener('keydown',wakeControls)
 }
 let hideTimer

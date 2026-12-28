@@ -5,12 +5,12 @@ let tourIndex=0
 function tourStops(){
  const sections=!$('#sectionMap').hidden
  return [
-  ['#play','Welcome to Fretline','Tap Play to hear the tab. Tap again to pause, or drag the slider to find a riff.'],
+  ['#play','Welcome to Fretline','Tap Play to hear the tab. Tap again to pause. Drag the slider down, then sideways for precise seeking.'],
   [sections?'#sectionMap':'#sectionMenu','Find your place',sections?
-    'Tap a colored section to jump there. Scroll to read ahead, pinch to zoom, or tap a note in View to move playback.':
+    'Tap a colored section to jump there. Use the pencil to edit song structure. Pinch to zoom.':
     'Tap the title to find sections. Scroll to read, pinch to zoom, or tap a note in View to move playback.'],
   ['#edgeHandle','Practice at your pace','Swipe in from the left. Song changes tempo and pitch. Practice has the metronome and count-in. Loop repeats a tricky passage.'],
-  ['#mixResize','Mix the band','Drag the wide handle above Tracks to resize the mixer. Tap it to hide or show tracks. M mutes a part and S plays it solo.'],
+  ['#mixResize','Mix the band','Swipe a track left or right to adjust volume. M mutes and S solos. Drag the top handle to resize, or tap it to hide tracks.'],
   ['#tabMode','Change a note','Tap Edit, then tap a string to choose a fret. Dynamics go from very soft (ppp) to very loud (fff). Tap Done to return to reading.'],
   ['#logo','Make it yours','Tap the pick and choose Tabs to import a Guitar Pro or MIDI file. Layout has zoom and dark mode. Replay this tour under App.']
  ]

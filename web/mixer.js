@@ -179,6 +179,50 @@ function quickMix(solo){
  }
  $('#trackCount').classList.toggle('otherSolo',solo&&!part.solo)
 }
+function volumeDisplay(row,vol){
+ const value=vol.value+'%'
+ vol.title=value
+ vol.style.setProperty('--progress',value)
+ row.dataset.volume=value
+ row.style.setProperty('--level',value)
+ row.querySelector('.level').textContent=value
+}
+// Lock direction after touch slop. Leave vertical swipes to native scrolling
+// and capture only horizontal drags so ordinary button taps still click.
+function rowVolume(row,vol){
+ let drag,block=false
+ row.addEventListener('click',e=>{
+  if(block&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+ },true)
+ row.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||drag)return
+  block=false
+  if(e.target===vol)return
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:+vol.value,width:Math.min(300,row.clientWidth*.68)}
+ }
+ row.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!block){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<8)return
+   if(Math.abs(dy)>=Math.abs(dx)){drag=null;return}
+   block=true
+   row.setPointerCapture(e.pointerId)
+   row.classList.add('adjusting')
+  }
+  const value=Math.max(0,Math.min(100,Math.round(drag.start+100*dx/drag.width)))
+  if(+vol.value!==value){vol.value=value;vol.oninput()}
+ }
+ row.onpointerup=row.onpointercancel=row.onlostpointercapture=e=>{
+  if(!drag||drag.id!==e.pointerId||e.type==='lostpointercapture'&&e.target!==row)return
+  if(block){
+   row.classList.remove('adjusting')
+   if(e.type!=='pointerup'){vol.value=drag.start;vol.oninput()}
+   else if(+vol.value!==drag.start)saveControls()
+  }
+  drag=null
+ }
+}
 function refreshMix(){
  const all=tracks(),solo=all.some(t=>t.solo)
  quickMix(solo)
@@ -196,8 +240,7 @@ function refreshMix(){
   for(const key of ['mute','solo'])row.querySelector('.'+key).setAttribute('aria-pressed',String(!!t[key]))
   const volume=row.querySelector('input')
   volume.value=t.volume??100
-  volume.style.setProperty('--progress',volume.value+'%')
-  volume.title=volume.value+'%'
+  volumeDisplay(row,volume)
  }
  mix()
 }
@@ -215,6 +258,7 @@ function renderMixer(){
   row.innerHTML='<button class="pickTrack"><b></b><span><strong></strong><small></small></span></button>'+
    '<button class="trackOptions">'+icon('tuning')+'</button>'+
    '<button class="mute" title="Mute">M</button><button class="solo" title="Solo">S</button>'+
+   '<span class="level" aria-hidden="true" title="Swipe across the row to adjust volume"></span>'+
    '<input type="range" min="0" max="100" step="1">'+
    '<button class="overview">'+activity(track)+'</button>'
   const pick=row.querySelector('.pickTrack')
@@ -248,11 +292,11 @@ function renderMixer(){
   vol.setAttribute('aria-label',name+' volume')
   vol.oninput=()=>{
    track.volume=+vol.value
-   vol.style.setProperty('--progress',vol.value+'%')
-   vol.title=vol.value+'%'
+   volumeDisplay(row,vol)
    mix()
   }
   vol.onchange=saveControls
+  rowVolume(row,vol)
   const chart=row.querySelector('.overview')
   if(measures(song)>54)chart.style.gap='0'
   chart.setAttribute('aria-label','Seek by bar on '+name)

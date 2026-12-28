@@ -41,10 +41,10 @@ function buildSectionMap(){
  const seen=new Map()
  const names=starts.map(bar=>song.sections[bar]||'Start')
  for(const [i,bar] of starts.entries()){
-  const name=names[i],end=starts[i+1]??measures(song)
+  const name=names[i]
   const button=document.createElement('button')
   button.dataset.jump=bar
-  button.style.flexGrow=sectionStep(end)-sectionStep(bar)
+  button.style.flexGrow=1
   button.style.setProperty('--segment',sectionColor(name))
   button.title=name+' · Bar '+(bar+1)
   button.setAttribute('aria-label',button.title)
@@ -58,9 +58,9 @@ function buildSectionMap(){
    'pre-chorus':'PC','pre chorus':'PC',hook:'H'})[base.toLowerCase()]
   const letters=Array.from(base)
   const abbr=typeof short==='string'?short:words.length>1?initials:letters.slice(0,3).join('')
-  button.options=[name,base+suffix,words[0]+suffix,abbr+suffix,initials.slice(0,2)+suffix,
+  button.options=[suffix&&!/\d$/.test(name)?name+" "+suffix:name,base+suffix,words[0]+suffix,abbr+suffix,initials.slice(0,2)+suffix,
    Array.from(words[0]).slice(0,2).join('')+suffix,letters[0]+suffix,suffix||letters[0]]
-  button.style.minWidth=Math.max(22,Math.min(42,Math.min(3,initials.length+suffix.length)*7+6))+'px'
+  button.style.minWidth='70px'
   const label=document.createElement('span')
   label.textContent=name
   button.append(label)

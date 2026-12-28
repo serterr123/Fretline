@@ -71,8 +71,8 @@ function modeControls(){
  $('#editMode').setAttribute('aria-pressed',editing)
  $('.below').hidden=events||!editing
  $('#add').disabled=events||!editing
- $('#undo').disabled=events||!editing||!historyStack.length
- $('#redo').disabled=events||!editing||!redoStack.length
+ $('#undo').disabled=!editing||!historyStack.length
+ $('#redo').disabled=!editing||!redoStack.length
  $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
   editing?'Hold a fret and choose Note. Tap more frets or drag your selection.':'Tap to seek. Double-tap to play. Hold and drag across bars to loop.'
 }
@@ -585,7 +585,7 @@ seek.onpointerdown=e=>{
   if(ev.pointerId!==e.pointerId)return
   const fine=ev.clientY-e.clientY>38
   seek.parentNode.classList.toggle('fine',fine)
-  value=Math.max(0,Math.min(+seek.max-1,value+(ev.clientX-x)*scale*(fine?.25:1)))
+  value=Math.max(0,Math.min(+seek.max-1,value+(ev.clientX-x)*scale*(fine ? .25 : 1)))
   x=ev.clientX
   if(!frame)frame=requestAnimationFrame(apply)
  }
@@ -601,6 +601,7 @@ seek.onpointerdown=e=>{
   apply();seek.onchange()
  }
 }
+$('#structure').onclick=()=>{stop();setEditing(true);structureEditor()}
 $('#sectionMenu').onclick=sectionPicker
 function dialog(title,content,keepPlaying=false){
  if(!keepPlaying)stop()
