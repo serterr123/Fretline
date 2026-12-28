@@ -233,8 +233,6 @@ function initDrawer(){
 function showEq(){
  const part=activeTrack()
  $('#eqName').textContent=trackName(part)
- $('#metalOption').hidden=!part.percussion
- $('#metalKit').checked=!!part.metal
  $('#eqBands').querySelectorAll('input').forEach((el,i)=>{
   const db=part.eq?.[i]||0
   el.value=db
@@ -263,7 +261,6 @@ function initDesk(){
  $('#flatEq').onclick=()=>{
   delete activeTrack().eq;applyTrackEq(activeTrack(),channels[song.selected||0]);showEq();saveControls()
  }
- $('#metalKit').onchange=e=>{activeTrack().metal=e.target.checked;saveControls()}
  const delay=$('#delayMs')
  function setDelay(ms){
   practice.delay=ms;delay.value=ms;$('#delayValue').textContent=ms+' ms'

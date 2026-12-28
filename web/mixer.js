@@ -20,6 +20,7 @@ function activity(track){
  return Array.from({length:measures(song)},(_,i)=>'<i'+(hits.has(i)?' class="hit"':'')+'></i>').join('')
 }
 function mixHeight(){
+ if($('#mixer').classList.contains('resizing'))return
  document.body.style.setProperty('--mixHeight',$('#mixer').offsetHeight+'px')
 }
 // Height is measured in complete rows. Keep independent sizes for the two
@@ -49,7 +50,8 @@ function fitMixer(request=mixSizes[mixOrientation()]){
 }
 function initMixGrip(){
  const grip=$('#mixResize'),list=$('#trackList')
- let drag=null
+ const mixer=$('#mixer')
+ let drag=null,frame=0,settle=null
  function set(rows){
   const n=Math.max(0,Math.min(rows,mixLimits().max))
   if(n)mixSizes[mixOrientation()]=n
@@ -62,34 +64,80 @@ function initMixGrip(){
   saveControls()
   if(!list.hidden)$('#mixer').style.setProperty('--pos',Math.min(100,cursor*100/length())+'%')
  }
+ // Lay out the open list once, then slide it under the fixed viewer.
+ // A scrolled list uses its actual height so its first visible row stays put.
+ const viewer=$('#instrumentView')
+ const translate=y=>'translate3d(0,'+y+'px,0)'
+ const crop=y=>'inset(0 0 '+y+'px 0)'
+ function paint(){
+  frame=0
+  if(!drag)return
+  if(!drag.slide){list.style.maxHeight=drag.pixels+'px';return}
+  const offset=drag.extent-drag.pixels
+  mixer.style.transform=translate(offset)
+  if(!viewer.hidden){
+   viewer.style.transform=translate(-offset)
+   list.style.clipPath=crop(offset)
+  }
+ }
  function finish(){
   grip.classList.remove('grabbing')
-  if(drag?.moved)commit()
+  cancelAnimationFrame(frame);frame=0
+  const d=drag
   drag=null
+  if(!d?.moved)return
+  const target=d.rows*d.row
+  const animations=[]
+  function commitSize(){
+   for(const a of animations){a.onfinish=null;a.cancel()}
+   mixer.style.transform=viewer.style.transform=list.style.clipPath=''
+   mixer.classList.remove('resizing')
+   set(d.rows);commit()
+   settle=null
+  }
+  if(reduceMotion.matches||Math.abs(target-d.pixels)<1){commitSize();return}
+  const options={duration:125,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}
+  if(d.slide){
+   const from=d.extent-d.pixels,to=d.extent-target
+   animations.push(mixer.animate({transform:[translate(from),translate(to)]},options))
+   if(!viewer.hidden){
+    animations.push(viewer.animate({transform:[translate(-from),translate(-to)]},options))
+    animations.push(list.animate({clipPath:[crop(from),crop(to)]},options))
+   }
+  }else animations.push(list.animate({maxHeight:[d.pixels+'px',target+'px']},options))
+  settle=animations[0].onfinish=commitSize
  }
  function move(e){
   if(drag?.id!==e.pointerId)return
   const dy=drag.y-e.clientY
-  if(!drag.moved&&Math.abs(dy)<8)return
-  drag.moved=true
-  // A short deliberate pull should change at least one row.
-  const delta=Math.abs(dy)<8?0:Math.sign(dy)*Math.max(1,Math.round(Math.abs(dy)/drag.row))
-  const target=drag.start+delta
-  if(target!==drag.last){
-   const before=grip.getAttribute('aria-valuenow')
-   set(target);drag.last=target
-   if(!drag.ticked&&before!==grip.getAttribute('aria-valuenow')){
-    touchTick(e);drag.ticked=true
+  if(!drag.moved){
+   if(Math.abs(dy)<4)return
+   drag.moved=true
+   mixer.classList.add('resizing')
+   if(list.hidden){
+    list.hidden=false
+    document.body.classList.add('mixOpen')
+    $('#clearMix').hidden=false
    }
+   if(drag.slide)list.style.maxHeight=drag.extent+'px'
   }
+  drag.pixels=Math.max(0,Math.min(drag.max*drag.row,drag.height+dy))
+  const delta=Math.abs(dy)<8?0:Math.sign(dy)*Math.max(1,Math.round(Math.abs(dy)/drag.row))
+  drag.rows=Math.max(0,Math.min(drag.max,drag.start+delta))
+  if(!drag.ticked&&drag.rows!==drag.start){
+   touchTick(e);drag.ticked=true
+  }
+  if(!drag.painted){drag.painted=true;paint()}
+  else if(!frame)frame=requestAnimationFrame(paint)
  }
  // A short touch drag can end over a button that just moved underneath
  // the finger. Pointerup handles the tap, so suppress the synthetic click.
  grip.addEventListener('touchend',e=>e.preventDefault(),{passive:false})
  grip.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||drag)return
-  const row=mixLimits().row,start=Math.round(list.offsetHeight/row)
-  drag={id:e.pointerId,y:e.clientY,x:e.clientX,start,row,last:start}
+  settle?.()
+  const {row,max}=mixLimits(),height=list.offsetHeight,start=Math.round(height/row)
+  drag={id:e.pointerId,y:e.clientY,x:e.clientX,start,row,max,height,extent:max*row,slide:!list.scrollTop&&!compactMix}
   grip.classList.add('grabbing')
   grip.setPointerCapture(e.pointerId)
  }
@@ -102,6 +150,7 @@ function initMixGrip(){
  }
  grip.onpointercancel=grip.onlostpointercapture=e=>{if(drag?.id===e.pointerId)finish()}
  grip.onkeydown=e=>{
+  settle?.()
   if(e.key===' '||e.key==='Enter'){
    e.preventDefault();e.stopPropagation()
    if(!e.repeat)toggleMixer()
@@ -112,7 +161,7 @@ function initMixGrip(){
   if(next==null)return
   e.preventDefault();set(next);commit()
  }
- window.addEventListener('resize',()=>{finish();fitMixer()})
+ window.addEventListener('resize',()=>{finish();settle?.();fitMixer()})
 }
 function expandMix(open){
  document.body.classList.toggle('mixOpen',open)
@@ -133,6 +182,8 @@ function quickMix(solo){
 function refreshMix(){
  const all=tracks(),solo=all.some(t=>t.solo)
  quickMix(solo)
+ $('#kitChoice').hidden=!activeTrack().percussion
+ $('#drumKit').value=activeTrack().metal?'metal':'standard'
  $('#focusName').classList.toggle('swipeable',all.length>1)
  $('#focusName').disabled=all.length===1
  $('#focusName').title=all.length>1?'Choose a track or swipe to switch instruments':''
@@ -227,6 +278,16 @@ function toggleMixer(){
 }
 function initMixer(){
  initMixGrip()
+ $('#drumKit').onchange=e=>{
+  const track=activeTrack()
+  if(!track.percussion)return
+  track.metal=e.target.value==='metal'
+  const pick=$('#trackList').children[song.selected||0].querySelector('.pickTrack')
+  pick.querySelector('small').textContent=' - '+shortSound(track)
+  pick.title=trackName(track)+' - '+shortSound(track)
+  if(practice.viewer){instrumentSignature='';queueInstrument()}
+  saveControls()
+ }
  shortScreen.addEventListener('change',()=>{if(song)expandMix(preferredMix())})
  // Route through the same buttons so solo exclusion and gain ramps stay identical.
  $('#quickMute').onclick=()=>$('#trackList').children[song.selected||0].querySelector('.mute').click()
@@ -265,7 +326,7 @@ const programNames=[
  'Fret noise','Breath noise','Seashore','Bird tweet','Telephone','Helicopter','Applause','Gunshot'
 ]
 const trackName=t=>song.tracks?t.name:t.trackName||'Guitar'
-const shortSound=t=>t.percussion?(t.kitTone||'Drum kit'):programNames[programOf(t)]
+const shortSound=t=>t.percussion?(t.metal?'Metal kit':'Standard kit'):programNames[programOf(t)]
 const pitchName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1)
 function trackSettings(track){
  if(!editing)return
@@ -273,7 +334,9 @@ function trackSettings(track){
  // For old pitch-event tracks build an editable copy only when saving.
  const draft=track.events&&!kit?{...track}:track
  if(draft!==track)ensureTab(song,draft)
- dialog('Track settings','<form id="trackForm"><div class="trackTitle"></div><label for="tone">Sound</label><select id="tone"></select>'+
+ dialog('Track settings','<form id="trackForm"><div class="trackTitle"></div>'+
+  (kit?'<label for="editKit">Drum kit</label><select id="editKit"><option value="standard">Standard</option><option value="metal">Metal</option></select>':'')+
+  '<label for="tone">'+(kit?'Tone':'Sound')+'</label><select id="tone"></select>'+
   (kit?'<label for="kitPitch">Drum pitch</label><select id="kitPitch"></select>':
    '<label class="barToggle" id="ampLabel"><input type="checkbox" id="ampOn"> Guitar amp &amp; cabinet</label><label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Changing tuning keeps the frets and changes the pitches.</p><div id="stringsEditor"></div>')+
   '<p id="err" role="alert"></p><button class="primary wide">Apply to track</button></form>')
@@ -281,7 +344,8 @@ function trackSettings(track){
  const tone=$('#tone')
  let fields=[]
  if(kit){
-  for(const name of ['','Bright','Warm'])tone.add(new Option(name||'Standard kit',name))
+  $('#editKit').value=track.metal?'metal':'standard'
+  for(const name of ['','Bright','Warm'])tone.add(new Option(name||'Neutral',name))
   tone.value=track.kitTone||''
   for(let n=-12;n<=12;n++)$('#kitPitch').add(new Option((n>0?'+':'')+n+' semitones',n))
   $('#kitPitch').value=track.kitPitch||0
@@ -331,6 +395,7 @@ function trackSettings(track){
   e.preventDefault()
   if(!editing)return
   if(kit){
+   track.metal=$('#editKit').value==='metal'
    track.kitTone=tone.value;track.kitPitch=+$('#kitPitch').value
   }else{
    const next=fields.map(f=>+f.value)

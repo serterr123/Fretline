@@ -1,12 +1,10 @@
 // Use the same note events as MIDI export, restricted to the displayed part.
 // A display frame never schedules sound or scans the rest of the score.
 let instrumentTrack=null,instrumentFrame=0,instrumentColumn=-1,instrumentTime=-1
-let instrumentNext=[],instrumentAhead=[],aheadOffset=0
 let instrumentEvents=[],instrumentNotes=[],instrumentSignature='',instrumentWindow=0
 function resetInstrument(){
  clearViewerMotion()
  instrumentTrack=null
- instrumentNext=[];instrumentAhead=[]
  instrumentColumn=instrumentTime=-1
  instrumentEvents=[]
  instrumentNotes=[]
@@ -89,8 +87,6 @@ function initInstrument(){
   document.body.classList.toggle('lefty',practice.lefty)
   boardCache=null;clearViewerMotion();instrumentSignature='';instrumentAt(cursor);storePractice()
  }
- $('#previewDistance').value=practice.preview??1
- $('#previewDistance').onchange=e=>{practice.preview=+e.target.value;instrumentSignature='';instrumentAt(cursor);storePractice()}
  input.onchange=()=>enable(input.checked,true)
  $('#closeInstrument').onclick=()=>document.body.classList.contains('instrumentOnly')?instrumentOnly(false):enable(false,true)
  enable(!!practice.viewer,false)
@@ -107,7 +103,7 @@ function instrumentAt(position){
  if(track!==instrumentTrack)resetInstrument()
  instrumentColumn=-1
  instrumentEvents=[]
- instrumentPulse(position,position,true)
+ instrumentPulse(position,position)
 }
 function viewerEvents(track,column){
  const unit=step(),events=[]
@@ -119,7 +115,7 @@ function viewerEvents(track,column){
  }},column,0)
  return events
 }
-function instrumentPulse(position,elapsed,paused=false){
+function instrumentPulse(position,elapsed){
  const track=activeTrack(),column=Math.floor(position)
  if(track!==instrumentTrack||elapsed<instrumentTime)resetInstrument()
  instrumentTrack=track
@@ -130,22 +126,10 @@ function instrumentPulse(position,elapsed,paused=false){
   if(column!==instrumentColumn+1)instrumentEvents=[]
   instrumentColumn=column
   instrumentEvents.push(...viewerEvents(track,column))
-  // Scan only the selected preview interval, following repeats and A-B loops.
-  instrumentAhead=[]
-  const looping=ab&&column>=ab.start&&column<ab.end
-  const start=looping?column:paused?firstPass(column):Math.floor(elapsed)
-  for(let d=1;d<=Math.ceil((practice.preview??1)*(song.div||2));d++){
-   const at=start+d
-   if(!looping&&at>=playLength())break
-   const next=looping?(at>=ab.end?ab.start:at):Math.floor(writtenAt(at))
-   aheadOffset=d-next
-   instrumentAhead=viewerEvents(track,next)
-   if(instrumentAhead.length||looping&&at>=ab.end)break
-  }
  }
- const active=[],pending=[]
+ const active=[]
  for(const event of instrumentEvents){
-  if(event.start>time&&!(paused&&event.start-position<.5)){pending.push(event);continue}
+  if(event.start>time)continue
   if(event.string!=null){
    const older=active.findIndex(n=>n.string===event.string)
    if(older>=0)active.splice(older,1)
@@ -156,13 +140,7 @@ function instrumentPulse(position,elapsed,paused=false){
   const held=new Set(active)
   instrumentEvents=instrumentEvents.filter(n=>n.start>time||held.has(n))
  }
- const future=practice.preview===0?[]:pending.length?pending:instrumentAhead
- const onset=future.reduce((min,n)=>Math.min(min,n.start),Infinity)
- const distance=onset+(pending.length?0:column+aheadOffset)-time
- const spread=.04/step()
- const next=distance<=(practice.preview??1)*(song.div||2)?future.filter(n=>n.start-onset<spread):[]
- if(instrumentSignature&&next.length===instrumentNext.length&&next.every((n,i)=>n===instrumentNext[i])&&active.length===instrumentNotes.length&&active.every((n,i)=>n===instrumentNotes[i]))return
- instrumentNext=next
+ if(instrumentSignature&&active.length===instrumentNotes.length&&active.every((n,i)=>n===instrumentNotes[i]))return
  instrumentNotes=active
  queueInstrument()
 }
@@ -170,7 +148,7 @@ function queueInstrument(){
  if(instrumentFrame)return
  instrumentFrame=requestAnimationFrame(()=>{
   instrumentFrame=0
-  if(practice.viewer&&instrumentTrack)paintInstrument(instrumentTrack,instrumentNotes,instrumentNext)
+  if(practice.viewer&&instrumentTrack)paintInstrument(instrumentTrack,instrumentNotes)
  })
 }
 function viewerType(track){
@@ -202,7 +180,7 @@ function hitLabel(p){
  return drumPads[drumPad(p)][0]
 }
 let boardCache
-function paintInstrument(track,notes,next=[]){
+function paintInstrument(track,notes){
  const canvas=$('#instrumentCanvas'),w=canvas.clientWidth,h=canvas.clientHeight
  if(w<64||h<32)return
  const kind=viewerType(track),scale=Math.min(devicePixelRatio||1,2)
@@ -210,7 +188,7 @@ function paintInstrument(track,notes,next=[]){
  const noteName=n=>n.dead?'×':viewerPitch(playbackPitch(track,n.pitch))
  const labelFor=n=>kind==='drums'?hitLabel(n.pitch):noteName(n)
  const names=[...new Set(notes.map(labelFor))]
- const signature=[kind,title,track.capo,track.tuning,song.transpose,w,h,...notes.concat([{}],next).map(n=>[n.pitch,n.string,n.fret,n.dead,n.strength].join('/'))].join('|')
+ const signature=[kind,title,track.capo,track.tuning,song.transpose,w,h,...notes.map(n=>[n.pitch,n.string,n.fret,n.dead,n.strength].join('/'))].join('|')
  // Retrigger identical consecutive strikes without repainting sustained notes.
  if(instrumentSignature===signature&&(!playing||reduceMotion.matches||notes.every(n=>viewerMotion?.seen.has(n))))return
  instrumentSignature=signature
@@ -220,11 +198,9 @@ function paintInstrument(track,notes,next=[]){
   panel.dispatchEvent(new Event('viewerchange'))
  }
  if($('#instrumentName').textContent!==title)$('#instrumentName').textContent=title
- $('#instrumentNotes').textContent=names.join(' · ')||'—'
+ $('#instrumentNotes').textContent=kind==='drums'?'':names.join(' · ')||'—'
  if(document.body.classList.contains('instrumentOnly')){
   $('#nowHits').textContent=names.join(' / ')||'Rest'
-  $('#nextHits').textContent=[...new Set(next.map(labelFor))].join(' / ')||'-'
-  $('#nextHits').parentNode.hidden=practice.preview===0
  }
  canvas.setAttribute('aria-label',trackName(track)+' · '+(names.join(', ')||'Rest'))
  if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
@@ -233,11 +209,6 @@ function paintInstrument(track,notes,next=[]){
  const ctx=canvas.getContext('2d')
  ctx.setTransform(scale,0,0,scale,0,0)
  ctx.clearRect(0,0,w,h)
- function cue(x,y,r){
-  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
-  ctx.strokeStyle='#082532';ctx.lineWidth=3.5;ctx.stroke()
-  ctx.strokeStyle='#77e5ff';ctx.lineWidth=1.8;ctx.stroke()
- }
  const gold='#ffd47c',ink='#1d1921'
  function finish(y,b,...colors){
   const gradient=ctx.createLinearGradient(0,y,0,b)
@@ -267,22 +238,16 @@ function paintInstrument(track,notes,next=[]){
   const width=Math.min(w,h*340/120),height=Math.min(h,width*.49)
   const size=parseFloat(width.toFixed(2))+'px '+parseFloat(height.toFixed(2))+'px'
   if(canvas.style.backgroundSize!==size)canvas.style.backgroundSize=size
-  drawKit(ctx,w,h,width,height,hits,new Set(next.map(n=>drumPad(n.pitch))),notes.some(n=>n.pitch===46))
+  drawKit(ctx,w,h,width,height,hits,notes.some(n=>n.pitch===46))
   animateViewer(canvas,kind,notes,w,h,scale,{width,height})
   return
  }
  if(kind==='keys'){
   const pitches=notes.filter(n=>!n.dead).map(n=>playbackPitch(track,n.pitch))
-  const upcoming=next.filter(n=>!n.dead).map(n=>playbackPitch(track,n.pitch))
-  const visible=pitches.length?pitches:upcoming
-  const low=Math.min(...visible),high=Math.max(...visible)
+  const low=Math.min(...pitches),high=Math.max(...pitches)
   const octaves=Math.max(w>520?4:2,Math.floor(high/12)-Math.floor(low/12)+1)
   if(!instrumentWindow||low<instrumentWindow||high>=instrumentWindow+12*octaves)
-   instrumentWindow=visible.length?Math.floor(low/12)*12:48
-  // Fit the preview without shrinking the keys or hiding a held note.
-  const from=Math.min(low,...upcoming),to=Math.max(high,...upcoming)
-  if((from<instrumentWindow||to>=instrumentWindow+12*octaves)&&Math.floor(to/12)-Math.floor(from/12)<octaves)
-   instrumentWindow=Math.floor(from/12)*12
+   instrumentWindow=pitches.length?Math.floor(low/12)*12:48
   const keyWidth=w/(7*octaves),keys=new Map()
   const ivory=finish(0,h,'#8f949a','#d7d9d9','#f6f5f0','#fffef9')
   const ebony=finish(0,h*.6,'#090a0d','#24262c','#090a0c','#303237')
@@ -306,7 +271,6 @@ function paintInstrument(track,notes,next=[]){
       if(n%12===0&&keyWidth>=14)text('C'+(n/12-1),x+keyWidth/2,h-12,10,ink)
      }
      if(on)keys.set(n,black?{x:x-keyWidth*.31,y:h*.61,width:keyWidth*.62}:{x:x+.5,y:h-1,width:keyWidth-1})
-     if(upcoming.includes(n))cue(black?x:x+keyWidth/2,black?h*.44:h*.75,Math.min(4,keyWidth*.2))
     }
     if(!sharp)white++
    }
@@ -320,13 +284,9 @@ function paintInstrument(track,notes,next=[]){
  const fretted=notes.filter(n=>n.fret>0).map(n=>n.fret)
  const low=Math.min(...fretted),high=Math.max(...fretted)
  const count=Math.max(Math.min(17,Math.floor((w-32)/30)),high-low+1)
- // Shift ahead only if both positions fit, keeping every sounding fret visible.
- const upcoming=next.filter(n=>n.fret>0).map(n=>n.fret)
- const from=Math.min(low,...upcoming),to=Math.max(high,...upcoming)
- const together=to-from<count
- const left=together?from:low,right=together?to:high
- if(left<=instrumentWindow||right>instrumentWindow+count)
-  instrumentWindow=Math.max(0,Math.min(left-1,right-count+2))
+ // Keep the neck still until a sounding fret leaves the visible range.
+ if(low<=instrumentWindow||high>instrumentWindow+count)
+  instrumentWindow=Math.max(0,Math.min(low-1,high-count+2))
  const first=instrumentWindow,dx=(w-32)/count,dy=(h-14)/strings.length
  const radius=Math.min(24,dy*.49,dx*.48)
  // Keep the previous board only during a short pan.
@@ -373,13 +333,6 @@ function paintInstrument(track,notes,next=[]){
   image.getContext('2d').drawImage(canvas,0,0)
   boardCache={key,image,track,w,h,first,count}
  }
- for(const n of next){
-  if(n.string==null)continue
-  const y=(n.string+.5)*dy
-  if(n.fret&&(n.fret<=first||n.fret>first+count)){
-   text(n.fret,n.fret<=first?36:w-8,y,10,'#77e5ff')
-  }else cue(n.fret?30+(n.fret-first-.5)*dx:14,y,radius+.4)
- }
  for(const n of notes){
   if(n.string==null)continue
   const x=n.fret?30+(n.fret-first-.5)*dx:14,y=(n.string+.5)*dy
@@ -392,19 +345,13 @@ function paintInstrument(track,notes,next=[]){
 }
 
 // The static kit is a CSS background. Only the transparent hit layer changes.
-function drawKit(ctx,w,h,width,height,hits,next,openHat){
+function drawKit(ctx,w,h,width,height,hits,openHat){
  ctx.save()
  ctx.translate((w-width)/2,(h-height)/2)
  ctx.scale(width/340,height/120)
  if(openHat){
   ctx.strokeStyle='#ffe18a';ctx.lineWidth=2
   ctx.beginPath();ctx.ellipse(44,87,31,22,0,0,Math.PI);ctx.stroke()
- }
- for(const i of next){
-  const [,,x,y,a,b]=drumPads[i]
-  ctx.beginPath();ctx.ellipse(x,y,a-3,b-3,0,0,Math.PI*2)
-  ctx.strokeStyle='#102732';ctx.lineWidth=3.2;ctx.stroke()
-  ctx.strokeStyle='#77e5ff';ctx.lineWidth=1.8;ctx.stroke()
  }
  for(const [i,strength] of hits){
   ctx.globalAlpha=.4+.6*strength

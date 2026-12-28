@@ -44,6 +44,23 @@ async function run(){
   if(process.env.VIEWER)await page.evaluate(()=>document.querySelector('#showInstrument').click())
   await page.click('#play')
   await page.waitForFunction('playing&&channels.length===14&&cursor>0')
+  // A partial drag must follow each movement, even between row boundaries.
+  const grip=page.locator('#mixResize'),box=await grip.boundingBox()
+  const before=await page.evaluate(()=>[origin,document.querySelector('#instrumentView').getBoundingClientRect().top])
+  const x=box.x+box.width/2,y=box.y+box.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  for(const delta of [6,12,17,25,33,45,57,65,41,20,0]){
+   await page.mouse.move(x,y-delta)
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+   const pos=await grip.boundingBox()
+   assert(Math.abs(pos.y-box.y+delta)<2,'Grip moved '+(box.y-pos.y)+' instead of '+delta)
+   const top=await page.evaluate(()=>document.querySelector('#instrumentView').getBoundingClientRect().top)
+   assert(Math.abs(top-before[1])<2)
+  }
+  await page.mouse.up()
+  assert(await page.evaluate(start=>playing&&origin===start,before[0]))
+  await page.waitForFunction('!pendingControl&&!dirtySongs.has(song)')
   const result=await page.evaluate(async()=>{
    const original=origin,buses=channels.slice(),times=[]
    let writes=0,levels=0,next=scheduled,missed=0
@@ -53,9 +70,9 @@ async function run(){
     tickMotion(now)
     motionTimes.push(performance.now()-t)
    }
-   paintInstrument=function(track,notes,next){
+   paintInstrument=function(track,notes){
     const t=performance.now()
-    paint(track,notes,next)
+    paint(track,notes)
     if(track.percussion)paints.push(performance.now()-t)
    }
    const stepPlayer=playStep

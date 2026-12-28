@@ -353,7 +353,7 @@ body:not(.editing) .beat{display:none}
 :root.dark{color-scheme:dark;--surface:#191c27;--page:#10121a;--ink:#f2f3ff;--soft:#aab1cb;--staff:#68708b;--link:#b4adff;--chip:#302e4d;--edge:#34394f;--accent:#6959ef;--measure:#494027;--danger:#ff99a3}
 .dark #midiInfo p{color:#ffd98e}
 .dark .cell .glide{background:var(--link)}
-.dark #logo path:first-child{fill:#8276ff}
+#logo>svg path:first-child{fill:var(--gold)}
 :is(#theme,#notationToggle,#launchHome,#miniMix,#hideControls,#touchFeedback){width:100%;height:44px;font-size:15px;justify-content:flex-start;gap:12px;padding:0 10px}
 :is(#theme,#notationToggle,#launchHome,#miniMix,#hideControls,#touchFeedback) i{color:var(--link)}
 :is(#theme,#notationToggle,#launchHome,#miniMix,#hideControls,#touchFeedback) span{margin-left:auto;background:var(--staff);border-radius:16px;width:38px;height:22px;padding:3px}
@@ -999,7 +999,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .cell span{letter-spacing:-.02em}
 .barHead .number{font-weight:700}
 .line:not([data-decorated]) .cell span{line-height:clamp(14px,calc(var(--height) - 4px),24px)}
-#viewerTools>label,#viewerOptions label,#metalOption,#calibrate label,.layoutChoice,#eqBands label{display:flex;align-items:center;justify-content:space-between;margin:0;gap:6px;min-height:44px;font-size:14px;font-weight:650}
+#viewerTools>label,#viewerOptions label,#calibrate label,.layoutChoice,#eqBands label{display:flex;align-items:center;justify-content:space-between;margin:0;gap:6px;min-height:44px;font-size:14px;font-weight:650}
 #viewerTools>label{font-size:15px;min-height:50px;border-top:1px solid var(--edge)}
 #viewerOptions,#calibrate{padding:0 10px 8px;background:var(--page);border-radius:12px;margin-bottom:8px}
 #viewerOptions .wide,#flatEq,#syncTest,#syncReset{color:var(--link);background:var(--chip)}
@@ -1036,7 +1036,6 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
  .instrumentOnly #instrumentView[data-kind=drums] #instrumentCanvas{height:min(48vw,38dvh)}
  .instrumentOnly #viewerReadout{display:flex;justify-content:space-evenly;gap:14px;text-align:center;color:#aab1b9;font-size:13px}
  #viewerReadout strong{display:block;color:var(--gold);font-size:clamp(16px,5vw,25px);margin-top:5px}
- #viewerReadout #nextHits{color:#77e5ff}
 }
 .instrumentOnly.fullSheet.withInstrument #floating{bottom:max(8px,env(safe-area-inset-bottom));z-index:8}
 .instrumentOnly #edgeHandle{z-index:8}
@@ -1048,9 +1047,20 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 @media(orientation:landscape) and (max-height:500px){
  .edgeCard{max-height:calc(100dvh - 8px)}
  .drawerTransport{margin-bottom:4px}
- #viewerTools>label,#viewerOptions label,#eqBands label,#metalOption{min-height:36px}
+ #viewerTools>label,#viewerOptions label,#eqBands label{min-height:36px}
  .player .timeline{max-width:49vw}
  #instrumentView:not([hidden]){grid-template-columns:19% 81%}
  .instrumentInfo{gap:2px}
  .instrumentOnly #instrumentView:not([hidden]){display:block}
 }
+
+#instrumentView[data-kind=drums] #instrumentNotes{visibility:hidden}
+#mixer.resizing{will-change:transform}
+#mixer.resizing #trackList{overflow:hidden}
+.mixOpen:not(.editing) #mixer:has(#kitChoice:not([hidden])) .trackRow.selected .pickTrack small{display:none}
+#kitChoice{display:none}
+.mixOpen:not(.editing) #kitChoice:not([hidden]){
+ display:flex;align-items:center;gap:6px;margin:0 auto 0 4px;color:var(--soft);font-size:13px;font-weight:650
+}
+.mixOpen:not(.editing) .mixHead:has(#kitChoice:not([hidden])) #mixTitle{display:none}
+#drumKit{font:inherit;color:var(--link);background:var(--chip);border:none;border-radius:8px;padding:6px;width:auto;max-width:112px}

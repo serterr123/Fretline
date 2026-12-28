@@ -1,8 +1,8 @@
 # Fretline
 
-## Fretline 0.4.14 · Gold pick
+## Fretline 0.4.15 · Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.14/Fretline-0.4.14.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.14/Fretline-0.4.14.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.15/Fretline-0.4.15.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.15/Fretline-0.4.15.html)
 
 Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Bring over your tabs** in the new app for transfer instructions.
 
@@ -26,12 +26,12 @@ Edit the files in `web/`, rebuild and reload the page. Changes to `web/mixer.js`
 ### Sidebar and dynamics
 
 - **Layout** in the pick menu lets you choose the starting sidebar tab, pin a tool above the tabs and hide playback controls after inactivity. Tap Controls to bring them back.
-- **Sound** in the sidebar has three EQ bands for the selected track. Flat resets them. Drum tracks also offer a metal kit that layers attack and body onto the bundled samples. The master output has a fixed soft limiter.
+- **Sound** in the sidebar has three EQ bands for the selected track. Flat resets them. Select a drum track in the mixer and choose **Standard** or **Metal** from the Kit menu. In Edit mode the same choice is in Track settings. Metal layers attack and body onto the bundled samples. The master output has a fixed soft limiter.
 - **Audio sync** in Sound plays a reference click. Move Visual delay until the flash matches the sound. This changes the playhead and viewer timing on this device. Test again when switching between Bluetooth and wired output.
 - **Loop** lets you choose the number of full passes per tempo increase and an optional beat countdown between passes.
 - **Practice** includes fullscreen and left-handed instrument views. Drum pitches 35 and 36 use separate pedal indicators. The mapping is a display convention because MIDI pitch alone does not identify which foot played a note.
 
-Drag the small grip in the instrument header to resize it, or tap to reset. Gold shows current notes and blue outlines preview the next attack within the selected distance (half a beat to four beats, or off). Harder drum hits glow brighter. During playback the viewer animates strikes, strings and keys and slides toward upcoming frets. Enable reduced motion on the device for static highlights.
+Drag the small grip in the instrument header to resize it, or tap to reset. Gold shows the current notes and drum hits. Harder drum hits glow brighter. During playback the viewer animates strikes, strings and keys and slides when the current fret falls outside the visible range. Enable reduced motion on the device for static highlights.
 
 Turn on **Instrument viewer** under **Practice** in the left sidebar. Select a track in the mixer to see its notes while you play or move through the tab. Guitar and bass show string and fret positions, drums show kit hits, bowed strings use a fingerboard and other pitched parts use piano keys. Mute the selected track to play along with the remaining parts. Close the viewer with the X to give the score more space. The setting is saved on this device.
 
@@ -47,7 +47,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.14.
+The hosted preview below may run an older version. The download links above are for 0.4.15.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → App → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → App → Share app** to send the same public link without including your songs.
 

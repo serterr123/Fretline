@@ -1,7 +1,6 @@
 This release updates **Fretline 0.4** with the gold pick icon. Open the APK and choose **Update**. Keep the existing app installed. The purple pick edition remains separate.
 
-- Choose how many loop passes to play before each speed increase and add a countdown between passes.
-- Open Practice for fullscreen and left-handed instrument views, adjustable previews, hi-hat articulations and separate kick pedals for MIDI 35 and 36.
-- Open Sound for track EQ, an optional metal drum kit and manual audio sync. Updated guitar amps and a master limiter apply during playback.
-- Use Layout in the pick menu to pin a sidebar tool, choose the opening tab or auto-hide controls. The gold and graphite design includes new landscape and notation spacing.
-- Reduced offscreen work and extended audio buffering during large score changes.
+- The mixer follows your finger as you drag and settles on whole rows when you release it.
+- Select a drum track to choose Standard or Metal in the mixer. You can also change the kit under Track settings in Edit mode.
+- The song pick stays gold in both themes.
+- Instrument views show current notes only. The drum viewer keeps the hit highlights and clears the top-right percussion label.

@@ -15,6 +15,15 @@ async function run(){
   const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:'build/'+n+'.png'})}
   await tap('resumeTab')
   assert(await p.isHidden('#instrumentView'))
+  assert(await p.evaluate(()=>{
+   const root=document.documentElement
+   const color=()=>getComputedStyle(document.querySelector('#logo>svg path')).fill
+   const light=color()
+   root.classList.add('dark')
+   const dark=color()
+   root.classList.remove('dark')
+   return light===dark&&dark==='rgb(255, 202, 96)'
+  }))
   await tap('edgeHandle')
   await p.tap('[data-drawer=practiceTools]')
   await tap('showInstrument')
@@ -31,7 +40,8 @@ async function run(){
   await view('guitar')
   assert.equal(await p.innerText('#instrumentNotes'),'E')
   await shot('guitar9')
-  assert(await p.evaluate(()=>instrumentNext.some(n=>n.fret===2)))
+  assert.equal(await p.locator('#previewDistance,#nextHits').count(),0)
+  assert(await p.evaluate(()=>typeof instrumentNext==='undefined'))
   const height=()=>p.evaluate(()=>document.querySelector('#instrumentCanvas').clientHeight)
   const original=await height(),grip=await p.locator('#instrumentGrip').boundingBox()
   await p.mouse.move(grip.x+12,grip.y+9)
@@ -48,17 +58,20 @@ async function run(){
   await shot('bass9')
   await p.tap('.trackRow:nth-child(3) .pickTrack')
   await view('drums')
-  assert.match(await p.innerText('#instrumentNotes'),/Kick/)
+  assert.equal(await p.innerText('#instrumentNotes'),'')
+  assert.match(await p.getAttribute('#instrumentCanvas','aria-label'),/Kick/)
+  assert(await p.isVisible('#drumKit'))
+  await p.selectOption('#drumKit','metal')
+  await p.waitForFunction("document.querySelector('#instrumentName').textContent==='Metal kit'")
+  await tap('editMode')
+  await p.tap('.trackRow:nth-child(3) .trackOptions')
+  assert.equal(await p.inputValue('#editKit'),'metal')
+  await p.selectOption('#editKit','standard')
+  await p.tap('#trackForm button.primary')
+  await tap('viewMode')
+  assert.equal(await p.inputValue('#drumKit'),'standard')
   await p.waitForFunction(()=>getComputedStyle(document.querySelector('#instrumentCanvas')).backgroundImage.includes('data:image/webp'))
   await shot('kit11')
-  await p.evaluate(()=>{
-   const track=activeTrack(),saved=ab
-   ab={start:0,end:2}
-   instrumentAt(1)
-   if(!instrumentNext.some(n=>n.pitch===36))throw Error('Missing loop preview')
-   ab=saved
-   instrumentAt(0)
-  })
   const kit=await p.evaluate(()=>{
    const track=activeTrack(), canvas=document.querySelector('#instrumentCanvas')
    function frame(pitches){
@@ -71,10 +84,7 @@ async function run(){
     return canvas.toDataURL()
    }
    if(strike(.2)===strike(1))throw Error('Missing velocity contrast')
-   const plain=frame([36])
-   paintInstrument(track,[{pitch:36}],[{pitch:42}])
-   if(plain===canvas.toDataURL())throw Error('Missing preview')
-   paintInstrument(track,instrumentNotes,instrumentNext)
+   paintInstrument(track,instrumentNotes)
    return frames.size
   })
   assert.equal(kit,12)
@@ -94,12 +104,14 @@ async function run(){
   assert.equal(await p.evaluate(()=>origin),clock)
   await p.waitForFunction('instrumentNotes.length&&instrumentNotes.some(n=>n.fret>0)')
   await p.waitForFunction("viewerMotion?.kind==='guitar'&&viewerMotionFrame")
-  // The next position should pull the neck forward without dropping the current one.
+  // The board moves only when a sounding note crosses its edge.
   await p.evaluate(()=>{
    const track=activeTrack()
    const note=fret=>({fret,pitch:64+fret,string:0,strength:.8})
-   paintInstrument(track,[note(2)],[])
-   paintInstrument(track,[note(8)],[note(12)])
+   paintInstrument(track,[note(2)])
+   paintInstrument(track,[note(8)])
+   if(instrumentWindow!==0)throw Error('Premature pan')
+   paintInstrument(track,[note(8),note(12)])
    if(!viewerMotion.pan||instrumentWindow>=8||instrumentWindow+boardCache.count<12)throw Error('Incorrect pan')
    const t=viewerMotion.pan.start
    cancelAnimationFrame(viewerMotionFrame)

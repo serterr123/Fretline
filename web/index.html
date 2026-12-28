@@ -103,7 +103,6 @@
    <div id="viewerTools">
    <label class="clickRow">Instrument viewer<input id="showInstrument" role="switch" type="checkbox" aria-controls="instrumentView"></label>
    <div id="viewerOptions" hidden>
-    <label>Preview<select id="previewDistance"><option value="0">Off</option><option value="0.5">Half beat</option><option value="1">1 beat</option><option value="2">2 beats</option><option value="4">4 beats</option></select></label>
     <label>Left-handed<input type="checkbox" role="switch" id="mirrorViewer"></label>
     <button class="wide" id="bigViewer">Fullscreen instrument</button>
    </div>
@@ -122,7 +121,6 @@
    <div id="trackEq">
     <div class="row"><strong id="eqName"></strong><button id="flatEq">Flat</button></div>
     <div id="eqBands"></div>
-    <label id="metalOption">Metal drum kit<input id="metalKit" role="switch" type="checkbox"></label>
    </div>
    <details id="calibrate">
     <summary>Audio sync</summary>
@@ -178,7 +176,8 @@
   <div class="mixHead">
    <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" title="Drag to resize or tap to toggle tracks" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
    <strong id="mixTitle">Tracks <span id="trackCount"></span></strong>
-   <button id="focusName" aria-haspopup="dialog"></button>
+   <label id="kitChoice" hidden>Kit<select id="drumKit" aria-label="Drum kit"><option value="standard">Standard</option><option value="metal">Metal</option></select></label>
+   <button id="focusName"  aria-haspopup="dialog"></button>
    <button id="quickMute" aria-pressed="false">M</button>
    <button id="quickSolo" aria-pressed="false">S</button>
    <div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div>
@@ -192,7 +191,7 @@
   <section id="instrumentView" aria-label="Instrument viewer" hidden>
    <div class="instrumentInfo"><strong id="instrumentName"></strong><button id="instrumentGrip" role="slider" aria-label="Instrument height" aria-orientation="vertical" title="Drag to resize, tap to reset"></button><span id="instrumentNotes"></span></div>
    <div class="instrumentStage"><canvas id="instrumentCanvas" role="img"></canvas><canvas id="instrumentMotion" aria-hidden="true"></canvas></div>
-   <div id="viewerReadout"><div>Playing<strong id="nowHits"></strong></div><div>Up next<strong id="nextHits"></strong></div></div>
+   <div id="viewerReadout"><div>Playing<strong id="nowHits"></strong></div></div>
    <button id="closeInstrument"  aria-label="Hide instrument viewer"><i data-i="close"></i></button>
   </section>
  </div>
