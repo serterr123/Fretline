@@ -18,6 +18,13 @@ async function run(){
   await tap('edgeHandle')
   await p.tap('[data-drawer=practiceTools]')
   await tap('showInstrument')
+  if(process.env.SHOTS){
+   await p.waitForTimeout(250)
+   await shot('drawer10')
+   await p.evaluate(()=>document.documentElement.classList.add('dark'))
+   await shot('dark10')
+   await p.evaluate(()=>document.documentElement.classList.remove('dark'))
+  }
   await tap('done')
   await p.waitForFunction('!playback.open')
   const view=async kind=>p.waitForFunction(k=>document.querySelector('#instrumentView').dataset.kind===k,kind)
@@ -30,7 +37,18 @@ async function run(){
   await p.tap('.trackRow:nth-child(3) .pickTrack')
   await view('drums')
   assert.match(await p.innerText('#instrumentNotes'),/Kick/)
-  await shot('drum9')
+  await shot('kit10')
+  const kit=await p.evaluate(()=>{
+   const track=activeTrack(), canvas=document.querySelector('#instrumentCanvas')
+   function frame(pitches){
+    paintInstrument(track,pitches.map(pitch=>({pitch})))
+    return canvas.toDataURL()
+   }
+   const frames=new Set([[],[49],[42],[38],[50],[36],[47],[41],[51],[56],[36,42]].map(frame))
+   paintInstrument(track,instrumentNotes)
+   return frames.size
+  })
+  assert.equal(kit,11)
   await tap('play')
   await p.waitForFunction('playing&&cursor>0')
   const clock=await p.evaluate(()=>origin)

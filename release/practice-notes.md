@@ -1,5 +1,5 @@
 This release updates **Fretline 0.4** with the gold pick icon. Open the APK and choose **Update**. Keep the existing app installed. The purple pick edition remains separate.
 
-- Open the left sidebar and turn on **Practice > Instrument viewer**.
-- Select a track to follow its fretboard, fingerboard, drum kit or piano keys. Mute it to practise your part with the band.
-- Close the viewer with the X to return the space to your score. Fretline remembers your choice.
+- The gold side handle is easier to spot. A darker backdrop and a highlighted tab separate playback controls from the music in both themes.
+- The drum viewer now shows brass cymbals, chrome rims, mounted toms and a front-facing kick. Hits light up in gold, including simultaneous strikes.
+- Select a drum track and switch on **Practice > Instrument viewer** in the sidebar.

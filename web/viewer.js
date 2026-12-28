@@ -94,12 +94,13 @@ function viewerPitch(pitch){
  const n=Math.round(pitch)
  return ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][(n%12+12)%12]
 }
+// Label, MIDI pitches, centre and radius on a 330 by 100 kit.
 const drumPads=[
- ['Crash',[49,52,55,57],.13,.25,19],['Hi-hat',[42,44,46],.10,.72,18],
- ['Snare',[37,38,39,40],.31,.68,24],['High',[48,50],.37,.23,18],
- ['Kick',[35,36],.50,.72,25],['Mid',[45,47],.62,.23,18],
- ['Floor',[41,43],.70,.68,24],['Ride',[51,53,59],.87,.25,21],
- ['Perc',[],.90,.73,16]
+ ['Crash',[49,52,55,57],43,20,37],['Hi-hat',[42,44,46],37,60,28],
+ ['Snare',[37,38,39,40],99,64,30],['High',[48,50],133,19,25],
+ ['Kick',[35,36],165,67,30],['Mid',[45,47],197,19,27],
+ ['Floor',[41,43],231,59,30],['Ride',[51,53,59],286,21,39],
+ ['Perc',[],297,69,21]
 ]
 const drumIndex=new Map(drumPads.flatMap((pad,i)=>pad[1].map(pitch=>[pitch,i])))
 const drumPad=p=>drumIndex.get(p)??8
@@ -123,7 +124,7 @@ function paintInstrument(track,notes){
  const ctx=canvas.getContext('2d')
  ctx.setTransform(scale,0,0,scale,0,0)
  ctx.clearRect(0,0,w,h)
- const gold='#ffcb6b',ink='#1d1921',light='#e8eaf7'
+ const gold='#ffcb6b',ink='#1d1921'
  function box(x,y,width,height,color){
   ctx.fillStyle=color;ctx.fillRect(x,y,width,height)
  }
@@ -136,17 +137,7 @@ function paintInstrument(track,notes){
   ctx.fillText(value,x,y)
  }
  if(kind==='drums'){
-  const hits=new Set(notes.map(n=>drumPad(n.pitch)))
-  const width=Math.min(w,h*3.65)
-  drumPads.forEach(([label,,u,v,size],i)=>{
-   const x=(w-width)/2+u*width,y=v*h,r=size*Math.min(h/100,width/325)
-   const hit=hits.has(i),cymbal=i===0||i===1||i===7
-   dot(x,y,r,hit?'#fff4c4':cymbal?'#bea062':'#9ba6c8')
-   dot(x,y,r-1.6,hit?gold:cymbal?'#685338':'#37405c')
-   dot(x,y,r-4,hit?'#ffd885':cymbal?'#534631':'#454e6c')
-   if(cymbal)dot(x,y-r*.55,2,hit?ink:'#e3c487')
-   text(label,x,y+1,Math.min(11,r*.55),hit?ink:light)
-  })
+  drawKit(ctx,w,h,scale,new Set(notes.map(n=>drumPad(n.pitch))))
   return
  }
  if(kind==='keys'){
@@ -205,4 +196,107 @@ function paintInstrument(track,notes){
   const label=noteName(n)
   if(radius>=5.6)text(label,x,y+.4,Math.min(12,radius*(label.length>1?1.12:1.55)),ink)
  }
+}
+
+// Cache the hardware and each pad's two states. A hit only composites sprites.
+let kitArt
+function drawKit(ctx,w,h,scale,hits){
+ const size=Math.min(w/330,h/100)
+ const density=Math.max(2,Math.ceil(size*scale*2)/2)
+ if(kitArt?.density!==density)kitArt=makeKit(density)
+ ctx.save()
+ ctx.imageSmoothingQuality='high'
+ ctx.translate((w-330*size)/2,(h-100*size)/2)
+ ctx.scale(size,size)
+ ctx.drawImage(kitArt.stands,0,0,330,100)
+ drumPads.forEach(([, ,x,y,r],i)=>{
+  const sprite=kitArt.parts[i][Number(hits.has(i))]
+  ctx.drawImage(sprite,x-r-5,y-r-5,2*r+10,2*r+10)
+ })
+ ctx.restore()
+}
+function makeKit(density){
+ function layer(w,h){
+  const c=document.createElement('canvas')
+  c.width=Math.ceil(w*density);c.height=Math.ceil(h*density)
+  const g=c.getContext('2d')
+  g.scale(c.width/w,c.height/h)
+  return g
+ }
+ const frame=layer(330,100)
+ function rod(x,y,u,v){
+  frame.beginPath();frame.moveTo(x,y);frame.lineTo(u,v)
+  frame.strokeStyle='#525a72';frame.lineWidth=2.7;frame.stroke()
+  frame.strokeStyle='#dae0ea';frame.lineWidth=.9;frame.stroke()
+ }
+ for(const [i,offset] of [[0,19],[1,-8],[2,0],[7,-15],[8,3]]){
+  const [,,x,y]=drumPads[i],foot=x+offset
+  rod(x,y,foot,80)
+  for(const d of [-15,0,15])rod(foot,76,foot+d,96-Math.abs(d)*.15)
+ }
+ rod(133,26,165,47);rod(197,26,165,47)
+ for(const x of [209,253])rod(x,65,x+(x-231)*.2,96)
+ rod(147,72,129,97);rod(183,72,201,97)
+ function part([label,,,,r],i,on){
+  const side=r*2+10,g=layer(side,side)
+  g.translate(side/2,side/2)
+  function oval(y,a,b,fill,line,width=1){
+   g.beginPath();g.ellipse(0,y,a,b,0,0,Math.PI*2)
+   if(fill){g.fillStyle=fill;g.fill()}
+   if(line){g.strokeStyle=line;g.lineWidth=width;g.stroke()}
+  }
+  function gradient(grad,colors){
+   colors.forEach((c,j)=>grad.addColorStop(j/(colors.length-1),c))
+   return grad
+  }
+  const metal=gradient(g.createLinearGradient(-r,0,r,0),['#596476','#fff','#75849a','#eaf4ff','#505b72','#fafcff','#8794ae'])
+  const lit='#ffda60',dark='#171624'
+  const cymbal=i===0||i===1||i===7,kick=i===4
+  let baseline=0
+  if(cymbal){
+   g.rotate(i===0?.12:i===7?-.13:0)
+   const b=r*.36
+   const brass=gradient(g.createConicGradient(.1,0,0),['#845024','#ffda86','#9e5825','#f8ca77','#a16126','#ffe6a0','#b57531','#ffcf69','#845024'])
+   if(i===1)oval(5,r,b,'#996026','#efbb69')
+   oval(2,r,b,'#70421b')
+   oval(0,r,b,on?lit:brass,on?'white':'#ffdc8c',on?2:1)
+   for(let j=1;j<=5;j++)oval(0,r-j*3,b-j*1.08,null,'#5a340d55',.55)
+   oval(-3,8,4,brass)
+   g.fillStyle=metal;g.fillRect(-1,-b-4,2,b+1)
+   oval(-6,3,1.8,dark)
+   baseline=3
+  }else{
+   const b=kick?r:r*.56,depth=i===6?19:i===2?9:13
+   if(!kick){
+    const shell=gradient(g.createLinearGradient(-r,0,r,0),['#4b1627','#b53739','#f57b54','#ad2836','#5b1525'])
+    oval(depth,r,b,metal)
+    oval(depth-2,r,b,shell)
+    g.fillStyle=shell;g.fillRect(-r,0,2*r,depth-2)
+    for(const f of [-.9,-.5,0,.5,.9]){
+     g.fillStyle=metal;g.fillRect(r*f-1.3,b*Math.sqrt(1-f*f),2.6,depth-1)
+    }
+   }
+   oval(0,r,b,metal,on?'white':'#0b101e',on?2:1)
+   const skin=gradient(g.createLinearGradient(0,-b,0,b),kick?['#484e66','#10111b']:['#8895aa','#e3e7ed','#adb9ce'])
+   oval(0,r-3,b-3,on?lit:skin,on?'#ff952e':dark,1.5)
+   for(let j=0;j<10;j++){
+    const a=j*Math.PI/5
+    g.fillStyle=dark;g.fillRect((r-1.6)*Math.cos(a)-.8,(b-1.6)*Math.sin(a)-.8,1.6,1.6)
+   }
+   if(kick)oval(14,5,5,'#080c15','#798197')
+  }
+  if(on){
+   oval(0,r+2,cymbal?r*.36+2:kick?r+2:r*.56+2,null,'#ffb424',2)
+  }
+  g.font='800 '+(kick?13:11)+'px DM, sans-serif'
+  g.textAlign='center';g.textBaseline='middle'
+  g.fillStyle=kick&&!on?'white':dark
+  if(cymbal&&!on){
+   g.strokeStyle='#ffde97';g.lineWidth=1.6
+   g.strokeText(label,0,baseline+.5)
+  }
+  g.fillText(label,0,baseline+.5)
+  return g.canvas
+ }
+ return {density,stands:frame.canvas,parts:drumPads.map((pad,i)=>[part(pad,i,false),part(pad,i,true)])}
 }
