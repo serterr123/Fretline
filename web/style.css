@@ -626,7 +626,7 @@ body:has(#selectionBar .quickRow){padding-bottom:calc(var(--mixHeight) + 175px)}
 .cell .grace:after{content:'';position:absolute;width:8px;border-top:1px solid;transform:rotate(-40deg);left:0;bottom:1px}
 #pad .ornament [hidden]{display:none}
 
-#pad .padTabs{display:grid;grid-template-columns:1fr 1.12fr 1.52fr 1fr;gap:2px;background:var(--chip);padding:3px;border-radius:11px;margin:0 0 8px}
+#pad .padTabs{display:grid;grid-template-columns:1fr 1.15fr 1.3fr;gap:2px;background:var(--chip);padding:3px;border-radius:11px;margin:0 0 8px}
 .padTabs button{padding:0 2px;font-size:13px;font-weight:650;color:var(--soft);border-radius:8px;height:34px}
 .padTabs [aria-selected=true]{color:var(--link);background:var(--surface);box-shadow:0 1px 5px #1713381f}
 #pad [data-panel][hidden]{display:none}

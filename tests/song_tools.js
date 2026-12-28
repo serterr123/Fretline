@@ -46,6 +46,8 @@ async function run(){
   await p.evaluate(()=>{activeTrack().dynamics={[noteId(0,0,5)]:[1.2,81,.05]};draw()})
   for(const i of [0,1,2,3,4,5,6,7]){
    await p.tap('[data-bar="0"] [data-string="5"][data-col="0"]')
+   assert(await p.isVisible('[data-key=dotted]'))
+   await p.tap('[data-page=dynamics]')
    if(i===1)await shot('pad7')
    await p.tap('[data-key=vel'+i+']')
    assert.equal(await p.evaluate(()=>gpSnapshot().tracks[0].notes.find(n=>n.s===5&&n.start<4).velocity),25+i*12)

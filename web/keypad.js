@@ -1,5 +1,5 @@
 // The same draft stays active while changing pages. Only a fret or an
-// applied edit commits it. Keep the four page buttons in a fixed position.
+// applied edit commits it. Keep the three page buttons in a fixed position.
 let padPage='frets'
 // Match the eight levels used by the Guitar Pro reader and writer.
 const dynamicNames=['ppp','pp','p','mp','mf','f','ff','fff']
@@ -19,7 +19,7 @@ function notePages(track,b,s,c,slot,cur,fx,pm,upper){
  let keys='<div class="keys">'
  for(let i=start;i<=start+12;i++)keys+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
  keys+='<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
- keys+=velocityRow(track,noteId(b,c,s),fx)
+ const dynamics=velocityRow(track,noteId(b,c,s),fx)+group(['accent','ghost'].map(k=>choice(k,techniques[k],fx[k])))
  let timing='<div class="padOptions lengths" role="group" aria-label="Note length"><b>Length</b>'+lengths.map(n=>choice('len'+n,lengthLabel(n),n===(fx.len||0))).join('')+'</div>'
  if(slot.whole)timing+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Beat</b>'+[2,3,4,8].map((n,i)=>choice('beat'+n,['8ths','Triplet','16ths','32nds'][i],slot.count===n)).join('')+'</div>'
  timing+=group([choice('dotted','Dotted',fx.dotted),choice('tie','Tie',fx.tied),choice('short','Staccato',fx.short),
@@ -27,13 +27,13 @@ function notePages(track,b,s,c,slot,cur,fx,pm,upper){
  const hands=group([
   ...['H','P','T'].map(k=>choice(k,techniques[k],fx.kind===k)),choice('palm','Palm mute',pm),
   choice('slide','Slide',fx.toNext||fx.slide!=null||fx.slideIn),choice('harmonic','Harmonic',fx.harmonic),
-  ...['accent','ghost','ring'].map(k=>choice(k,techniques[k],fx[k]))])
- const effects=group([choice('bend','Bend',fx.bend),
+  choice('ring',techniques.ring,fx.ring),
+  choice('bend','Bend',fx.bend),
   choice('trill',fx.repeat==='trill'?'Trill · '+trillRates[fx.rate]:'Trill',fx.repeat==='trill'),
   choice('tremolo','Tremolo',fx.repeat==='tremolo'||fx.arm),
   choice('vibrato','Light vibrato',fx.vibrato&&fx.vibrato!=='wide'),choice('wide','Hard vibrato',fx.vibrato==='wide'),
   choice('arm','Tremolo bar',fx.arm)])
- const pages={frets:['Frets',keys],rhythm:['Rhythm',timing],hands:['Techniques',hands],effects:['Effects',effects]}
+ const pages={frets:['Note',keys+timing],dynamics:['Dynamics',dynamics],hands:['Techniques',hands]}
  const heading='<div class="row"><strong>'+stringNames(track)[s]+' string · '+ (cur==null?(fx.len?lengthLabel(fx.len)+(fx.dotted?'·':''):selection.proposed?'×'+selection.proposed:'New'):cur)+'</strong><button data-key="dead" aria-pressed="'+!!fx.dead+'">× Dead</button><button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button><button class="square" aria-label="Close" data-key="close">'+icon('close')+'</button></div>'
  pad.innerHTML=heading+'<div class="padTabs" role="tablist" aria-label="Note tools">'+Object.entries(pages).map(([id,[label]])=>
   '<button role="tab" id="padTab-'+id+'" aria-controls="panel-'+id+'" data-page="'+id+'">'+label+'</button>').join('')+'</div>'+

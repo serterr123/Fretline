@@ -69,7 +69,7 @@ with sync_playwright() as pw:
  p.wait_for_function('!$("#notice").textContent')
  tap('#editMode')
  tap('[data-bar="3"] [data-string="0"][data-col="0"]')
- for category in ['rhythm','hands','effects','frets']:
+ for category in ['dynamics','hands','frets']:
   tap('[data-page="'+category+'"]')
   assert p.locator('[data-panel]:visible').count()==1
   assert p.evaluate('pad.getBoundingClientRect().bottom<=innerHeight')
