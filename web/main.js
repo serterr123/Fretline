@@ -567,6 +567,40 @@ seek.onchange=()=>{
  else{showCursor(cursor,true);rememberPosition()}
  resumeSeek=false
 }
+// Drag below the rail for quarter-speed seeking without jumping when
+// entering or leaving precision mode. Use the native input for keyboards.
+seek.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ e.preventDefault()
+ const box=seek.getBoundingClientRect(),width=Math.max(1,box.width-16)
+ const scale=+seek.max/width,original=+seek.value
+ let x=e.clientX,value=original,frame=0
+ seek.setPointerCapture(e.pointerId)
+ const apply=()=>{
+  frame=0
+  seek.value=Math.round(value)
+  seek.oninput()
+ }
+ const move=ev=>{
+  if(ev.pointerId!==e.pointerId)return
+  const fine=ev.clientY-e.clientY>38
+  seek.parentNode.classList.toggle('fine',fine)
+  value=Math.max(0,Math.min(+seek.max-1,value+(ev.clientX-x)*scale*(fine?.25:1)))
+  x=ev.clientX
+  if(!frame)frame=requestAnimationFrame(apply)
+ }
+ if(Math.abs((x-box.left-8)*scale-original)>10*scale)value=(x-box.left-8)*scale
+ move(e)
+ seek.onpointermove=move
+ seek.onpointerup=seek.onpointercancel=seek.onlostpointercapture=ev=>{
+  if(ev.pointerId!==e.pointerId)return
+  seek.onpointermove=seek.onpointerup=seek.onpointercancel=seek.onlostpointercapture=null
+  if(frame)cancelAnimationFrame(frame)
+  if(ev.type!=='pointerup')value=original
+  seek.parentNode.classList.remove('fine')
+  apply();seek.onchange()
+ }
+}
 $('#sectionMenu').onclick=sectionPicker
 function dialog(title,content,keepPlaying=false){
  if(!keepPlaying)stop()

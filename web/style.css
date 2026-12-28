@@ -1064,3 +1064,13 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 }
 .mixOpen:not(.editing) .mixHead:has(#kitChoice:not([hidden])) #mixTitle{display:none}
 #drumKit{font:inherit;color:var(--link);background:var(--chip);border:none;border-radius:8px;padding:6px;width:auto;max-width:112px}
+
+/* Leave the full width available for long songs. */
+.player{flex-wrap:wrap;row-gap:0}
+.player .now{flex:1}
+.player .timeline{flex:0 0 100%;max-width:none;gap:7px;margin:0;padding:0 4px}
+.player .timeline #total{display:inline;font-size:12px;font-variant-numeric:tabular-nums}
+.player #seek{min-width:0;height:26px;touch-action:none}
+.player .timeline.fine #elapsed{color:#fff;text-decoration:underline}
+.player .timeline.fine #seek{--accent:#fff}
+@media(max-height:450px){.player #seek{height:20px}}
