@@ -19,7 +19,9 @@ with sync_playwright() as pw:
    if u==origin+'/share':return r.fulfill(status=204)
    r.abort()
   p.route('**/*',serve)
-  p.goto(url);p.tap('#resumeTab')
+  p.goto(url)
+  if hosted:p.tap('#resumeTab')
+  else:assert p.is_hidden('#home')
   tap=p.tap
   assert p.is_visible('#tour') and p.is_hidden('#tourBack'),errors
   if not hosted:

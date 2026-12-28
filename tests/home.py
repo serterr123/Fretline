@@ -26,6 +26,8 @@ with sync_playwright() as pw:
  p.route('**/*',lambda r:r.fulfill(body=html,content_type='text/html') if r.request.url==url else r.abort())
  tap=p.tap
  p.goto(url)
+ assert p.is_visible('#tour') and p.is_hidden('#home')
+ tap('#tourSkip');p.reload()
  assert p.is_visible('#home'),errors
  for w,h in [(320,640),(780,338),(360,750)]:
   p.set_viewport_size(dict(width=w,height=h))
@@ -39,7 +41,7 @@ with sync_playwright() as pw:
   assert p.is_visible('#home')
  tap('#resumePlay')
  p.wait_for_function('playing&&cursor>0&&tracks().length===3')
- tap('#play');tap('#logo');tap('#goHome');tap('#riffs button:nth-child(2)');tap('#tourSkip')
+ tap('#play');tap('#logo');tap('#goHome');tap('#riffs button:nth-child(2)')
  assert p.is_visible('.pmLane')
  tap('[data-jump="4"]');tap('#logo');tap('#goHome')
  assert 'Bar 5' in p.inner_text('#resumeTab')

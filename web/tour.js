@@ -9,10 +9,10 @@ function tourStops(){
   [sections?'#sectionMap':'#sectionMenu','Find your place',sections?
     'Tap a colored section to jump there. Scroll to read ahead, pinch to zoom, or tap a note in View to move playback.':
     'Tap the title to find sections. Scroll to read, pinch to zoom, or tap a note in View to move playback.'],
-  ['#edgeHandle','Practice at your pace','Swipe in here to adjust tempo, use the metronome or enter Performance mode. In View, hold a bar and drag to loop a riff.'],
+  ['#edgeHandle','Practice at your pace','Swipe in from the left. Song changes tempo and pitch. Practice has the metronome and count-in. Loop repeats a tricky passage.'],
   ['#mixResize','Mix the band','Drag the wide handle above Tracks to resize the mixer. Tap it to hide or show tracks. M mutes a part and S plays it solo.'],
-  ['#tabMode','Change a note','Choose Edit, then tap a string to set the fret, rhythm or effects. Tap Done to read without changing notes.'],
-  ['#logo','Make it yours','Tap the pick to import a MIDI or Guitar Pro file, open My tabs or start a new tab. Find zoom and dark mode under Layout, or replay this tour under App.']
+  ['#tabMode','Change a note','Tap Edit, then tap a string to choose a fret. Dynamics go from very soft (ppp) to very loud (fff). Tap Done to return to reading.'],
+  ['#logo','Make it yours','Tap the pick and choose Tabs to import a Guitar Pro or MIDI file. Layout has zoom and dark mode. Replay this tour under App.']
  ]
 }
 function placeTour(){

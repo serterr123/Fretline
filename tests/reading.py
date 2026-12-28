@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(10000)
  url='https://appassets.androidplatform.net/Fretline.html'
  p.route('**/*',lambda r:r.fulfill(path=base/'Android.html',content_type='text/html') if r.request.url==url else r.abort())
- p.goto(url);p.tap('#resumeTab')
+ p.goto(url)
  tap=p.tap
  def key(k):tap_tool(p,k)
  def cell(b,c,s=5):return f'[data-bar="{b}"] [data-string="{s}"][data-col="{c}"]'

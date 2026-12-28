@@ -162,7 +162,13 @@ function initHome(){
   toggle.setAttribute('aria-checked',first)
   try{localStorage.setItem('fretline-launch',first?'home':'sheet')}catch{}
  }
- if(first)showHome(false)
+ // On a fresh Android install the demo is already on the sheet.
+ // Do not open Home over its tour or reset an existing player's preferences.
+ let newInstall=false
+ if(location.origin==='https://appassets.androidplatform.net'){
+  try{newInstall=localStorage.getItem(key)===null&&localStorage.getItem(tourKey)===null}catch{}
+ }
+ if(first&&!newInstall)showHome(false)
  else offerTour()
 }
 startLibrary()
