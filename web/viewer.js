@@ -4,6 +4,7 @@ let instrumentTrack=null,instrumentFrame=0,instrumentColumn=-1,instrumentTime=-1
 let instrumentNext=[],instrumentAhead=[]
 let instrumentEvents=[],instrumentNotes=[],instrumentSignature='',instrumentWindow=0
 function resetInstrument(){
+ clearViewerMotion()
  instrumentTrack=null
  instrumentNext=[];instrumentAhead=[]
  instrumentColumn=instrumentTime=-1
@@ -64,9 +65,11 @@ function initInstrument(){
  const resize=initInstrumentGrip()
  const panel=$('#instrumentView'),input=$('#showInstrument')
  panel.addEventListener('viewerchange',resize)
+ reduceMotion.addEventListener('change',clearViewerMotion)
  function enable(on,save){
   practice.viewer=input.checked=on
   panel.hidden=!on
+  if(!on)boardCache=null
   document.body.classList.toggle('withInstrument',on)
   resetInstrument()
   fitMixer()
@@ -87,6 +90,7 @@ function initInstrument(){
  }).observe($('#instrumentCanvas'))
 }
 function instrumentAt(position){
+ if(!playing)clearViewerMotion()
  const track=activeTrack()
  if(track!==instrumentTrack)resetInstrument()
  instrumentColumn=-1
@@ -185,7 +189,8 @@ function paintInstrument(track,notes,next=[]){
  const noteName=n=>n.dead?'×':viewerPitch(playbackPitch(track,n.pitch))
  const names=[...new Set(notes.map(n=>kind==='drums'?drumPads[drumPad(n.pitch)][0]:noteName(n)))]
  const signature=[kind,title,track.capo,track.tuning,song.transpose,w,h,...notes.concat([{}],next).map(n=>[n.pitch,n.string,n.fret,n.dead,n.strength].join('/'))].join('|')
- if(instrumentSignature===signature)return
+ // Retrigger identical consecutive strikes without repainting sustained notes.
+ if(instrumentSignature===signature&&(!playing||reduceMotion.matches||notes.every(n=>viewerMotion?.seen.has(n))))return
  instrumentSignature=signature
  const panel=$('#instrumentView')
  if(panel.dataset.kind!==kind){
@@ -231,19 +236,25 @@ function paintInstrument(track,notes,next=[]){
   }
   // Raise the viewing angle toward overhead as the panel grows.
   const width=Math.min(w,h*340/120),height=Math.min(h,width*.49)
-  const size=width.toFixed(2)+'px '+height.toFixed(2)+'px'
+  const size=parseFloat(width.toFixed(2))+'px '+parseFloat(height.toFixed(2))+'px'
   if(canvas.style.backgroundSize!==size)canvas.style.backgroundSize=size
   drawKit(ctx,w,h,width,height,hits,new Set(next.map(n=>drumPad(n.pitch))))
+  animateViewer(canvas,kind,notes,w,h,scale,{width,height})
   return
  }
  if(kind==='keys'){
   const pitches=notes.filter(n=>!n.dead).map(n=>playbackPitch(track,n.pitch))
   const upcoming=next.filter(n=>!n.dead).map(n=>playbackPitch(track,n.pitch))
-  const low=Math.min(...pitches),high=Math.max(...pitches)
+  const visible=pitches.length?pitches:upcoming
+  const low=Math.min(...visible),high=Math.max(...visible)
   const octaves=Math.max(w>520?4:2,Math.floor(high/12)-Math.floor(low/12)+1)
   if(!instrumentWindow||low<instrumentWindow||high>=instrumentWindow+12*octaves)
-   instrumentWindow=pitches.length?Math.floor(low/12)*12:48
-  const keyWidth=w/(7*octaves)
+   instrumentWindow=visible.length?Math.floor(low/12)*12:48
+  // Fit the preview without shrinking the keys or hiding a held note.
+  const from=Math.min(low,...upcoming),to=Math.max(high,...upcoming)
+  if((from<instrumentWindow||to>=instrumentWindow+12*octaves)&&Math.floor(to/12)-Math.floor(from/12)<octaves)
+   instrumentWindow=Math.floor(from/12)*12
+  const keyWidth=w/(7*octaves),keys=new Map()
   const ivory=finish(0,h,'#8f949a','#d7d9d9','#f6f5f0','#fffef9')
   const ebony=finish(0,h*.6,'#090a0d','#24262c','#090a0c','#303237')
   const pressed=finish(0,h,'#9b6824','#f3ad45','#ffe0a0')
@@ -265,24 +276,36 @@ function paintInstrument(track,notes,next=[]){
       box(x+.5,1,keyWidth-1,h-4,on?pressed:ivory)
       if(n%12===0&&keyWidth>=14)text('C'+(n/12-1),x+keyWidth/2,h-12,10,ink)
      }
+     if(on)keys.set(n,black?{x:x-keyWidth*.31,y:h*.61,width:keyWidth*.62}:{x:x+.5,y:h-1,width:keyWidth-1})
      if(upcoming.includes(n))cue(black?x:x+keyWidth/2,black?h*.44:h*.75,Math.min(4,keyWidth*.2))
     }
     if(!sharp)white++
    }
   }
+  animateViewer(canvas,kind,notes,w,h,scale,{keys})
   return
  }
  const strings=track.tuning||tuning,neck=kind==='strings'
  const fretted=notes.filter(n=>n.fret>0).map(n=>n.fret)
  const low=Math.min(...fretted),high=Math.max(...fretted)
  const count=Math.max(Math.min(17,Math.floor((w-32)/30)),high-low+1)
- if(low<=instrumentWindow||high>instrumentWindow+count)
-  instrumentWindow=high<=count?0:Math.max(0,Math.min(low-1,high-count+2))
+ // Shift ahead only if both positions fit, keeping every sounding fret visible.
+ const upcoming=next.filter(n=>n.fret>0).map(n=>n.fret)
+ const from=Math.min(low,...upcoming),to=Math.max(high,...upcoming)
+ const together=to-from<count
+ const left=together?from:low,right=together?to:high
+ if(left<=instrumentWindow||right>instrumentWindow+count)
+  instrumentWindow=Math.max(0,Math.min(left-1,right-count+2))
  const first=instrumentWindow,dx=(w-32)/count,dy=(h-14)/strings.length
  const radius=Math.min(11,dy*.49,dx*.48)
- // Reuse the board between notes. Retain at most one canvas, even on long scores.
+ // Keep the previous board only during a short pan.
+ const distance=(first-(boardCache?.first??first))*dx
+ const pan=playing&&!reduceMotion.matches&&boardCache?.track===track&&distance&&
+  boardCache.w===w&&boardCache.h===h&&boardCache.count===count?
+  {old:boardCache.image,distance:Math.sign(distance)*Math.min(w-30,Math.abs(distance))}:null
  const key=[kind,w,h,scale,first,count,strings,track.capo].join('|')
  if(boardCache?.key===key){
+  boardCache.track=track
   ctx.drawImage(boardCache.image,0,0,w,h)
  }else{
   const height=h-14
@@ -314,10 +337,10 @@ function paintInstrument(track,notes,next=[]){
    box(30,y-width/2,w-31,.65,'#faf6e9')
    text(viewerPitch(pitch+(track.capo||0)),14,y,Math.min(11,dy*.78),'#cdd3e9')
   })
-  const image=boardCache?.image||document.createElement('canvas')
+  const image=(!pan&&boardCache?.image)||document.createElement('canvas')
   image.width=canvas.width;image.height=canvas.height
   image.getContext('2d').drawImage(canvas,0,0)
-  boardCache={key,image}
+  boardCache={key,image,track,w,h,first,count}
  }
  for(const n of next){
   if(n.string==null)continue
@@ -334,6 +357,7 @@ function paintInstrument(track,notes,next=[]){
   const label=noteName(n)
   if(radius>=5.6)text(label,x,y+.4,Math.min(12,radius*(label.length>1?1.12:1.55)),ink)
  }
+ animateViewer(canvas,kind,notes,w,h,scale,{dx,dy,first,pan})
 }
 
 // The static kit is a CSS background. Only the transparent hit layer changes.
@@ -363,4 +387,119 @@ function drawKit(ctx,w,h,width,height,hits,next){
   ctx.fillStyle='#fffeed';ctx.fill()
  }
  ctx.restore()
+}
+
+// The audio clock supplies attacks. This separate layer sleeps after the
+// last transient and never calls playStep, reads layout or schedules sound.
+let viewerMotionFrame=0,viewerMotion=null
+function clearViewerMotion(){
+ if(!viewerMotion)return
+ cancelAnimationFrame(viewerMotionFrame)
+ viewerMotionFrame=0
+ const {ctx,w,h}=viewerMotion
+ ctx.clearRect(0,0,w,h)
+ viewerMotion=null
+}
+function animateViewer(base,kind,notes,w,h,scale,geometry){
+ if(!playing||reduceMotion.matches||document.hidden){clearViewerMotion();return}
+ const layer=$('#instrumentMotion')
+ if(viewerMotion&&(viewerMotion.track!==instrumentTrack||viewerMotion.kind!==kind||
+    layer.width!==base.width||layer.height!==base.height))clearViewerMotion()
+ if(!viewerMotion){
+  layer.width=base.width;layer.height=base.height
+  const ctx=layer.getContext('2d')
+  ctx.setTransform(scale,0,0,scale,0,0)
+  viewerMotion={track:instrumentTrack,ctx,base,w,h,kind,live:new Map(),seen:new WeakSet()}
+ }
+ const state=viewerMotion,now=performance.now()
+ if(geometry.pan)state.pan={...geometry.pan,start:now}
+ state.geometry=geometry
+ for(const n of notes){
+  if(state.seen.has(n)||n.dead)continue
+  state.seen.add(n)
+  const id=kind==='drums'?drumPad(n.pitch):kind==='keys'?playbackPitch(state.track,n.pitch):n.string
+  if(id==null)continue
+  const cymbal=kind==='drums'&&[0,1,7,9].includes(id)
+  const duration=cymbal?(id===1?150:330):kind==='keys'?85:155
+  state.live.set(id,{start:now,duration,cymbal,n})
+ }
+ if(!viewerMotionFrame&&(state.live.size||state.pan))viewerMotionFrame=requestAnimationFrame(viewerMotionTick)
+}
+function viewerMotionTick(now){
+ viewerMotionFrame=0
+ if(!playing||reduceMotion.matches||!practice.viewer||document.hidden){clearViewerMotion();return}
+ const {w,h,ctx,live,kind,geometry:g,pan,base}=viewerMotion
+ ctx.clearRect(0,0,w,h)
+ if(pan){
+  const t=Math.max(0,(now-pan.start)/110)
+  if(t>=1)viewerMotion.pan=null
+  else{
+   // Slide overlapping fret ranges at the same scale, keeping the nut fixed.
+   const remaining=pan.distance*(1-t)**3
+   ctx.save()
+   ctx.beginPath();ctx.rect(30,0,w-30,h);ctx.clip()
+   ctx.fillStyle='#0e1115';ctx.fillRect(30,0,w-30,h)
+   ctx.drawImage(pan.old,remaining-pan.distance,0,w,h)
+   ctx.beginPath();ctx.rect(30+remaining,0,w-30,h);ctx.clip()
+   ctx.drawImage(base,remaining,0,w,h)
+   ctx.restore()
+  }
+ }
+ for(const [id,hit] of live){
+  const t=Math.max(0,(now-hit.start)/hit.duration)
+  if(t>=1){live.delete(id);continue}
+  const power=(.35+.65*hit.n.strength)*(1-t)**2
+  ctx.save()
+  if(kind==='drums'){
+   const [,,x,y,a,b]=drumPads[id]
+   ctx.translate((w-g.width)/2,(h-g.height)/2)
+   ctx.scale(g.width/340,g.height/120)
+   ctx.translate(x,y)
+   if(hit.cymbal){
+    // Damped tilt about the centre mount. A shortened near rim exposes
+    // the darker underside while the opposite edge catches the light.
+    const tilt=Math.sin(t*Math.PI*5)*power
+    ctx.rotate(.075*tilt)
+    ctx.scale(1,1+tilt*.13)
+    ctx.lineWidth=1.6
+    ctx.strokeStyle='rgba(255,235,172,'+(.82*power)+')'
+    ctx.beginPath();ctx.ellipse(0,0,a,b,0,.12,Math.PI-.12);ctx.stroke()
+    ctx.strokeStyle='rgba(53,26,6,'+power+')'
+    ctx.beginPath();ctx.ellipse(0,0,a,b-2,0,Math.PI,2*Math.PI);ctx.stroke()
+    ctx.rotate(.28*tilt)
+    ctx.fillStyle='rgba(255,249,221,'+(.46*power)+')'
+    for(let i=0;i<2;i++){
+     ctx.rotate(Math.PI)
+     ctx.beginPath();ctx.moveTo(0,0);ctx.ellipse(0,0,a-1,b-1,0,-.8,-.4);ctx.fill()
+    }
+   }else{
+    const ripple=.12+.84*(1-(1-t)**2)
+    ctx.strokeStyle='rgba(255,249,231,'+power+')'
+    ctx.lineWidth=1.6
+    ctx.beginPath();ctx.ellipse(0,0,a*ripple,b*ripple,0,0,2*Math.PI);ctx.stroke()
+    if(id===4){
+     ctx.translate(0,24);ctx.rotate(.12*power)
+     ctx.fillStyle='#e7e1d3';ctx.beginPath();ctx.arc(0,-24+6*power,3.8,0,Math.PI*2);ctx.fill()
+    }
+   }
+  }else if(kind==='keys'){
+   const key=g.keys.get(id)
+   if(key){
+    ctx.fillStyle='rgba(44,23,4,'+(.56*power)+')'
+    ctx.fillRect(key.x,key.y-4*power,key.width,4*power)
+   }
+  }else if(!viewerMotion.pan){
+   const f=hit.n.fret,y=(id+.5)*g.dy
+   const x=f?30+(f-g.first)*g.dx:30
+   if(x>=30&&x<w){
+    const amp=Math.min(3,g.dy*.22)*power*Math.sin(t*7*Math.PI)
+    ctx.strokeStyle='rgba(255,243,203,'+(.85*(1-t))+')'
+    ctx.lineWidth=1+id*.16
+    ctx.beginPath();ctx.moveTo(x,y)
+    ctx.quadraticCurveTo((x+w)/2,y+2*amp,w,y);ctx.stroke()
+   }
+  }
+  ctx.restore()
+ }
+ if(live.size||viewerMotion.pan)viewerMotionFrame=requestAnimationFrame(viewerMotionTick)
 }

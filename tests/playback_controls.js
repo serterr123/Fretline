@@ -43,7 +43,12 @@ async function run(){
   const result=await page.evaluate(async()=>{
    const original=origin,buses=channels.slice(),times=[]
    let writes=0,levels=0,next=scheduled,missed=0
-   const paints=[],paint=paintInstrument
+   const paints=[],paint=paintInstrument,motionTimes=[],tickMotion=viewerMotionTick
+   viewerMotionTick=function(now){
+    const t=performance.now()
+    tickMotion(now)
+    motionTimes.push(performance.now()-t)
+   }
    paintInstrument=function(track,notes){
     const t=performance.now()
     paint(track,notes)
@@ -93,11 +98,14 @@ async function run(){
    playStep=stepPlayer
    JSON.stringify=stringify
    AudioParam.prototype.setTargetAtTime=gain
+   viewerMotionTick=tickMotion
+   motionTimes.sort((a,b)=>a-b)
    paintInstrument=paint
    paints.sort((a,b)=>a-b)
-   return {drumFrames:paints.length,paintP95ms:paints[Math.floor(paints.length*.95)],missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
+   return {motionFrames:motionTimes.length,motionP95ms:motionTimes[Math.floor(motionTimes.length*.95)],drumFrames:paints.length,paintP95ms:paints[Math.floor(paints.length*.95)],missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
   })
   console.log(result)
+  if(process.env.VIEWER)assert(result.motionFrames>0)
   if(process.env.VIEWER==='drums')assert(result.drumFrames>=8)
   // Reload after IndexedDB commits the final mute from stop().
   await page.waitForFunction('!dirtySongs.has(song)')

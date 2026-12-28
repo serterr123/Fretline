@@ -80,6 +80,12 @@ async function run(){
   assert.equal(kit,12)
   await tap('play')
   await p.waitForFunction('playing&&cursor>0')
+  await p.waitForFunction("viewerMotion?.kind==='drums'&&viewerMotionFrame&&viewerMotion.live.size")
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.waitForFunction('!viewerMotionFrame')
+  await p.waitForTimeout(320)
+  assert(await p.evaluate(()=>!viewerMotionFrame&&playing))
+  await p.emulateMedia({reducedMotion:'no-preference'})
   const clock=await p.evaluate(()=>origin)
   await p.tap('.trackRow:nth-child(1) .mute')
   await p.tap('.trackRow:nth-child(1) .pickTrack')
@@ -87,7 +93,24 @@ async function run(){
   assert(await p.evaluate(()=>playing&&activeTrack().mute))
   assert.equal(await p.evaluate(()=>origin),clock)
   await p.waitForFunction('instrumentNotes.length&&instrumentNotes.some(n=>n.fret>0)')
+  await p.waitForFunction("viewerMotion?.kind==='guitar'&&viewerMotionFrame")
+  // The next position should pull the neck forward without dropping the current one.
+  await p.evaluate(()=>{
+   const track=activeTrack()
+   const note=fret=>({fret,pitch:64+fret,string:0,strength:.8})
+   paintInstrument(track,[note(2)],[])
+   paintInstrument(track,[note(8)],[note(12)])
+   if(!viewerMotion.pan||instrumentWindow>=8||instrumentWindow+boardCache.count<12)throw Error('Incorrect pan')
+   const t=viewerMotion.pan.start
+   cancelAnimationFrame(viewerMotionFrame)
+   viewerMotionTick(t+55)
+   cancelAnimationFrame(viewerMotionFrame)
+   viewerMotionTick(t+400)
+   if(viewerMotionFrame||viewerMotion.pan)throw Error('Motion did not settle')
+   if(boardCache.image.width!==document.querySelector('#instrumentCanvas').width)throw Error('Board scale')
+  })
   await tap('reset')
+  assert(await p.evaluate(()=>!viewerMotionFrame))
   await p.evaluate(()=>{
    const t=activeTrack()
    t.bars[0][1][0]=1;t.bars[0][2][0]=0
