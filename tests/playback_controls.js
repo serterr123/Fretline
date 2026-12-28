@@ -99,6 +99,8 @@ async function run(){
   })
   console.log(result)
   if(process.env.VIEWER==='drums')assert(result.drumFrames>=8)
+  // Reload after IndexedDB commits the final mute from stop().
+  await page.waitForFunction('!dirtySongs.has(song)')
   await page.reload()
   await page.waitForFunction('!!song')
   assert(await page.evaluate(()=>song.selected===1&&song.tracks[1].solo&&song.tracks[2].mute&&song.tracks[1].volume===42&&song.tracks.length===14))

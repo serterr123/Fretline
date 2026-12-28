@@ -936,13 +936,11 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 #instrumentView{position:relative;background:#0e1115;border-radius:10px;margin:4px 0 6px;padding:0 6px 5px;color:#f8f8ff}
 .instrumentInfo{height:27px;display:flex;align-items:center;gap:8px;padding:0 31px 0 5px;font-size:12px}
 #instrumentName,#instrumentNotes{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#instrumentName{max-width:48%;color:#b4bdc8;font-size:11px;font-weight:600;letter-spacing:.025em}
+#instrumentName{max-width:40%;color:#b4bdc8;font-size:11px;font-weight:600;letter-spacing:.025em}
 #instrumentView[data-kind=drums] #instrumentCanvas{background:url(KIT_IMAGE) center/contain no-repeat}
-@media(orientation:portrait){
- #instrumentView[data-kind=drums] #instrumentCanvas{height:clamp(98px,34vw,132px)}
-}
+
 #instrumentNotes{margin-left:auto;color:#ffda8b;font-size:13px;font-weight:700}
-#instrumentCanvas{display:block;width:100%;height:clamp(94px,13dvh,120px);border-radius:5px}
+#instrumentCanvas{display:block;width:100%;border-radius:5px}
 #closeInstrument{position:absolute;top:0;right:0;width:34px;height:30px;padding:0;color:#d4d7ed}
 #closeInstrument:hover{background:#ffffff20}
 #closeInstrument svg{width:16px}
@@ -952,7 +950,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
  .instrumentInfo{flex-direction:column;justify-content:center;align-items:flex-start;height:auto;gap:3px;padding:0 4px 0 28px}
  #instrumentName,#instrumentNotes{max-width:100%;margin:0}
  #closeInstrument{left:0;top:50%;transform:translateY(-50%)}
- #instrumentCanvas{height:clamp(74px,22dvh,94px)}
+
 }
 .fullSheet.withInstrument #mixer{display:block;padding-top:0}
 .fullSheet.withInstrument :is(.mixHead,#trackList){display:none}
@@ -960,3 +958,16 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .fullSheet.withInstrument #floating{bottom:calc(var(--mixHeight) + 9px)}
 .fullSheet.withInstrument #loopFlag:not([hidden]){bottom:calc(var(--mixHeight) + 72px)}
 .fullSheet.withInstrument #returnToPlayhead:not([hidden]){bottom:calc(var(--mixHeight) + 116px)}
+
+#instrumentGrip{cursor:ns-resize;touch-action:none;padding:0;min-width:50px;height:27px;background:none;flex:none;margin:auto}
+#instrumentGrip:before{content:'';width:38px;height:4px;background:#828b98;border-radius:4px}
+#instrumentGrip:active:before,#instrumentGrip:focus-visible:before{background:#ffcf79}
+#instrumentView #instrumentCanvas{height:var(--viewer-height,var(--natural-height))}
+#instrumentCanvas{--natural-height:clamp(94px,13dvh,120px)}
+@media(orientation:portrait){
+ #instrumentView[data-kind=drums] #instrumentCanvas{--natural-height:clamp(98px,34vw,132px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #instrumentCanvas{--natural-height:clamp(74px,22dvh,94px)}
+ #instrumentGrip{order:-1;margin:0;height:21px}
+}

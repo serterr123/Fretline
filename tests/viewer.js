@@ -31,6 +31,18 @@ async function run(){
   await view('guitar')
   assert.equal(await p.innerText('#instrumentNotes'),'E')
   await shot('guitar9')
+  assert(await p.evaluate(()=>instrumentNext.some(n=>n.fret===2)))
+  const height=()=>p.evaluate(()=>document.querySelector('#instrumentCanvas').clientHeight)
+  const original=await height(),grip=await p.locator('#instrumentGrip').boundingBox()
+  await p.mouse.move(grip.x+12,grip.y+9)
+  await p.mouse.down()
+  await p.mouse.move(grip.x+12,grip.y-35,{steps:5})
+  await p.mouse.up()
+  assert.equal(await height(),original+44)
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('fretline-practice')).viewerTall),original+44)
+  await tap('instrumentGrip')
+  await view('guitar')
+  assert.equal(await height(),original)
   await p.tap('.trackRow:nth-child(2) .pickTrack')
   await view('bass')
   await shot('bass9')
@@ -39,6 +51,14 @@ async function run(){
   assert.match(await p.innerText('#instrumentNotes'),/Kick/)
   await p.waitForFunction(()=>getComputedStyle(document.querySelector('#instrumentCanvas')).backgroundImage.includes('data:image/webp'))
   await shot('kit11')
+  await p.evaluate(()=>{
+   const track=activeTrack(),saved=ab
+   ab={start:0,end:2}
+   instrumentAt(1)
+   if(!instrumentNext.some(n=>n.pitch===36))throw Error('Missing loop preview')
+   ab=saved
+   instrumentAt(0)
+  })
   const kit=await p.evaluate(()=>{
    const track=activeTrack(), canvas=document.querySelector('#instrumentCanvas')
    function frame(pitches){
@@ -46,7 +66,15 @@ async function run(){
     return canvas.toDataURL()
    }
    const frames=new Set([[],[49],[42],[38],[50],[36],[47],[41],[51],[56],[55],[36,42]].map(frame))
-   paintInstrument(track,instrumentNotes)
+   const strike=strength=>{
+    paintInstrument(track,[{pitch:36,strength}])
+    return canvas.toDataURL()
+   }
+   if(strike(.2)===strike(1))throw Error('Missing velocity contrast')
+   const plain=frame([36])
+   paintInstrument(track,[{pitch:36}],[{pitch:42}])
+   if(plain===canvas.toDataURL())throw Error('Missing preview')
+   paintInstrument(track,instrumentNotes,instrumentNext)
    return frames.size
   })
   assert.equal(kit,12)
