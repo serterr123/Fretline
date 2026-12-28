@@ -930,3 +930,28 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
  .transpose{padding:0}
  .transpose small{font-size:11px}
 }
+
+/* Keep the diagram below the controls so the mixer handle stays reachable. */
+#instrumentView{position:relative;background:#181b2b;border-radius:12px;margin:4px 0 6px;padding:0 6px 5px;color:#f8f8ff}
+.instrumentInfo{height:27px;display:flex;align-items:center;gap:8px;padding:0 31px 0 5px;font-size:12px}
+#instrumentName,#instrumentNotes{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#instrumentName{max-width:48%;color:#d4d7ed}
+#instrumentNotes{margin-left:auto;color:#ffce73;font-weight:750}
+#instrumentCanvas{display:block;width:100%;height:clamp(94px,13dvh,120px)}
+#closeInstrument{position:absolute;top:0;right:0;width:34px;height:30px;padding:0;color:#d4d7ed}
+#closeInstrument:hover{background:#ffffff20}
+#closeInstrument svg{width:16px}
+@media(orientation:landscape) and (max-height:500px){
+ body.withInstrument:not(.editing):not(.fullSheet) .score .line:not([data-decorated]){--height:clamp(16px,calc((100dvh - 248px) / var(--rows,6)),22px)}
+ #instrumentView:not([hidden]){display:grid;grid-template-columns:22% 78%;padding:2px 6px;margin:2px 0}
+ .instrumentInfo{flex-direction:column;justify-content:center;align-items:flex-start;height:auto;gap:3px;padding:0 4px 0 28px}
+ #instrumentName,#instrumentNotes{max-width:100%;margin:0}
+ #closeInstrument{left:0;top:50%;transform:translateY(-50%)}
+ #instrumentCanvas{height:clamp(74px,22dvh,94px)}
+}
+.fullSheet.withInstrument #mixer{display:block;padding-top:0}
+.fullSheet.withInstrument :is(.mixHead,#trackList){display:none}
+.fullSheet.withInstrument{padding-bottom:calc(var(--mixHeight) + 66px)}
+.fullSheet.withInstrument #floating{bottom:calc(var(--mixHeight) + 9px)}
+.fullSheet.withInstrument #loopFlag:not([hidden]){bottom:calc(var(--mixHeight) + 72px)}
+.fullSheet.withInstrument #returnToPlayhead:not([hidden]){bottom:calc(var(--mixHeight) + 116px)}

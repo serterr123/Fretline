@@ -68,6 +68,7 @@ function nextPass(){
  plan=null;scheduledStart=ab.start;scheduled=Math.floor(ab.start)
  origin=boundary-secondsAt(ab.start)
  if(origin+secondsAt(ab.end)<=context.currentTime)origin=context.currentTime-secondsAt(ab.start)
+ resetInstrument()
  playingStep=-1;cursor=ab.start;elapsedStep=ab.start
  alignClick(ab.start);updateLoop();timing(cursor,ab.start);schedule()
 }

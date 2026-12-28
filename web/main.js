@@ -438,6 +438,7 @@ function stop(){
  loadId++
  clearMotion();stopClicks();highlightMeasure(-1)
  playing=false;clearTimeout(clock);silence();restAudio()
+ if(practice.viewer)instrumentAt(cursor)
  flushControls()
  if(loopWasPlaying){elapsedStep=firstPass(cursor);timing(cursor,elapsedStep)}
  $('#play').innerHTML=icon('play')+'Play'
@@ -486,6 +487,7 @@ function tick(){
   // Slow frames can skip the first subdivision of a new line.
   showCursor(t,practice.follow&&currentBar!==barNodes[blockAt(n)])
  }
+ if(practice.viewer)instrumentPulse(t,elapsed)
  cursor=n
  if(elapsedStep!==Math.floor(elapsed))timing(t,Math.floor(elapsed))
 }
@@ -520,6 +522,7 @@ async function start(withCount=true){
  await prepareSounds()
  if(loadId!==id||!playing)return
  connectTracks()
+ resetInstrument()
  playingStep=-1;scheduledStart=elapsedStep;scheduled=Math.floor(elapsedStep)
  origin=startClicks(withCount)-secondsAt(elapsedStep)
  showCursor(cursor,practice.follow)
@@ -669,6 +672,7 @@ function startEditor(){
  initMixer()
  initReading()
  initDrawer()
+ initInstrument()
  initZoom()
  initRehearsal()
  initSelection()

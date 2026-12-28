@@ -23,6 +23,7 @@ async function run(){
    await save()
    if(!largeLibrary)throw Error('Expected IndexedDB')
   })
+  if(process.env.VIEWER)await page.evaluate(()=>document.querySelector('#showInstrument').click())
   await page.click('#play')
   await page.waitForFunction('playing&&channels.length===14&&cursor>0')
   const result=await page.evaluate(async()=>{

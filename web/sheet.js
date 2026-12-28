@@ -169,7 +169,7 @@ function initReading(){
 }
 function followLine(line){
  const top=$('.player').offsetHeight+4
- const bottom=innerHeight-(fullSheet?65:$('#mixer').offsetHeight+18)
+ const bottom=innerHeight-$('#mixer').offsetHeight-(fullSheet?65:18)
  const box=line.getBoundingClientRect()
  const next=playing&&line.nextElementSibling
  const below=next&&(!ab||blockStart(+next.dataset.start)<ab.end)&&next.getBoundingClientRect()
@@ -184,6 +184,7 @@ function showCursor(n,follow=false){
  const index=Math.min(length()-.00001,n),b=blockAt(index)
  const bar=barNodes[b]
  if(!bar)return
+ if(practice.viewer&&(!playing||instrumentTrack!==activeTrack()))instrumentAt(index)
  const line=bar.closest('.line')
  if(playing&&!returnToPlayhead.hidden)follow=false
  if(follow)fillLine(line)

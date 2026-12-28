@@ -493,7 +493,7 @@ function perform(track,ch,b,c,s,fret,when,span,real){
   duration??=span*step()
   const lead=Math.min(step()*(song.div||2)/8,duration*.4)
   const grace=fx.grace.fret
-  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+grace,when,lead,velocity*.78,false,null,s)
+  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+grace,when,lead,velocity*.78,false,null,s,grace)
   else{
    if(!ch){connectTracks();ch=channels[song.selected||0]}
    const t=real?real(when):when
@@ -508,7 +508,7 @@ function perform(track,ch,b,c,s,fret,when,span,real){
   let effect=trill?{...fx,kind}:fx
   if(fx?.repeat&&(fx.bend||fx.arm))effect={...effect,repeatOffset:delay,repeatDuration:duration}
   const pitchFret=soundingFret(target,fx?.harmonic)
-  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+pitchFret,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s)
+  if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+pitchFret,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s,target)
   else{
    const onset=real?real(when+delay):when+delay
    if(onset>=real?.until)return

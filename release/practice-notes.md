@@ -1,5 +1,5 @@
 This release updates **Fretline 0.4** with the gold pick icon. Open the APK and choose **Update**. Keep the existing app installed. The purple pick edition remains separate.
 
-- Fresh Android installs open the six-step tour on the built-in demo. Choose Skip or Done to dismiss it.
-- Replay it anytime from the pick menu under App → Quick tour.
-- The full installer includes the editor, practice riffs and instrument sounds. No earlier version is needed.
+- Open the left sidebar and turn on **Practice > Instrument viewer**.
+- Select a track to follow its fretboard, fingerboard, drum kit or piano keys. Mute it to practise your part with the band.
+- Close the viewer with the X to return the space to your score. Fretline remembers your choice.

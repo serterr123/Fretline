@@ -121,6 +121,7 @@ function initDrawer(){
   $('#'+id).onclick=()=>{
    song.transpose=delta?Math.max(-12,Math.min(12,(song.transpose||0)+delta)):0
    showPitch();saveControls()
+   if(practice.viewer)instrumentAt(cursor)
   }
  const edge=$('#edgeHandle'),card=$('.edgeCard')
  const threshold=34

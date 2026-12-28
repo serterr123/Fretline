@@ -34,7 +34,7 @@ const mixOrientation=()=>(compactMix?'compact-':'')+(innerWidth>innerHeight?'lan
 function mixLimits(){
  const list=$('#trackList')
  const row=rowHeight()
- const available=Math.min(innerHeight*.54,innerHeight-$('.player').offsetHeight-142)
+ const available=Math.min(innerHeight*.54,innerHeight-$('.player').offsetHeight-142-$('#instrumentView').offsetHeight)
  const max=Math.min(list.childElementCount,Math.max(1,Math.floor(available/row)))
  return {row,max}
 }
