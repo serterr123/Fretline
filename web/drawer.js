@@ -64,7 +64,8 @@ function practicePanel(dragging=false){
  if(playback.open||modal.open)return
  closePad()
  showRate();updatePractice();showPitch()
- drawerPage('songTools')
+ showEq()
+ drawerPage(practice.drawerStart||'songTools')
  drawerProgress(0,true)
  playback.showModal()
  $('.edgeCard').scrollTop=0
@@ -82,6 +83,7 @@ function closePlayback(){
  drawerTimer=setTimeout(()=>playback.close(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:175)
 }
 function drawerPage(id){
+ if(id!=='soundTools')stopSyncTest()
  for(const button of playback.querySelectorAll('[data-drawer]')){
   const selected=button.dataset.drawer===id
   button.setAttribute('aria-pressed',selected)
@@ -106,6 +108,7 @@ function touchTick(e){
  }catch{} // Haptics are optional, including in embedded browsers.
 }
 function initDrawer(){
+ initDesk()
  const feedback=$('#touchFeedback')
  try{vibrationOn=localStorage.getItem('fretline-vibration')!=='off'}catch{}
  feedback.setAttribute('aria-checked',vibrationOn)
@@ -164,6 +167,7 @@ function initDrawer(){
  $('#done').onclick=closePlayback
  playback.oncancel=e=>{e.preventDefault();closePlayback()}
  playback.onclose=()=>{
+  stopSyncTest();wakeControls()
   clearTimeout(drawerTimer);drawerTimer=0;drawerDrag=null
   edge.setAttribute('aria-expanded','false')
   if(tempoDirty){
@@ -183,7 +187,7 @@ function initDrawer(){
  function begin(e,opening){
   if(e.button!==0||!e.isPrimary||drawerTimer)return
   suppressClick=false
-  if(!opening&&e.target.closest('input,button,label'))return
+  if(!opening&&e.target.closest('input,button,label,select,summary'))return
   drawerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false,frame:null}
  }
  edge.onpointerdown=e=>begin(e,true)
@@ -224,4 +228,95 @@ function initDrawer(){
  }
  document.addEventListener('pointerup',finish,true)
  document.addEventListener('pointercancel',finish,true)
+}
+
+function showEq(){
+ const part=activeTrack()
+ $('#eqName').textContent=trackName(part)
+ $('#metalOption').hidden=!part.percussion
+ $('#metalKit').checked=!!part.metal
+ $('#eqBands').querySelectorAll('input').forEach((el,i)=>{
+  const db=part.eq?.[i]||0
+  el.value=db
+  el.nextElementSibling.textContent=(db>0?'+':'')+db+' dB'
+  el.style.setProperty('--progress',((db+9)/18*100)+'%')
+ })
+}
+let syncTimer=0,syncLight=0
+function stopSyncTest(){
+ clearInterval(syncTimer);clearTimeout(syncLight);syncTimer=0
+ $('#syncTest').textContent='Test sync'
+ $('#syncFlash').classList.remove('lit')
+}
+function initDesk(){
+ for(const [i,name] of ['Bass','Mid','Treble'].entries()){
+  const label=document.createElement('label')
+  label.innerHTML=name+'<input type="range" min="-9" max="9" step="1" aria-label="'+name+'"><output></output>'
+  $('#eqBands').append(label)
+  label.querySelector('input').oninput=e=>{
+   const part=activeTrack()
+   ;(part.eq??=[0,0,0])[i]=+e.target.value
+   applyTrackEq(part,channels[song.selected||0]);showEq()
+  }
+  label.querySelector('input').onchange=saveControls
+ }
+ $('#flatEq').onclick=()=>{
+  delete activeTrack().eq;applyTrackEq(activeTrack(),channels[song.selected||0]);showEq();saveControls()
+ }
+ $('#metalKit').onchange=e=>{activeTrack().metal=e.target.checked;saveControls()}
+ const delay=$('#delayMs')
+ function setDelay(ms){
+  practice.delay=ms;delay.value=ms;$('#delayValue').textContent=ms+' ms'
+  delay.style.setProperty('--progress',100*ms/450+'%')
+ }
+ setDelay(practice.delay||0)
+ delay.oninput=()=>{setDelay(+delay.value);storePractice()}
+ $('#syncReset').onclick=()=>{setDelay(0);storePractice()}
+ $('#syncTest').onclick=()=>{
+  if(syncTimer){stopSyncTest();return}
+  if(playing)stop()
+  unlock()
+  const pulse=()=>{
+   restAudio()
+   playClick(context.currentTime+.06,true)
+   syncLight=setTimeout(()=>{
+    $('#syncFlash').classList.add('lit')
+    syncLight=setTimeout(()=>$('#syncFlash').classList.remove('lit'),85)
+   },60+practice.delay)
+  }
+  pulse();syncTimer=setInterval(pulse,750);$('#syncTest').textContent='Stop test'
+ }
+ $('#calibrate').ontoggle=()=>{if(!$('#calibrate').open)stopSyncTest()}
+ const pin=$('#drawerPin'),home=$('#drawerStart')
+ const tools={tempo:$('.tempoPanel'),transpose:$('.transpose'),viewer:$('#viewerTools'),eq:$('#trackEq'),loop:$('#loopTools .practiceGroup')}
+ const markers={}
+ for(const [name,node] of Object.entries(tools)){
+  markers[name]=document.createComment(name);node.before(markers[name])
+ }
+ function pinTool(value){
+  for(const [name,node] of Object.entries(tools))markers[name].after(node)
+  if(tools[value])$('#pinnedTool').append(tools[value])
+ }
+ pin.value=practice.drawerPin||'';home.value=practice.drawerStart||'songTools'
+ pinTool(pin.value)
+ pin.onchange=()=>{pinTool(pin.value);practice.drawerPin=pin.value;storePractice()}
+ home.onchange=()=>{practice.drawerStart=home.value;storePractice()}
+ const hide=$('#hideControls')
+ hide.setAttribute('aria-checked',!!practice.autoHide)
+ hide.onclick=()=>{
+  practice.autoHide=!practice.autoHide;storePractice()
+  hide.setAttribute('aria-checked',practice.autoHide);wakeControls()
+ }
+ $('#wakePlayer').onclick=wakeControls
+ document.addEventListener('pointerdown',wakeControls,{passive:true})
+ document.addEventListener('keydown',wakeControls)
+}
+let hideTimer
+function wakeControls(){
+ clearTimeout(hideTimer)
+ document.body.classList.remove('quietPlayer')
+ if(playing&&practice.autoHide&&!editing)hideTimer=setTimeout(()=>{
+  if(playing&&!editing&&!playback.open&&!modal.open&&!menu.open&&!countBeats)
+   document.body.classList.add('quietPlayer')
+ },2600)
 }

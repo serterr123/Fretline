@@ -29,6 +29,10 @@ function sectionHeaders(root=score){
  sectionStarts=Object.keys(song.sections||{}).map(Number).sort((a,b)=>a-b)
  shownMeasure=-1
  if(root===score)buildSectionMap()
+ if(!sectionStarts.length&&!canMark()){
+  for(const old of root.querySelectorAll('.sectionMark'))old.remove()
+  updateSection(cursor);return
+ }
  for(const head of root.querySelectorAll('.barHead')){
   const block=+head.parentElement.dataset.first
   const bar=barOfBlock(block),name=song.sections?.[bar]

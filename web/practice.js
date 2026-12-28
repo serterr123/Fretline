@@ -60,7 +60,7 @@ function counting(now){
  if(!countBeats)return false
  const left=countBeats-Math.max(0,Math.floor((now-countStart)/countPeriod))
  if(left<=0){
-  countBeats=0
+  countBeats=0;wakeControls()
   $('#play').innerHTML=icon('pause')+'Pause'
   return false
  }

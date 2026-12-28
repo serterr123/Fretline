@@ -93,7 +93,7 @@ function clearMotion(){
 function glideCursor(grid,slot,b){
  clearMotion()
  if(!playing||!context||!channels.length||!grid.isConnected)return
- const now=context.currentTime,elapsed=stepsAt(now-origin)
+ const now=displayNow(),elapsed=stepsAt(now-origin)
  if(elapsed<scheduledStart-.0001||elapsed>=loopEnd())return
  const t=writtenAt(elapsed)
  if(blockAt(t)!==b)return

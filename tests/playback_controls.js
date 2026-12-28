@@ -1,6 +1,7 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const path=require('node:path')
+const fs=require('node:fs')
 async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROME||undefined})
  try{
@@ -9,10 +10,13 @@ async function run(){
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   await page.route('http://localhost/player',r=>r.fulfill({path:path.resolve(__dirname,'../build',process.argv[2]||'Fretline.html'),contentType:'text/html'}))
   await page.route('**/sounds/*.ogg',r=>r.fulfill({path:path.resolve(__dirname,'../build/sounds',r.request().url().split('/').pop()),contentType:'audio/ogg'}))
-  await page.addInitScript(()=>{
+  const bank={}
+  for(const id of [25,128])bank[id]=fs.readFileSync(path.resolve(__dirname,'../build/sounds/'+id+'.ogg'),'base64')
+  await page.addInitScript(samples=>{
+   window.FretlineAudio={preset:id=>samples[id]}
    localStorage.setItem('fretline-tour-seen','1')
    localStorage.setItem('fretline-launch','sheet')
-  })
+  },bank)
   await page.goto('http://localhost/player')
   await page.waitForFunction('!!song')
   await page.evaluate(async drums=>{
@@ -22,8 +26,8 @@ async function run(){
     tracks:Array.from({length:14},(_,i)=>({name:'Guitar '+i,program:25,bars,volume:15}))}
    if(drums){
     const hits=[36,38,42,45,47,50,51,55,49,41]
-    song.tracks[0]={name:'Drums',percussion:true,volume:15,
-     events:Array.from({length:16384},(_,i)=>[[hits[i%hits.length],1,.8],[i%2?42:36,1,.75]])}
+    song.tracks[0]={name:'Drums',percussion:true,metal:true,eq:[1,-1,2],volume:15,
+     events:Array.from({length:16384},(_,i)=>[[hits[i%hits.length],1,100],[i%2?42:36,1,95]])}
    }
    if(drums)song.tracks[0].events[16383]=[[36,1,.8],[42,1,.8],[38,1,.8],[49,1,.8]]
    draw()
@@ -43,15 +47,15 @@ async function run(){
   const result=await page.evaluate(async()=>{
    const original=origin,buses=channels.slice(),times=[]
    let writes=0,levels=0,next=scheduled,missed=0
-   const paints=[],paint=paintInstrument,motionTimes=[],tickMotion=viewerMotionTick
+   const switches=[],paints=[],paint=paintInstrument,motionTimes=[],tickMotion=viewerMotionTick
    viewerMotionTick=function(now){
     const t=performance.now()
     tickMotion(now)
     motionTimes.push(performance.now()-t)
    }
-   paintInstrument=function(track,notes){
+   paintInstrument=function(track,notes,next){
     const t=performance.now()
-    paint(track,notes)
+    paint(track,notes,next)
     if(track.percussion)paints.push(performance.now()-t)
    }
    const stepPlayer=playStep
@@ -80,7 +84,9 @@ async function run(){
    }
    const tapWrites=writes
    for(const i of [1,2,0,1]){
+    const start=performance.now()
     document.querySelectorAll('.pickTrack')[i].click()
+    switches.push(Math.round(performance.now()-start))
     await new Promise(resolve=>setTimeout(resolve,40))
    }
    document.querySelectorAll('.solo')[1].click()
@@ -102,9 +108,10 @@ async function run(){
    motionTimes.sort((a,b)=>a-b)
    paintInstrument=paint
    paints.sort((a,b)=>a-b)
-   return {motionFrames:motionTimes.length,motionP95ms:motionTimes[Math.floor(motionTimes.length*.95)],drumFrames:paints.length,paintP95ms:paints[Math.floor(paints.length*.95)],missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
+   return {switches,sampled:!!presets.get(25)?.buffer&&(!tracks()[0].percussion||!!presets.get(128)?.metal?.size),motionFrames:motionTimes.length,motionP95ms:motionTimes[Math.floor(motionTimes.length*.95)],drumFrames:paints.length,paintP95ms:paints[Math.floor(paints.length*.95)],missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
   })
   console.log(result)
+  assert(result.sampled)
   if(process.env.VIEWER)assert(result.motionFrames>0)
   if(process.env.VIEWER==='drums')assert(result.drumFrames>=8)
   // Reload after IndexedDB commits the final mute from stop().

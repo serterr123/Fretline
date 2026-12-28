@@ -1,7 +1,7 @@
 // Use the same note events as MIDI export, restricted to the displayed part.
 // A display frame never schedules sound or scans the rest of the score.
 let instrumentTrack=null,instrumentFrame=0,instrumentColumn=-1,instrumentTime=-1
-let instrumentNext=[],instrumentAhead=[]
+let instrumentNext=[],instrumentAhead=[],aheadOffset=0
 let instrumentEvents=[],instrumentNotes=[],instrumentSignature='',instrumentWindow=0
 function resetInstrument(){
  clearViewerMotion()
@@ -57,7 +57,7 @@ function initInstrumentGrip(){
   const values={ArrowUp:n+12,ArrowDown:n-12,Home:64,End:limit(),Enter:0,' ':0}
   if(Object.hasOwn(values,e.key)){e.preventDefault();save(values[e.key])}
  }
- const resize=()=>{if(practice.viewer&&!drag)apply(practice[key()])}
+ const resize=()=>{if(practice.viewer&&!drag&&!document.body.classList.contains('instrumentOnly'))apply(practice[key()])}
  window.addEventListener('resize',resize)
  return resize
 }
@@ -68,6 +68,8 @@ function initInstrument(){
  reduceMotion.addEventListener('change',clearViewerMotion)
  function enable(on,save){
   practice.viewer=input.checked=on
+  if(!on&&document.body.classList.contains('instrumentOnly'))instrumentOnly(false)
+  $('#viewerOptions').hidden=!on
   panel.hidden=!on
   if(!on)boardCache=null
   document.body.classList.toggle('withInstrument',on)
@@ -79,8 +81,18 @@ function initInstrument(){
    if(practice.follow)showCursor(cursor,true)
   }
  }
+ $('#bigViewer').onclick=()=>{instrumentOnly(!document.body.classList.contains('instrumentOnly'));closePlayback()}
+ $('#mirrorViewer').checked=!!practice.lefty
+ document.body.classList.toggle('lefty',!!practice.lefty)
+ $('#mirrorViewer').onchange=e=>{
+  practice.lefty=e.target.checked
+  document.body.classList.toggle('lefty',practice.lefty)
+  boardCache=null;clearViewerMotion();instrumentSignature='';instrumentAt(cursor);storePractice()
+ }
+ $('#previewDistance').value=practice.preview??1
+ $('#previewDistance').onchange=e=>{practice.preview=+e.target.value;instrumentSignature='';instrumentAt(cursor);storePractice()}
  input.onchange=()=>enable(input.checked,true)
- $('#closeInstrument').onclick=()=>enable(false,true)
+ $('#closeInstrument').onclick=()=>document.body.classList.contains('instrumentOnly')?instrumentOnly(false):enable(false,true)
  enable(!!practice.viewer,false)
  new ResizeObserver(()=>{
   if(!practice.viewer)return
@@ -118,14 +130,15 @@ function instrumentPulse(position,elapsed,paused=false){
   if(column!==instrumentColumn+1)instrumentEvents=[]
   instrumentColumn=column
   instrumentEvents.push(...viewerEvents(track,column))
-  // Check at most one beat ahead, following the playback order and loop.
+  // Scan only the selected preview interval, following repeats and A-B loops.
   instrumentAhead=[]
   const looping=ab&&column>=ab.start&&column<ab.end
   const start=looping?column:paused?firstPass(column):Math.floor(elapsed)
-  for(let d=1;d<=(song.div||2);d++){
+  for(let d=1;d<=Math.ceil((practice.preview??1)*(song.div||2));d++){
    const at=start+d
    if(!looping&&at>=playLength())break
    const next=looping?(at>=ab.end?ab.start:at):Math.floor(writtenAt(at))
+   aheadOffset=d-next
    instrumentAhead=viewerEvents(track,next)
    if(instrumentAhead.length||looping&&at>=ab.end)break
   }
@@ -143,9 +156,11 @@ function instrumentPulse(position,elapsed,paused=false){
   const held=new Set(active)
   instrumentEvents=instrumentEvents.filter(n=>n.start>time||held.has(n))
  }
- const future=pending.length?pending:instrumentAhead
+ const future=practice.preview===0?[]:pending.length?pending:instrumentAhead
  const onset=future.reduce((min,n)=>Math.min(min,n.start),Infinity)
- const spread=.04/step(),next=future.filter(n=>n.start-onset<spread)
+ const distance=onset+(pending.length?0:column+aheadOffset)-time
+ const spread=.04/step()
+ const next=distance<=(practice.preview??1)*(song.div||2)?future.filter(n=>n.start-onset<spread):[]
  if(instrumentSignature&&next.length===instrumentNext.length&&next.every((n,i)=>n===instrumentNext[i])&&active.length===instrumentNotes.length&&active.every((n,i)=>n===instrumentNotes[i]))return
  instrumentNext=next
  instrumentNotes=active
@@ -172,14 +187,20 @@ function viewerPitch(pitch){
 }
 // Keep strike ellipses aligned with the overhead render in tools/render_kit.py.
 const drumPads=[
- ['Crash',[49,52,57],80,31,37,26],['Hi-hat',[42,44,46],44,81,31,22],
+ ['Crash',[49,52,57],80,31,37,26],['Closed hat',[42,44,46],44,81,31,22],
  ['Snare',[37,38,39,40],112,84,32,24],['High tom',[48,50],140,32,23,18],
- ['Kick',[35,36],170,68,28,17],['Mid tom',[45,47],198,32,26,20],
+ ['Kick R',[36],180,69,10,14],['Mid tom',[45,47],198,32,26,20],
  ['Floor tom',[41,43],235,80,33,25],['Ride',[51,53,59],275,34,45,30],
- ['Percussion',[],301,87,18,13],['Splash',[55],28,36,21,15]
+ ['Percussion',[],301,87,18,13],['Splash',[55],28,36,21,15],['Kick L',[35],158,69,10,14]
 ]
 const drumIndex=new Map(drumPads.flatMap((pad,i)=>pad[1].map(pitch=>[pitch,i])))
 const drumPad=p=>drumIndex.get(p)??8
+function hitLabel(p){
+ if(p===46)return 'Open hat'
+ if(p===44)return 'Pedal hat'
+ if(practice.lefty&&(p===35||p===36))return p===35?'Kick R':'Kick L'
+ return drumPads[drumPad(p)][0]
+}
 let boardCache
 function paintInstrument(track,notes,next=[]){
  const canvas=$('#instrumentCanvas'),w=canvas.clientWidth,h=canvas.clientHeight
@@ -187,7 +208,8 @@ function paintInstrument(track,notes,next=[]){
  const kind=viewerType(track),scale=Math.min(devicePixelRatio||1,2)
  const title=shortSound(track)||trackName(track)
  const noteName=n=>n.dead?'×':viewerPitch(playbackPitch(track,n.pitch))
- const names=[...new Set(notes.map(n=>kind==='drums'?drumPads[drumPad(n.pitch)][0]:noteName(n)))]
+ const labelFor=n=>kind==='drums'?hitLabel(n.pitch):noteName(n)
+ const names=[...new Set(notes.map(labelFor))]
  const signature=[kind,title,track.capo,track.tuning,song.transpose,w,h,...notes.concat([{}],next).map(n=>[n.pitch,n.string,n.fret,n.dead,n.strength].join('/'))].join('|')
  // Retrigger identical consecutive strikes without repainting sustained notes.
  if(instrumentSignature===signature&&(!playing||reduceMotion.matches||notes.every(n=>viewerMotion?.seen.has(n))))return
@@ -199,6 +221,11 @@ function paintInstrument(track,notes,next=[]){
  }
  if($('#instrumentName').textContent!==title)$('#instrumentName').textContent=title
  $('#instrumentNotes').textContent=names.join(' · ')||'—'
+ if(document.body.classList.contains('instrumentOnly')){
+  $('#nowHits').textContent=names.join(' / ')||'Rest'
+  $('#nextHits').textContent=[...new Set(next.map(labelFor))].join(' / ')||'-'
+  $('#nextHits').parentNode.hidden=practice.preview===0
+ }
  canvas.setAttribute('aria-label',trackName(track)+' · '+(names.join(', ')||'Rest'))
  if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
@@ -226,7 +253,9 @@ function paintInstrument(track,notes,next=[]){
  function text(value,x,y,size,color){
   ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle'
   ctx.font='700 '+size+'px DM, sans-serif'
-  ctx.fillText(value,x,y)
+  if(practice.lefty&&kind!=='keys'){
+   ctx.save();ctx.translate(x,y);ctx.scale(-1,1);ctx.fillText(value,0,0);ctx.restore()
+  }else ctx.fillText(value,x,y)
  }
  if(kind==='drums'){
   const hits=new Map()
@@ -238,7 +267,7 @@ function paintInstrument(track,notes,next=[]){
   const width=Math.min(w,h*340/120),height=Math.min(h,width*.49)
   const size=parseFloat(width.toFixed(2))+'px '+parseFloat(height.toFixed(2))+'px'
   if(canvas.style.backgroundSize!==size)canvas.style.backgroundSize=size
-  drawKit(ctx,w,h,width,height,hits,new Set(next.map(n=>drumPad(n.pitch))))
+  drawKit(ctx,w,h,width,height,hits,new Set(next.map(n=>drumPad(n.pitch))),notes.some(n=>n.pitch===46))
   animateViewer(canvas,kind,notes,w,h,scale,{width,height})
   return
  }
@@ -286,6 +315,8 @@ function paintInstrument(track,notes,next=[]){
   return
  }
  const strings=track.tuning||tuning,neck=kind==='strings'
+ const mirror=!!practice.lefty
+ if(mirror){ctx.translate(w,0);ctx.scale(-1,1)}
  const fretted=notes.filter(n=>n.fret>0).map(n=>n.fret)
  const low=Math.min(...fretted),high=Math.max(...fretted)
  const count=Math.max(Math.min(17,Math.floor((w-32)/30)),high-low+1)
@@ -297,16 +328,16 @@ function paintInstrument(track,notes,next=[]){
  if(left<=instrumentWindow||right>instrumentWindow+count)
   instrumentWindow=Math.max(0,Math.min(left-1,right-count+2))
  const first=instrumentWindow,dx=(w-32)/count,dy=(h-14)/strings.length
- const radius=Math.min(11,dy*.49,dx*.48)
+ const radius=Math.min(24,dy*.49,dx*.48)
  // Keep the previous board only during a short pan.
  const distance=(first-(boardCache?.first??first))*dx
  const pan=playing&&!reduceMotion.matches&&boardCache?.track===track&&distance&&
   boardCache.w===w&&boardCache.h===h&&boardCache.count===count?
   {old:boardCache.image,distance:Math.sign(distance)*Math.min(w-30,Math.abs(distance))}:null
- const key=[kind,w,h,scale,first,count,strings,track.capo].join('|')
+ const key=[kind,mirror,w,h,scale,first,count,strings,track.capo].join('|')
  if(boardCache?.key===key){
   boardCache.track=track
-  ctx.drawImage(boardCache.image,0,0,w,h)
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(boardCache.image,0,0);ctx.restore()
  }else{
   const height=h-14
   box(30,0,w-31,height,finish(0,height,'#211816','#50382d','#3c2922','#281d19'))
@@ -335,7 +366,7 @@ function paintInstrument(track,notes,next=[]){
    box(30,y,w-31,width+1,'#070403aa')
    box(30,y-width/2,w-31,width,'#ada79c')
    box(30,y-width/2,w-31,.65,'#faf6e9')
-   text(viewerPitch(pitch+(track.capo||0)),14,y,Math.min(11,dy*.78),'#cdd3e9')
+   text(viewerPitch(pitch+(track.capo||0)),14,y,Math.min(19,dy*.78),'#cdd3e9')
   })
   const image=(!pan&&boardCache?.image)||document.createElement('canvas')
   image.width=canvas.width;image.height=canvas.height
@@ -355,16 +386,20 @@ function paintInstrument(track,notes,next=[]){
   dot(x,y,radius+.9,'#171310')
   dot(x,y,radius,gold)
   const label=noteName(n)
-  if(radius>=5.6)text(label,x,y+.4,Math.min(12,radius*(label.length>1?1.12:1.55)),ink)
+  if(radius>=5.6)text(label,x,y+.4,Math.min(21,radius*(label.length>1?1.12:1.55)),ink)
  }
  animateViewer(canvas,kind,notes,w,h,scale,{dx,dy,first,pan})
 }
 
 // The static kit is a CSS background. Only the transparent hit layer changes.
-function drawKit(ctx,w,h,width,height,hits,next){
+function drawKit(ctx,w,h,width,height,hits,next,openHat){
  ctx.save()
  ctx.translate((w-width)/2,(h-height)/2)
  ctx.scale(width/340,height/120)
+ if(openHat){
+  ctx.strokeStyle='#ffe18a';ctx.lineWidth=2
+  ctx.beginPath();ctx.ellipse(44,87,31,22,0,0,Math.PI);ctx.stroke()
+ }
  for(const i of next){
   const [,,x,y,a,b]=drumPads[i]
   ctx.beginPath();ctx.ellipse(x,y,a-3,b-3,0,0,Math.PI*2)
@@ -437,11 +472,17 @@ function viewerMotionTick(now){
    // Slide overlapping fret ranges at the same scale, keeping the nut fixed.
    const remaining=pan.distance*(1-t)**3
    ctx.save()
+   if(practice.lefty){ctx.translate(w,0);ctx.scale(-1,1)}
+   function slide(image,x){
+    ctx.save();ctx.translate(x,0)
+    if(practice.lefty){ctx.translate(w,0);ctx.scale(-1,1)}
+    ctx.drawImage(image,0,0,w,h);ctx.restore()
+   }
    ctx.beginPath();ctx.rect(30,0,w-30,h);ctx.clip()
    ctx.fillStyle='#0e1115';ctx.fillRect(30,0,w-30,h)
-   ctx.drawImage(pan.old,remaining-pan.distance,0,w,h)
+   slide(pan.old,remaining-pan.distance)
    ctx.beginPath();ctx.rect(30+remaining,0,w-30,h);ctx.clip()
-   ctx.drawImage(base,remaining,0,w,h)
+   slide(base,remaining)
    ctx.restore()
   }
  }
@@ -477,7 +518,7 @@ function viewerMotionTick(now){
     ctx.strokeStyle='rgba(255,249,231,'+power+')'
     ctx.lineWidth=1.6
     ctx.beginPath();ctx.ellipse(0,0,a*ripple,b*ripple,0,0,2*Math.PI);ctx.stroke()
-    if(id===4){
+    if(id===4||id===10){
      ctx.translate(0,24);ctx.rotate(.12*power)
      ctx.fillStyle='#e7e1d3';ctx.beginPath();ctx.arc(0,-24+6*power,3.8,0,Math.PI*2);ctx.fill()
     }
@@ -489,6 +530,7 @@ function viewerMotionTick(now){
     ctx.fillRect(key.x,key.y-4*power,key.width,4*power)
    }
   }else if(!viewerMotion.pan){
+   if(practice.lefty){ctx.translate(w,0);ctx.scale(-1,1)}
    const f=hit.n.fret,y=(id+.5)*g.dy
    const x=f?30+(f-g.first)*g.dx:30
    if(x>=30&&x<w){

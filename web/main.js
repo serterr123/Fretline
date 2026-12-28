@@ -173,8 +173,7 @@ function drawBlock(track,{b,bar,group:slots}){
   const start=blockStart(b)
   for(const {c} of slots)hits=Math.max(hits,track.events[start+c]?.length||0)
  }
- const layout=slots.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
- let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="grid-template-columns:'+layout+';--cols:'+slots.length+(hits?';--hits:'+hits:'')+'">'
+ let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="--cols:'+slots.length+(hits?';--hits:'+hits:'')+'">'
  return html+'</div></div>'
 }
 function drawCells(track,{b,bar,group:slots}){
@@ -247,10 +246,11 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
  const track=activeTrack()
  ensureTab(song,track)
  if(refreshMixer)renderMixer()
- score.classList.toggle('eventScore',!!track.events)
- score.style.setProperty('--rows',rows())
+ // Measure once before changing the old staff's row count or notation.
  lastLayout=barsPerLine()
  layoutWidth=staffWidth()
+ score.classList.toggle('eventScore',!!track.events)
+ score.style.setProperty('--rows',rows())
  let snapshot=recentLayouts.get(track)
  recentLayouts.delete(track)
  if(snapshot&&snapshot.width===layoutWidth){
@@ -267,6 +267,8 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
  recentLayouts.set(track,snapshot)
  if(recentLayouts.size>3)recentLayouts.delete(recentLayouts.keys().next().value)
  renderSheet(snapshot.lines);sectionHeaders();headline();showCursor(cursor);markLoop()
+ // Refill before the browser paints the new track or delivers observers.
+ if(switching&&playing&&length()>8192)bufferPlayback()
  if(rangeStart!==null)markRangeStart()
  if(refreshMixer)warmSounds()
 }
@@ -443,7 +445,8 @@ function stop(){
  if(playing)rememberPosition()
  loadId++
  clearMotion();stopClicks();highlightMeasure(-1)
- playing=false;clearTimeout(clock);silence();restAudio()
+ delayedPasses.length=0
+ playing=false;wakeControls();clearTimeout(clock);silence();restAudio()
  if(practice.viewer)instrumentAt(cursor)
  flushControls()
  if(loopWasPlaying){elapsedStep=firstPass(cursor);timing(cursor,elapsedStep)}
@@ -458,7 +461,7 @@ function jump(n){
 }
 // Cover a layout or a large save without extending the normal tempo response.
 function bufferPlayback(){
- if(playing&&channels.length)schedule(.40)
+ if(playing&&channels.length)schedule(length()>8192 ? .65 : .40)
 }
 function schedule(ahead=.22){
  if(!playing)return
@@ -474,17 +477,33 @@ function schedule(ahead=.22){
   tracks().forEach((track,index)=>playStep(track,channels[index],i,0,skip,real))
  }
 }
+function displayNow(){return context.currentTime-(practice.delay||0)/1000}
+// The compensated display may still be showing the preceding loop when
+// audio starts the next one. Retain only the tempo maps within that delay.
+const delayedPasses=[]
 function tick(){
  if(!playing)return
- if(counting(context.currentTime)||context.currentTime<origin+secondsAt(scheduledStart)){
+ const now=displayNow()
+ if(ab&&context.currentTime>=origin+secondsAt(ab.end)){
+  if(practice.delay)delayedPasses.push({origin,until:origin+secondsAt(ab.end),start:scheduledStart,map:timeline()})
+  nextPass()
+ }
+ while(delayedPasses.length&&now>=delayedPasses[0].until)delayedPasses.shift()
+ if(delayedPasses.length){
+  const prior=delayedPasses[0],{ticks,seconds,rates}=prior.map
+  const sec=now-prior.origin,i=indexAt(seconds,sec)
+  const at=ticks[i]+(sec-seconds[i])/rates[i]
+  if(at>=prior.start&&at<ab.end)displayStep(at,at)
   return
  }
- const elapsed=Math.max(0,stepsAt(context.currentTime-origin))
- if(ab&&elapsed>=ab.end){nextPass();showCursor(cursor,practice.follow);return}
+ if(counting(now)||now<origin+secondsAt(scheduledStart))return
+ const elapsed=Math.max(scheduledStart,stepsAt(now-origin))
  if(elapsed>=playLength()){
   stop();cursor=0;rememberPosition();timing(0,0);showCursor(0);return
  }
- const t=writtenAt(elapsed)
+ displayStep(writtenAt(elapsed),elapsed)
+}
+function displayStep(t,elapsed){
  const n=Math.floor(t),base=song.div||2,beat=n-(song.layout?n-blockStart(blockAt(n)):n)%base
  const count=activeTrack().grids?.[beat]||base
  const phase=beat+Math.floor((t-beat)*count/base)*base/count
@@ -504,13 +523,13 @@ function transportPulse(){
  schedule()
  tick()
  if(!playing)return
- const now=context.currentTime
+ const now=displayNow()
  const position=Math.max(scheduledStart,stepsAt(now-origin))
- let next=Math.min(loopEnd(),Math.floor(position)+1)
+ let next=now<origin+secondsAt(scheduledStart)?scheduledStart:Math.min(loopEnd(),Math.floor(position)+1)
  const at=writtenAt(position),b=blockAt(at),local=at-blockStart(b)
  const slot=printedSlots[b]?.find(x=>x.at>local+.00001)
  if(slot)next=Math.min(next,position+slot.at-local)
- const wait=1000*(origin+secondsAt(next)-now)
+ const wait=1000*Math.min(delayedPasses.length?Math.min(.016,delayedPasses[0].until-now):origin+secondsAt(next)-now,ab?origin+secondsAt(ab.end)-context.currentTime:Infinity)
  clock=setTimeout(transportPulse,Math.max(4,Math.min(45,Math.ceil(wait))))
 }
 async function start(withCount=true){
@@ -523,7 +542,7 @@ async function start(withCount=true){
  if(!ab&&Math.abs(writtenAt(elapsedStep)-cursor)>.00001)elapsedStep=firstPass(cursor)
  edited=false
  const id=++loadId
- playing=true
+ playing=true;stopSyncTest();wakeControls()
  $('#play').innerHTML=icon('pause')+'Pause'
  await prepareSounds()
  if(loadId!==id||!playing)return

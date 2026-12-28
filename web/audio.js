@@ -12,12 +12,23 @@ function restAudio(){
   if(context.state==='running')context.suspend().catch(()=>{})
  },3000)
 }
+function createMaster(context){
+  const compressor=context.createDynamicsCompressor()
+  compressor.threshold.value=-16;compressor.knee.value=9;compressor.ratio.value=5
+  compressor.attack.value=.004;compressor.release.value=.15
+  // Fixed output ceiling after the room return and master compressor.
+  const ceiling=context.createWaveShaper()
+  ceiling.curve=Float32Array.from({length:2049},(_,i)=>{
+   const x=i/1024-1,a=Math.abs(x)
+   return Math.sign(x)*(a<.83?a:.83+.13*Math.tanh((a-.83)/.13))
+  })
+  compressor.connect(ceiling);ceiling.connect(context.destination)
+  return compressor
+}
 function unlock(){
  if(!context){
   context=new (window.AudioContext||window.webkitAudioContext)()
-  compressor=context.createDynamicsCompressor()
-  compressor.threshold.value=-16;compressor.knee.value=9;compressor.ratio.value=5
-  compressor.attack.value=.004;compressor.release.value=.15;compressor.connect(context.destination)
+  compressor=createMaster(context)
   output=context.createGain();output.gain.value=.86;output.connect(compressor)
   const impulse=context.createBuffer(2,Math.round(context.sampleRate*.52),context.sampleRate)
   for(let ch=0;ch<2;ch++){
@@ -112,20 +123,23 @@ function guitarAmp(bus,program){
  }
  eq('highpass',drive?68:55,0)
  if(drive){
-  eq('peaking',290,-2.5,.9)
-  const amount=program===30?3.1:1.9
+  eq('peaking',290,-3.3,.9)
+  eq('peaking',1150,1.8,.72)
+  const amount=program===30?3.65:2.05
   if(!curves.has(amount))curves.set(amount,Float32Array.from({length:2049},(_,i)=>
-   Math.tanh(amount*(i/1024-1))*(1.55/amount)))
+   (Math.tanh(amount*(i/1024-1)+.09)-Math.tanh(.09))*(1.65/amount)))
   const amp=context.createWaveShaper()
   amp.curve=curves.get(amount);amp.oversample='2x'
   chain(amp)
   eq('peaking',145,2.4,.85)
   eq('peaking',1650,1.8,.85)
-  eq('lowpass',program===30?4950:5800,0)
+  eq('peaking',3650,-2.1,1.7)
+  eq('lowpass',program===30?4550:5550,0)
  }else{
   eq('peaking',230,1.65)
   eq('peaking',720,-1.4)
-  eq('highshelf',3200,program===26?-1.5:2)
+  eq('highshelf',3200,program===26?-1.5:1.4)
+  if(program===27)eq('peaking',2050,1.65,.85)
   if(program===27||program===31){
    // A quiet, slightly modulated second voice adds width to clean notes.
    const dry=out,blend=context.createGain(),delay=context.createDelay(.05)
@@ -138,6 +152,23 @@ function guitarAmp(bus,program){
   }
  }
  return {out}
+}
+// Flat tracks bypass the three filters until a band is actually used.
+function applyTrackEq(track,ch){
+ if(!ch)return
+ if(!ch.bands){
+  if(!track.eq?.some(Boolean))return
+  let prev=ch.out
+  prev.disconnect()
+  ch.bands=[['lowshelf',125],['peaking',950],['highshelf',4800]].map(([type,hz])=>{
+   const node=context.createBiquadFilter()
+   node.type=type;node.frequency.value=hz;node.Q.value=.8
+   prev.connect(node);prev=node
+   return node
+  })
+  prev.connect(output);prev.connect(reverb)
+ }
+ ch.bands.forEach((node,i)=>node.gain.setTargetAtTime(track.eq?.[i]||0,context.currentTime,.01))
 }
 function connectTracks(){
  channels=tracks().map(track=>{
@@ -154,8 +185,10 @@ function connectTracks(){
    out.gain.value=track.kitTone==='Bright'?6:-8
    bus.connect(out)
   }
+  const ch={bus,out,lfo,voices:[],sources:new Set()}
   out.connect(output);out.connect(reverb)
-  return {bus,lfo,voices:[],sources:new Set()}
+  applyTrackEq(track,ch)
+  return ch
  })
  mix()
 }
@@ -218,6 +251,8 @@ function loadPreset(program){
    const bytes=atob(source),data=new Uint8Array(bytes.length)
    for(let i=0;i<bytes.length;i++)data[i]=bytes.charCodeAt(i)
    entry.buffer=await decoder.decodeAudioData(data.buffer)
+  }).then(()=>{
+   if(program===128)prepareMetalKit(entry)
   }).catch(()=>{entry.failed=true})
  }
  return presets.get(program).ready
@@ -315,6 +350,37 @@ function loopSample(source,program,index,span,pitch){
  source.buffer=loop.buffer
  source.loop=true;source.loopStart=loop.start;source.loopEnd=loop.buffer.duration
 }
+// Render short transients into copies of the original kit samples once on
+// decode, never in the note scheduler. Keep the unprocessed kit available.
+function prepareMetalKit(entry){
+ const [keys,span]=gmInfo[128],sr=entry.buffer.sampleRate,raw=entry.buffer.getChannelData(0)
+ const kit=entry.metal=new Map()
+ for(const pitch of [35,36,38,40,41,43,45,47,48,50,42,44,46,49,51,52,55,57,59]){
+  const index=keys.indexOf(pitch)
+  if(index<0)continue
+  const buffer=decoder.createBuffer(1,Math.floor(span*sr),sr)
+  const data=buffer.getChannelData(0),start=Math.round(index*span*sr)
+  const kick=pitch<=36,snare=pitch===38||pitch===40,tom=[41,43,45,47,48,50].includes(pitch)
+  const freq=kick?58:snare?199:93+(pitch-41)*10
+  let body=0,air=0,phase=0,seed=pitch
+  for(let j=0;j<data.length;j++){
+   const t=j/sr,x=raw[start+j]||0
+   body+=.048*(x-body);air+=.54*(x-air)
+   let y=x
+   if(kick||snare||tom){
+    if(t<.32){
+     phase+=2*Math.PI*freq*(1+.92*Math.exp(-t*66))/sr
+     seed=(Math.imul(seed,1664525)+1013904223)>>>0
+     const click=(seed/2147483648-1)*Math.exp(-t*320)
+     y+=(kick ? .24 : .115)*Math.sin(phase)*Math.exp(-t*(kick?24:31))+(kick ? .21 : .105)*click
+    }
+    y+=.26*(x-air)-.08*body
+   }else y=.94*x-.32*body+.11*(x-air)
+   data[j]=Math.max(-.99,Math.min(.99,y))
+  }
+  kit.set(pitch,buffer)
+ }
+}
 function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const program=programOf(track),buffer=presets.get(program)?.buffer
  if(!buffer)return false
@@ -335,7 +401,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const release=fx?.short ? .018:.065
  const sustain=!track.percussion&&!pm&&duration!=null&&duration>available&&span>=1
  if(sustain)loopSample(source,program,index,span,keys[index])
- else source.buffer=buffer
+ else source.buffer=(track.percussion&&track.metal&&presets.get(program).metal?.get(pitch))||buffer
  const end=t+(track.percussion?available:sustain?duration+release:Math.min(available,(duration??2.8)+release))
  const gain=(track.percussion ? .99 : .83)*(velocity/100)**1.35
  g.gain.setValueAtTime(gain,t)
@@ -343,7 +409,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  else g.gain.setValueAtTime(gain,Math.max(t,end-release))
  g.gain.linearRampToValueAtTime(0,end)
  applyExpression(source,t,Math.min(end-t,duration??2.8),fx,pm)
- source.start(t,(sustain?0:index*span)+offset)
+ source.start(t,(source.buffer!==buffer?0:index*span)+offset)
  source.stop(pm?Math.min(end,t+.2):end)
  return true
 }

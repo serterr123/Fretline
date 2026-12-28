@@ -38,6 +38,9 @@
  <button id="theme" role="switch" aria-checked="false"><i data-i="moon"></i>Dark mode<span></span></button>
  <button id="notationToggle" role="switch" aria-checked="true"><i data-i="note"></i>Rhythm notation<span></span></button>
   <button id="miniMix" role="switch" aria-checked="false"><i data-i="minus"></i>Compact mixer rows<span></span></button>
+  <button id="hideControls" role="switch" aria-checked="false"><i data-i="play"></i>Auto-hide controls<span></span></button>
+  <div class="layoutChoice"><label for="drawerStart">Open sidebar on</label><select id="drawerStart"><option value="songTools">Song</option><option value="practiceTools">Practice</option><option value="soundTools">Sound</option><option value="loopTools">Loop</option></select></div>
+  <div class="layoutChoice"><label for="drawerPin">Pin above tabs</label><select id="drawerPin"><option value="">None</option><option value="tempo">Tempo</option><option value="transpose">Transpose</option><option value="viewer">Viewer</option><option value="eq">Track EQ</option><option value="loop">A-B loop</option></select></div>
   <div class="orientationRow"><label for="orientation">Orientation</label><select hidden id="orientation" aria-label="Screen orientation"><option value="auto">Auto-rotate</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></div>
  </section>
  <section id="appPanel" role="tabpanel" aria-labelledby="appTab" hidden>
@@ -69,9 +72,11 @@
    <div><strong id="sideSection"></strong><small id="sidePosition"></small></div>
    <button id="sideReset" class="square" aria-label="Back to start"><i data-i="reset"></i></button>
   </div>
+  <div id="pinnedTool" class="practice"></div>
   <div id="drawerTabs" class="menuTabs" role="group" aria-label="Playback settings">
    <button data-drawer="songTools" aria-pressed="true">Song</button>
    <button data-drawer="practiceTools" aria-pressed="false">Practice</button>
+   <button data-drawer="soundTools" aria-pressed="false">Sound</button>
    <button data-drawer="loopTools" aria-pressed="false">Loop</button>
   </div>
   <section id="songTools">
@@ -95,7 +100,14 @@
    </div>
   </section>
   <section class="practice" id="practiceTools" hidden>
+   <div id="viewerTools">
    <label class="clickRow">Instrument viewer<input id="showInstrument" role="switch" type="checkbox" aria-controls="instrumentView"></label>
+   <div id="viewerOptions" hidden>
+    <label>Preview<select id="previewDistance"><option value="0">Off</option><option value="0.5">Half beat</option><option value="1">1 beat</option><option value="2">2 beats</option><option value="4">4 beats</option></select></label>
+    <label>Left-handed<input type="checkbox" role="switch" id="mirrorViewer"></label>
+    <button class="wide" id="bigViewer">Fullscreen instrument</button>
+   </div>
+   </div>
    <label class="clickRow">Metronome<input id="clickOn" role="switch" type="checkbox"></label>
    <label class="volumeRow">Click volume<input id="clickVolume" type="range" min="1" max="100"></label>
    <div class="countRow"><span>Count-in</span>
@@ -105,6 +117,20 @@
    </div>
    <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
    <button id="fullScreen" class="wide">Performance mode</button>
+  </section>
+  <section class="practice" id="soundTools" hidden>
+   <div id="trackEq">
+    <div class="row"><strong id="eqName"></strong><button id="flatEq">Flat</button></div>
+    <div id="eqBands"></div>
+    <label id="metalOption">Metal drum kit<input id="metalKit" role="switch" type="checkbox"></label>
+   </div>
+   <details id="calibrate">
+    <summary>Audio sync</summary>
+    <small>Match the flash to the click. Increase the delay if you hear the click after the flash.</small>
+    <label>Visual delay <output id="delayValue"></output></label>
+    <input id="delayMs" type="range" min="0" max="450" step="5" aria-label="Visual delay in milliseconds">
+    <div class="row"><button id="syncTest">Test sync</button><i id="syncFlash"></i><button id="syncReset">Reset</button></div>
+   </details>
   </section>
   <section class="practice" id="loopTools" hidden>
    <div class="practiceGroup">
@@ -116,11 +142,14 @@
    <div id="trainerOptions" hidden>
     <label>Start<select id="startPercent"><option>30</option><option>40</option><option>50</option><option>60</option><option>70</option><option>80</option><option>90</option></select>%</label>
     <label>Step<select id="increment"><option>1</option><option>2</option><option>5</option><option>10</option></select>%</label>
-    <small>Each full loop speeds up until 100%.</small>
+    <label>Every<select id="trainEvery"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>8</option><option>10</option></select>passes</label>
+    <small>Full passes only. Stops increasing at 100%.</small>
    </div>
+   <label>Between loops<select id="loopCount"><option value="0">No pause</option><option value="1">1 beat</option><option value="2">2 beats</option><option value="4">4 beats</option><option value="8">8 beats</option></select></label>
   </section>
  </div>
 </dialog>
+<button id="wakePlayer" aria-label="Show playback controls">Controls</button>
 <button id="loopFlag" hidden></button>
 <div id="floating"><button id="liveSection" aria-label="Choose a section"><strong></strong><small></small></button><button id="liveReset" aria-label="Back to start"><i data-i="reset"></i></button><button id="floatPlay" class="primary"></button><button id="exitFull">Exit</button></div>
 <div id="dragRange" role="status" hidden></div>
@@ -130,7 +159,7 @@
  <div class="paper">
   <div class="player">
    <div id="rangeHint" role="status" hidden><strong>PM</strong>Tap the last note<button id="cancelRange">Cancel</button></div>
-   <button id="logo" title="Fretline menu" aria-label="Fretline menu" aria-haspopup="dialog"><svg viewBox="0 0 36 38" aria-hidden="true"><path fill="#5547ed" d="M2 7C5-1 30-1 34 7c4 8-9 30-16 30S-2 15 2 7"/><path d="m10 18 5-9m-1 15 8-15m-4 19 10-19" stroke="white" stroke-width="2.8" stroke-linecap="round"/></svg><i data-i="down"></i></button>
+   <button id="logo" title="Fretline menu" aria-label="Fretline menu" aria-haspopup="dialog"><svg viewBox="0 0 36 38" aria-hidden="true"><path fill="#ffc762" d="M2 7C5-1 30-1 34 7c4 8-9 30-16 30S-2 15 2 7"/><path d="m10 18 5-9m-1 15 8-15m-4 19 10-19" stroke="#22232a" stroke-width="2.8" stroke-linecap="round"/></svg><i data-i="down"></i></button>
    <button class="now" id="sectionMenu" aria-haspopup="dialog">
     <strong id="title"></strong><span class="where"><b id="sectionName">Sections</b><i data-i="down"></i><small id="sectionBar">1</small></span>
    </button>
@@ -163,7 +192,8 @@
   <section id="instrumentView" aria-label="Instrument viewer" hidden>
    <div class="instrumentInfo"><strong id="instrumentName"></strong><button id="instrumentGrip" role="slider" aria-label="Instrument height" aria-orientation="vertical" title="Drag to resize, tap to reset"></button><span id="instrumentNotes"></span></div>
    <div class="instrumentStage"><canvas id="instrumentCanvas" role="img"></canvas><canvas id="instrumentMotion" aria-hidden="true"></canvas></div>
-   <button id="closeInstrument" aria-label="Hide instrument viewer"><i data-i="close"></i></button>
+   <div id="viewerReadout"><div>Playing<strong id="nowHits"></strong></div><div>Up next<strong id="nextHits"></strong></div></div>
+   <button id="closeInstrument"  aria-label="Hide instrument viewer"><i data-i="close"></i></button>
   </section>
  </div>
 </aside>

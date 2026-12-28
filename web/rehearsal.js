@@ -1,7 +1,7 @@
 // Practice is deliberately separate from the written score and its repeats.
 let ab=null,chooseAB=false,pointA=null,fullSheet=false
 let pass=1,percent=100
-const training={enabled:false,start:60,increment:5}
+const training={enabled:false,start:60,increment:5,every:1,count:0}
 try{Object.assign(training,JSON.parse(localStorage.getItem('fretline-trainer')))}catch{}
 const loopEnd=()=>ab?ab.end:playLength()
 function updateLoop(){
@@ -15,6 +15,8 @@ function updateLoop(){
  $('#trainerOptions').hidden=!training.enabled
  $('#startPercent').value=training.start
  $('#increment').value=training.increment
+ $('#trainEvery').value=training.every
+ $('#loopCount').value=training.count
 }
 function markLoop(){
  for(const el of score.querySelectorAll('.looped,.loopStrip,.markedBar,.markedNote')){
@@ -63,16 +65,38 @@ function loopPoint(point){
 function nextPass(){
  const boundary=origin+secondsAt(ab.end)
  if(scheduledStart===ab.start)pass++
- if(training.enabled)percent=Math.min(100,training.start+(pass-1)*training.increment)
+ if(training.enabled)percent=Math.min(100,training.start+Math.floor((pass-1)/training.every)*training.increment)
  // Use the previous audio deadline to avoid accumulating display-frame delay.
  plan=null;scheduledStart=ab.start;scheduled=Math.floor(ab.start)
- origin=boundary-secondsAt(ab.start)
+ let resume=boundary
+ if(training.count){
+  countBeats=training.count
+  countStart=Math.max(boundary,context.currentTime)
+  countPeriod=pulse(measureAt(ab.start)).span*60/((song.div||2)*bpmAt(ab.start))
+  for(let i=0;i<countBeats;i++)playClick(countStart+i*countPeriod,i===0)
+  resume=countStart+countPeriod*countBeats
+ }
+ origin=resume-secondsAt(ab.start)
  if(origin+secondsAt(ab.end)<=context.currentTime)origin=context.currentTime-secondsAt(ab.start)
  resetInstrument()
- playingStep=-1;cursor=ab.start;elapsedStep=ab.start
- alignClick(ab.start);updateLoop();timing(cursor,ab.start);schedule()
+ playingStep=-1
+ alignClick(ab.start);updateLoop();schedule()
+ if(!delayedPasses.length){
+  cursor=ab.start;elapsedStep=ab.start
+  timing(cursor,ab.start);showCursor(cursor,practice.follow)
+ }
+}
+function instrumentOnly(on){
+ document.body.classList.toggle('instrumentOnly',on)
+ $('#bigViewer').textContent=on?'Exit fullscreen instrument':'Fullscreen instrument'
+ if(fullSheet!==on)setFull(on)
+ instrumentSignature='';queueInstrument()
 }
 function setFull(on){
+ if(!on&&document.body.classList.contains('instrumentOnly')){
+  document.body.classList.remove('instrumentOnly')
+  $('#bigViewer').textContent='Fullscreen instrument'
+ }
  clearSelection();closePad()
  if(on&&editing)setEditing(false)
  fullSheet=on;document.body.classList.toggle('fullSheet',on)
@@ -136,7 +160,7 @@ function initRehearsal(){
   setLoop(sectionStep(i),sectionStep(i+1));closePlayback()
  }
  $('#clearLoop').onclick=$('#loopFlag').onclick=clearLoop
- for(const [id,k] of [['trainerOn','enabled'],['startPercent','start'],['increment','increment']]){
+ for(const [id,k] of [['trainerOn','enabled'],['startPercent','start'],['increment','increment'],['trainEvery','every'],['loopCount','count']]){
   $('#'+id).onchange=e=>{
    training[k]=k==='enabled'?e.target.checked:+e.target.value
    try{localStorage.setItem('fretline-trainer',JSON.stringify(training))}catch{}

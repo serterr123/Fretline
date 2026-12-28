@@ -8,6 +8,11 @@ function fillLine(line,refresh=false){
  if(line.ready&&!refresh)return
  for(const block of line.blocks){
   const grid=barNodes[block.b].firstElementChild
+  // Distant bars need a height but no CSS grid tracks until mounted.
+  if(grid.layoutBlock!==block){
+   grid.style.gridTemplateColumns=block.group.map(({width})=>'minmax(0,'+width+'fr)').join(' ')
+   grid.layoutBlock=block
+  }
   const cells=markupCache.get(block)??drawCells(activeTrack(),block)
   // Reuse markup on return to nearby measures. Cap memory for long tabs.
   if(!editing){
@@ -33,7 +38,7 @@ function releaseLine(line){
     line.contains(document.activeElement)||line.contains(barNodes[selection?.b]))return
  for(const grid of line.querySelectorAll('.grid')){
   grid.replaceChildren()
-  grid.cellsHTML=null
+  grid.cellsHTML=null;grid.layoutBlock=null;grid.style.gridTemplateColumns=''
  }
  line.ready=false
 }
@@ -64,12 +69,18 @@ function renderSheet(lines){
  const next=[]
  // Parse changed rows in one pass on startup, imports and major reflows.
  // Unchanged rows retain scroll position, focus and mounted fret buttons.
- let batch
+ let batch,replacements
  if(lines.length>18){
   const changed=lines.filter((item,i)=>sheetLines[i]?.frame!==item.html)
   if(changed.length>12){
    batch=document.createElement('template')
    batch.innerHTML=changed.map(item=>item.html).join('')
+   if(changed.length===lines.length){
+    // All frames changed (e.g. drums to guitar). Mount the fragment once.
+    lineObserver.disconnect();nearLines.clear()
+    replacements=Array.from(batch.content.children)
+    score.replaceChildren(batch.content)
+   }
   }
  }
  // A single edit usually changes one line. Reuse all matching frames and
@@ -78,7 +89,10 @@ function renderSheet(lines){
   let line=sheetLines[i]
   if(line?.frame!==html){
    const old=line
-   if(old){
+   if(replacements){
+    line=replacements[i]
+    if(old?.savedLeft&&old.dataset.start===line.dataset.start)line.savedLeft=old.savedLeft
+   }else if(old){
     lineObserver.unobserve(old)
     nearLines.delete(old)
     if(batch)old.before(batch.content.firstElementChild)
@@ -114,7 +128,7 @@ function renderSheet(lines){
   return box.bottom>=-100&&box.top<=innerHeight+100
  }):next)
  for(const line of next){
-  if(!visible.has(line))releaseLine(line)
+  if(!visible.has(line)&&line.ready)releaseLine(line)
   if(visible.has(line)||nearLines.has(line)||line.ready)fillLine(line,true)
  }
  for(const line of next)if(line.savedLeft)line.scrollLeft=line.savedLeft
