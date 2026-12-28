@@ -6,8 +6,29 @@
 <style>/*CSS*/</style></head>
 <body>
 <dialog id="menu" aria-label="Fretline menu">
- <div class="row"><h2>Fretline</h2><select hidden id="orientation" aria-label="Screen orientation"><option value="auto">Auto-rotate</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select><button class="square" id="closeMenu" aria-label="Close menu"><i data-i="close"></i></button></div>
+ <div class="row"><h2>Fretline</h2><button class="square" id="closeMenu" aria-label="Close menu"><i data-i="close"></i></button></div>
+ <div class="menuTabs" role="tablist" aria-label="Menu sections">
+  <button id="songsTab" role="tab" aria-selected="true" tabindex="0" aria-controls="songsPanel">Tabs</button>
+  <button id="layoutTab" role="tab" aria-selected="false" tabindex="-1" aria-controls="layoutPanel">Layout</button>
+  <button id="appTab" role="tab" aria-selected="false" tabindex="-1" aria-controls="appPanel">App</button>
+ </div>
+ <section id="songsPanel" role="tabpanel" aria-labelledby="songsTab">
  <div class="menuSong"><strong id="menuTitle"></strong><small><span id="meter"></span> · <span id="counts"></span></small><small id="tuning"></small></div>
+  <div class="actions">
+   <button id="goHome"><i data-i="home"></i>Home</button>
+   <button id="library"><i data-i="library"></i>My tabs</button>
+   <button id="new"><i data-i="plus"></i>New tab</button>
+  </div>
+  <div class="actions">
+   <button id="import"><i data-i="import"></i>Import MIDI or Guitar Pro</button>
+   <button id="folder"><i data-i="folder"></i><span>Connect folder</span></button>
+  </div>
+  <div class="actions">
+   <button id="rename"><i data-i="pen"></i>Rename tab</button>
+   <button id="exportMidi"><i data-i="export"></i>Export MIDI or Guitar Pro</button>
+  </div>
+ </section>
+ <section id="layoutPanel" role="tabpanel" aria-labelledby="layoutTab" hidden>
  <div id="zoomControl" role="group" aria-label="Sheet zoom">
   <strong>Sheet zoom</strong>
   <button id="zoomOut" aria-label="Zoom out"><i data-i="minus"></i></button>
@@ -16,20 +37,16 @@
  </div>
  <button id="theme" role="switch" aria-checked="false"><i data-i="moon"></i>Dark mode<span></span></button>
  <button id="notationToggle" role="switch" aria-checked="true"><i data-i="note"></i>Rhythm notation<span></span></button>
- <button id="launchHome" role="switch" aria-checked="true"><i data-i="home"></i>Start on Home<span></span></button>
- <div class="actions">
-  <button id="goHome"><i data-i="home"></i>Home</button>
-  <button id="library"><i data-i="library"></i>My tabs</button>
-  <button id="import"><i data-i="import"></i>Import MIDI or Guitar Pro</button>
-  <button id="folder"><i data-i="folder"></i><span>Connect folder</span></button>
-  <button id="exportMidi"><i data-i="export"></i>Export MIDI or Guitar Pro</button>
-  <button id="new"><i data-i="plus"></i>New tab</button>
-  <button id="rename"><i data-i="pen"></i>Rename tab</button>
- </div>
+  <button id="miniMix" role="switch" aria-checked="false"><i data-i="minus"></i>Compact mixer rows<span></span></button>
+  <div class="orientationRow"><label for="orientation">Orientation</label><select hidden id="orientation" aria-label="Screen orientation"><option value="auto">Auto-rotate</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></div>
+ </section>
+ <section id="appPanel" role="tabpanel" aria-labelledby="appTab" hidden>
+  <button id="launchHome" role="switch" aria-checked="true"><i data-i="home"></i>Start on Home<span></span></button>
  <div class="tourLinks">
   <button id="replayTour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 5 2l-2 2m0 2v2"/></svg>Quick tour</button>
   <button id="shareApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.5 10.5 7-4m-7 7 7 4"/></svg>Share app</button>
  </div>
+ </section>
 </dialog>
 <dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourCopy">
  <div id="tourTarget" aria-hidden="true"></div>
@@ -111,13 +128,14 @@
  <div class="mixWrap">
   <div class="mixHead">
    <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" title="Drag to resize or tap to toggle tracks" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
-   <button id="toggleMix" aria-label="Toggle tracks" aria-expanded="false" aria-controls="trackList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4v6m0 5v5M12 4v10m0 5v1M19 4v2m0 5v9M2 12h6m1 4h6m1-8h6"/></svg><span class="tracksLabel">Tracks</span><span id="trackCount"></span><i data-i="down"></i></button>
+   <strong id="mixTitle">Tracks <span id="trackCount"></span></strong>
    <button id="focusName" aria-haspopup="dialog"></button>
    <button id="quickMute" aria-pressed="false">M</button>
    <button id="quickSolo" aria-pressed="false">S</button>
-   <div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div><button id="miniMix" title="Compact mixer" aria-label="Compact mixer" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h14M3 13h14M8 2l2 2 2-2M8 18l2-2 2 2"/></svg></button><button id="clearMix" aria-label="Reset mix" title="Reset mix"><i data-i="restore"></i><span>Reset mix</span></button>
+   <div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div>
+   <button id="clearMix" aria-label="Reset mix" title="Reset mix">Reset mix</button>
    <div id="tabMode" role="group" aria-label="Tab mode">
-    <button id="viewMode" aria-pressed="true" aria-controls="score">View</button>
+    <button id="viewMode" aria-pressed="true" aria-controls="score">Done</button>
     <button id="editMode" aria-pressed="false" aria-controls="score">Edit</button>
    </div>
   </div>

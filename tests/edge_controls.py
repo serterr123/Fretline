@@ -34,9 +34,9 @@ with sync_playwright() as pw:
  page.wait_for_function('playing&&channels.length')
  page.evaluate('window.startedAt=origin')
  drag(230,page.locator('.edgeCard').bounding_box()['y']+30,-155,0)
- assert page.evaluate('!playback.open&&playing&&ticks===1')
+ assert page.evaluate('!playback.open&&playing&&ticks===2')
  drag(6,270,194,3)
- assert page.evaluate('playback.open&&ticks===2&&playing&&channels.length&&origin===startedAt')
+ assert page.evaluate('playback.open&&ticks===3&&playing&&channels.length&&origin===startedAt')
  page.tap('#faster')
  assert page.evaluate('playing&&song.bpm===97')
  page.tap('#originalSpeed')
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
  page.tap('#edgeHandle')
  page.touchscreen.tap(345,370)
  page.wait_for_function('!playback.open')
- assert page.evaluate('ticks===2')
+ assert page.evaluate('ticks===6')
  page.evaluate("""()=>{
   const bars=song.bars
   song=library.songs[0]={name:'Ensemble',bpm:100,tracks:Array.from({length:7},(_,i)=>({name:'Track '+i,bars,volume:85})),blocks:bars.length,columns:8,div:2,groups:1,selected:0,mixOpen:true}
@@ -78,6 +78,7 @@ with sync_playwright() as pw:
  grip.tap()
  assert page.is_hidden('#trackList')
  grip.tap()
+ assert page.evaluate('ticks===10')
  assert page.is_visible('#trackList')
  resize(-68,5)
  page.reload()
@@ -87,7 +88,7 @@ with sync_playwright() as pw:
  resize(-102,3)
  page.set_viewport_size(dict(width=780,height=338))
  page.wait_for_function('lastLayout===3')
- resize(-36,2)
+ resize(-72,2)
  drag(6,121,175,3)
  page.wait_for_function('playback.open&&document.querySelector(".edgeCard").getBoundingClientRect().left>=6.9')
  page.tap('#done')

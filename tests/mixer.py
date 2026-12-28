@@ -96,9 +96,9 @@ with sync_playwright() as pw:
  assert page.evaluate('song.tracks[1].bars[0][0][0]===4')
  page.locator('.overview').first.tap()
  assert page.evaluate('cursor>0')
- page.tap('#toggleMix')
+ page.tap('#mixResize')
  assert page.locator('#trackList').is_hidden()
- page.tap('#toggleMix')
+ page.tap('#mixResize')
  load('Fretline-demo.mid')
  assert page.locator('.trackRow').count()==3
  assert page.evaluate('activeTrack().bars[0][5][0]===0 && song.tracks[0].events[0][0][0]===35')

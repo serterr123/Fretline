@@ -80,16 +80,20 @@ function closePlayback(){
  clearTimeout(drawerTimer)
  drawerTimer=setTimeout(()=>playback.close(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:175)
 }
+function touchTick(e){
+ if(e.pointerType!=='touch')return
+ try{
+  if(window.FretlineFiles?.drawerTick)window.FretlineFiles.drawerTick()
+  else navigator.vibrate?.(8)
+ }catch{} // Haptics are optional, including in embedded browsers.
+}
 function initDrawer(){
  const edge=$('#edgeHandle'),card=$('.edgeCard')
  const threshold=34
  function tick(d,e){
-  if(d.ticked||!d.opening||e.pointerType!=='touch'||e.clientX-d.x<=threshold)return
+  if(d.ticked||(e.clientX-d.x)*(d.opening?1:-1)<=threshold)return
   d.ticked=true
-  try{
-   if(window.FretlineFiles?.drawerTick)window.FretlineFiles.drawerTick()
-   else navigator.vibrate?.(8)
-  }catch{} // Haptics are optional, including in embedded browsers.
+  touchTick(e)
  }
  $('#sidePlay').onclick=()=>$('#play').click()
  $('#sideReset').onclick=()=>$('#reset').click()
@@ -139,7 +143,7 @@ function initDrawer(){
   }
  }
  let suppressClick=false
- edge.onclick=()=>{if(!suppressClick)practicePanel()}
+ edge.onclick=e=>{if(!suppressClick){touchTick(e);practicePanel()}}
  playback.onclick=e=>{if(e.target===playback&&!suppressClick)closePlayback()}
  function begin(e,opening){
   if(e.button!==0||!e.isPrimary||drawerTimer)return

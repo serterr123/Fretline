@@ -21,6 +21,7 @@ with sync_playwright() as pw:
  page.click('#logo');page.click('#library')
  assert page.locator('#modal .appUpdates').count()==0
  page.tap('#close');page.tap('#logo')
+ page.tap('#appTab')
  page.wait_for_selector('.appUpdates')
  page.screenshot(path=str(base/'build/updates.png'))
  page.tap('.appUpdates')

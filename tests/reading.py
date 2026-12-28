@@ -18,11 +18,11 @@ with sync_playwright() as pw:
  def shot(name):p.screenshot(path=base/(name+'20.png'))
  tap('#tourSkip')
  p.evaluate('window.original=JSON.stringify(exportMidi())')
- tap('#logo');tap('#notationToggle');tap('#closeMenu')
+ tap('#logo');tap('#layoutTab');tap('#notationToggle');tap('#closeMenu')
  assert p.is_hidden('.rhythmLane') and p.is_hidden('.restMark') and p.evaluate('original===JSON.stringify(exportMidi())')
  p.reload();p.tap('#resumeTab')
  assert p.is_hidden('.rhythmLane')
- tap('#logo');tap('#notationToggle');tap('#closeMenu')
+ tap('#logo');tap('#layoutTab');tap('#notationToggle');tap('#closeMenu')
  assert p.is_visible('.rhythmLane')
  cdp=p.context.new_cdp_session(p)
  def drag(a,b):

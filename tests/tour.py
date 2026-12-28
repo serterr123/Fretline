@@ -25,7 +25,7 @@ with sync_playwright() as pw:
   if not hosted:
    tap('#tourSkip');p.reload();p.tap('#resumeTab')
    assert p.is_hidden('#tour')
-   tap('#logo');tap('#theme');tap('#replayTour')
+   tap('#logo');tap('#layoutTab');tap('#theme');tap('#appTab');tap('#replayTour')
   start=p.evaluate('JSON.stringify(song)')
   for n in range(6):
    assert p.inner_text('#tourCount').endswith(str(n+1)+' of 6')
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
   assert p.is_hidden('#tour') and start==p.evaluate('JSON.stringify(song)')
   p.reload();p.tap('#resumeTab')
   assert p.is_hidden('#tour')
-  tap('#logo');tap('#replayTour');p.keyboard.press('Escape')
+  tap('#logo');tap('#appTab');tap('#replayTour');p.keyboard.press('Escape')
   assert p.is_hidden('#tour')
   if hosted:
    assert p.locator('.trackRow').count()==3
@@ -60,11 +60,11 @@ with sync_playwright() as pw:
    tap('#editMode');tap('.cell >> nth=1');tap('[data-key="4"]')
    p.reload();p.tap('#resumeTab');assert p.locator('.cell').nth(1).inner_text()=='4'
    p.evaluate('navigator.share=async data=>window.shared=data')
-  tap('#logo');tap('#shareApp')
+  tap('#logo');tap('#appTab');tap('#shareApp')
   if hosted:
    assert p.evaluate("shared.title==='Fretline'&&shared.url===$('link[rel=canonical]').href&&Object.keys(shared).length===2")
    p.evaluate("navigator.share=undefined;Object.defineProperty(navigator,'clipboard',{value:undefined})")
-   tap('#logo');tap('#shareApp')
+   tap('#logo');tap('#appTab');tap('#shareApp')
    assert p.input_value('#appLink')==p.evaluate("shared.url")
   else:
    p.wait_for_timeout(300)

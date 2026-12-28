@@ -66,7 +66,7 @@ with sync_playwright() as pw:
  assert 'Already imported' in p.inner_text('#existingTab')
  tap('#openSaved')
  assert p.evaluate('song.tracks[0].bars[0][5][0]===22&&library.songs.length')==count
- tap('#logo');tap('#launchHome');tap('#closeMenu')
+ tap('#logo');tap('#appTab');tap('#launchHome');tap('#closeMenu')
  p.reload()
  assert p.evaluate('!home.open&&song.name==="Local edits"')
  print('Home, playback, favorites, real GP bytes over simulated share, duplicate protection and launch preference passed')

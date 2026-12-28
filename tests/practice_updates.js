@@ -32,6 +32,7 @@ async function run(){
   await page.tap('#resumeTab')
   for(const [w,h] of [[360,750],[780,338],[320,640]]){
    await page.tap('#logo')
+   await page.tap('#appTab')
    await check('#practiceUpdate',w,h)
    await page.waitForSelector('#menu',{state:'hidden'})
   }

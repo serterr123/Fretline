@@ -70,7 +70,7 @@ with sync_playwright() as pw:
  page.tap('#viewMode')
  page.screenshot(path=folder/'meter.png')
  page.tap('#logo')
- page.select_option('#orientation','landscape')
+ page.tap('#layoutTab');page.select_option('#orientation','landscape')
  assert page.evaluate('orientationChoice==="landscape"')
  page.tap('#edgeHandle')
  page.check('#clickOn');page.tap('[data-bars="1"]')

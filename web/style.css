@@ -133,10 +133,6 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 #mixer{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--surface);box-shadow:0 -4px 18px #2024460b;border-top:1px solid var(--edge);padding-bottom:env(safe-area-inset-bottom)}
 .mixWrap{max-width:1120px;width:96%;margin:auto}
 .mixHead{display:flex;align-items:center;gap:12px;min-height:37px}
-#toggleMix{font-size:15px;gap:7px;padding:0 6px;height:37px;color:var(--ink)}
-#toggleMix>svg{color:var(--link)}
-#toggleMix i,#toggleMix i svg{width:16px;height:16px}
-#toggleMix[aria-expanded=false] i{transform:rotate(180deg)}
 #trackCount{font-size:12px;color:var(--link);background:var(--chip);border-radius:20px;min-width:22px;padding:3px 6px}
 #focusName{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
 #clearMix{height:37px;font-size:13px;color:var(--link);padding:0 7px}
@@ -168,7 +164,6 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 .eventStep.here span{background:var(--accent);color:white}
 @media(max-width:680px){
  .mixHead{gap:4px}
- #toggleMix{font-size:14px;padding-left:4px}
  #focusName{font-size:12px}
  #clearMix{font-size:12px}
  #trackList{max-height:102px}
@@ -288,18 +283,15 @@ body:not(.editing) .beat{display:none}
 /* A fixed mode switch in the existing mixer header keeps the sheet clear. */
 #tabMode:not([hidden]){display:flex;flex:none;gap:2px;background:var(--chip);border-radius:10px;padding:2px}
 #tabMode button{height:30px;min-width:50px;border-radius:8px;font-size:13px;padding:0 10px;color:var(--soft)}
-#tabMode [aria-pressed=true]{background:var(--surface);color:var(--link);box-shadow:0 1px 3px #241f5926}
-#tabMode #editMode[aria-pressed=true]{background:var(--accent);color:white}
-#clearMix i,.below[hidden]{display:none}
+#tabMode [aria-pressed=true]{display:none}
+#tabMode #viewMode{background:var(--accent);color:white}
+.below[hidden]{display:none}
 
 .score{user-select:none;-webkit-user-select:none}
 @media(max-width:480px){
- #clearMix span{display:none}
- #clearMix i{display:block}
  #tabMode button{min-width:44px;padding:0 7px}
 }
 @media(max-width:345px){
- #toggleMix{gap:4px}
  #clearMix{padding:0 5px}
 }
 
@@ -362,12 +354,12 @@ body:not(.editing) .beat{display:none}
 .dark #midiInfo p{color:#ffd98e}
 .dark .cell .glide{background:var(--link)}
 .dark #logo path:first-child{fill:#8276ff}
-:is(#theme,#notationToggle,#launchHome){width:100%;height:44px;font-size:15px;justify-content:flex-start;gap:12px;padding:0 10px}
-:is(#theme,#notationToggle,#launchHome) i{color:var(--link)}
-:is(#theme,#notationToggle,#launchHome) span{margin-left:auto;background:var(--staff);border-radius:16px;width:38px;height:22px;padding:3px}
-:is(#theme,#notationToggle,#launchHome) span:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
-:is(#theme,#notationToggle,#launchHome)[aria-checked=true] span{background:var(--accent)}
-:is(#theme,#notationToggle,#launchHome)[aria-checked=true] span:before{transform:translateX(16px)}
+:is(#theme,#notationToggle,#launchHome,#miniMix){width:100%;height:44px;font-size:15px;justify-content:flex-start;gap:12px;padding:0 10px}
+:is(#theme,#notationToggle,#launchHome,#miniMix) i{color:var(--link)}
+:is(#theme,#notationToggle,#launchHome,#miniMix) span{margin-left:auto;background:var(--staff);border-radius:16px;width:38px;height:22px;padding:3px}
+:is(#theme,#notationToggle,#launchHome,#miniMix) span:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
+:is(#theme,#notationToggle,#launchHome,#miniMix)[aria-checked=true] span{background:var(--accent)}
+:is(#theme,#notationToggle,#launchHome,#miniMix)[aria-checked=true] span:before{transform:translateX(16px)}
 .bar.sounding{--surface:var(--measure);background:var(--measure);border-radius:5px}
 .bar.sounding .grid{background:var(--measure);border-radius:4px}
 .bar.sounding .cell.here span{background:var(--accent);color:white}
@@ -424,7 +416,6 @@ body:not(.editing) .beat{display:none}
  .line{margin-bottom:13px}
  .barHead{height:24px}
  .cell span{font-size:18px}
- .mixHead,#toggleMix,#clearMix{min-height:34px;height:34px}
  #trackList{max-height:36px}
  .below{margin:0;padding:0 12px 10px}
  dialog{max-height:96dvh;padding:14px}
@@ -434,9 +425,9 @@ body:not(.editing) .beat{display:none}
 }
 @media(orientation:landscape) and (max-height:500px) and (min-width:560px){
  #menu{width:min(720px,97%);padding:10px}
- #menu[open]{display:grid;grid-template-columns:42% 1fr;column-gap:12px;align-items:center}
+
  #menu .row{grid-column:1/-1}
- #menu .actions{grid-area:2/2/8/3}
+
  #menu .actions button{height:35px;font-size:14px}
  #menu .appUpdates{margin:0;grid-column:1}
  .menuSong{margin:4px 0}
@@ -604,7 +595,6 @@ body:has(#selectionBar:not([hidden])) #notice{bottom:calc(var(--mixHeight) + 139
 .editing #focusName{min-width:0}
 @media(max-width:410px){
  .editing .mixHead{gap:2px}
- .editing #toggleMix{gap:3px;padding:0 2px}
  .editing #clearMix{padding:0 3px}
  .editing .historyTools button{width:32px}
 }
@@ -667,9 +657,6 @@ body:has(#selectionBar .quickRow){padding-bottom:calc(var(--mixHeight) + 175px)}
 #partPicker button{width:100%;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #partPicker [aria-pressed=true]{color:var(--link);background:var(--chip)}
 #focusName.swipeable:before{content:'‹ ›';font-weight:750;margin-right:5px;color:var(--link)}
-#miniMix{width:32px;height:31px;color:var(--soft);padding:0;flex:none}
-#miniMix[aria-pressed=true]{color:var(--link);background:var(--chip)}
-body:not(.mixOpen) #miniMix{display:none}
 .compactMix .trackRow:not(.expanded){grid-template-columns:1fr 35px 35px;gap:4px;padding-block:0;height:29px}
 .compactMix .trackRow:not(.expanded) :is(.overview,.trackOptions,input,.pickTrack small){display:none}
 .compactMix .trackRow:not(.expanded) :is(.pickTrack,.mute,.solo){height:26px}
@@ -681,14 +668,10 @@ body:not(.mixOpen) #miniMix{display:none}
 @media(max-height:470px){.compactMix #trackList{max-height:36px}}
 @media(max-width:410px){
  .mixOpen .mixHead{gap:2px}
- .mixOpen #miniMix{width:28px}
- .editing.mixOpen #focusName{display:none}
- .editing.mixOpen #toggleMix{margin-right:auto}
 }
 @media(max-width:350px){
  .editing.mixOpen #trackCount{display:none}
- .mixOpen #toggleMix{gap:3px;padding-inline:1px}
- .mixOpen #focusName.swipeable:before{display:none}
+
 }
 
 #catalog{margin:8px 0 0}
@@ -867,15 +850,12 @@ html:has(#home[open]){overflow:hidden}
 .mixOpen :is(#quickMute,#quickSolo),.editing :is(#quickMute,#quickSolo){display:none}
 body:not(.mixOpen) #focusName{font-size:14px;color:var(--ink);font-weight:700}
 @media(max-width:680px){
- #toggleMix .tracksLabel{display:none}
  .mixHead{gap:4px}
- #toggleMix{padding-inline:1px}
  #focusName.swipeable:before{display:none}
  body:not(.editing) .line:not([data-decorated]){--height:25px;margin-bottom:8px}
  .score{padding-top:6px}
 }
 @media(max-width:350px){
- #toggleMix>svg{display:none}
  #tabMode button{min-width:39px;padding-inline:4px}
 }
 @media(orientation:landscape) and (max-height:500px){
@@ -884,14 +864,49 @@ body:not(.mixOpen) #focusName{font-size:14px;color:var(--ink);font-weight:700}
  .score{padding-top:3px}
  body:not(.editing) .score .line:not([data-decorated]){--height:clamp(19px,calc((100dvh - 200px) / var(--rows,6)),25px);margin-bottom:7px}
 }
-#mixResize{top:-26px;height:34px;width:clamp(100px,32vw,150px)}
-#mixResize:before{inset:10px 6px 6px}
-#mixResize:after{height:4px;top:2px;width:52%}
+#mixResize:after{height:4px;width:52%}
 
+#returnToPlayhead[hidden]{display:none}
 #returnToPlayhead:not([hidden]){position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(var(--mixHeight,44px) + 52px);height:40px;padding-inline:16px;border-radius:22px;background:var(--accent);color:white;box-shadow:0 3px 12px #17144430;z-index:6;font-size:14px;font-weight:700}
 .fullSheet #returnToPlayhead:not([hidden]){bottom:116px}
 @media(prefers-reduced-motion:no-preference){
  #returnToPlayhead:not([hidden]){animation:showFollow .15s ease-out}
  #quickMute,#quickSolo,.trackRow .mute,.trackRow .solo{transition:background-color .1s,color .1s}
  @keyframes showFollow{from{opacity:0;transform:translateY(6px)}}
+}
+
+
+/* A single handle controls the track list. The header only shows actions
+   that are unavailable on the rows below it. */
+#mixTitle{display:none}
+.mixOpen #mixTitle{display:flex;align-items:center;gap:7px;font-size:14px;padding-left:6px;margin-right:auto}
+.mixOpen #focusName{display:none}
+#clearMix{padding-inline:10px;font-size:13px}
+#tabMode button{min-width:60px;font-size:14px;color:var(--link)}
+#mixResize:before{inset:20px 6px 6px}
+#mixResize:after{top:7px}
+body:not(.mixOpen) #mixTitle:has(.otherSolo){display:flex;font-size:0}
+body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
+#menu[open]{margin-block-start:max(4dvh,calc(50dvh - 284px))}
+@media(max-height:500px){#menu[open]{margin-block-start:2dvh}}
+.menuTabs{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--chip);margin:8px 0}
+.menuTabs button{flex:1;font-size:14px;color:var(--soft)}
+.menuTabs [aria-selected=true]{background:var(--surface);color:var(--link);box-shadow:0 1px 4px #151c391c}
+#menu [role=tabpanel][hidden],.orientationRow:has([hidden]){display:none}
+#menu .actions+.actions{border-top:1px solid var(--edge);margin-top:4px;padding-top:4px}
+#menu .appUpdates{width:100%;margin:8px 0 0}
+.orientationRow{display:flex;align-items:center;padding:6px 10px}
+.orientationRow label{margin:0}
+#menu .row h2{margin:0}
+#menu #orientation{max-width:54%}
+#menu .menuTabs button:focus-visible{outline-offset:0}
+@media(orientation:landscape) and (max-height:500px) and (min-width:560px){
+ #menu[open]{display:grid;grid-template-columns:150px 1fr;gap:0 16px;align-items:start}
+ #menu .menuTabs{flex-direction:column;margin:0}
+ #menu .menuTabs button{flex:none}
+ #menu #songsPanel:not([hidden]){display:grid;grid-template-columns:1fr 1.25fr;column-gap:8px}
+ #songsPanel .menuSong{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ #menu #songsPanel .actions{align-content:start;margin:0;padding:0;border:0}
+ #songsPanel .menuSong+.actions{grid-row:2/4}
+ #menu .actions button{height:40px}
 }

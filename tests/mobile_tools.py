@@ -18,7 +18,7 @@ with sync_playwright() as pw:
  page.goto(url)
  page.tap('#logo')
  assert not page.locator('#tone').count()
- page.tap('#theme')
+ page.tap('#layoutTab');page.tap('#theme')
  page.tap('#closeMenu')
  page.reload()
  assert page.evaluate('document.documentElement.classList.contains("dark")')

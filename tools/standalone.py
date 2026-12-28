@@ -44,7 +44,7 @@ transferMenu.innerHTML=icon('import')+'Bring over your tabs'
 transferMenu.className='appUpdates'
 transferMenu.style.width='100%'
 transferMenu.onclick=transferHelp
-menu.append(transferMenu)
+$('#appPanel').append(transferMenu)
 """+page[j:]
 page=page.replace("  list.append(empty)","""  list.append(empty)
   if(!search&&scope==='recent'){

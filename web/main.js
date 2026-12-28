@@ -568,6 +568,26 @@ function writeTitle(create){
  }
 }
 const menu=$('#menu')
+const menuTabs=[...menu.querySelectorAll('[role=tab]')]
+function showMenuTab(tab){
+ for(const item of menuTabs){
+  const selected=item===tab
+  item.setAttribute('aria-selected',selected)
+  item.tabIndex=selected?0:-1
+  document.getElementById(item.getAttribute('aria-controls')).hidden=!selected
+ }
+ menu.scrollTop=0
+}
+menuTabs.forEach((tab,i)=>{
+ tab.onclick=()=>showMenuTab(tab)
+ tab.onkeydown=e=>{
+  const n=menuTabs.length
+  const to={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key]
+  if(to===undefined)return
+  e.preventDefault()
+  showMenuTab(menuTabs[to]);menuTabs[to].focus()
+ }
+})
 if(window.FretlineFiles?.setOrientation){
  const orientation=$('#orientation')
  orientation.hidden=false
@@ -589,7 +609,7 @@ $('#theme').onclick=()=>{
  setTheme(next)
  try{localStorage.setItem('fretline-dark',next?'yes':'no')}catch{}
 }
-$('#logo').onclick=()=>{closePad();menu.showModal();menu.scrollTop=0}
+$('#logo').onclick=()=>{closePad();showMenuTab(menuTabs[0]);menu.showModal();menu.scrollTop=0}
 $('#closeMenu').onclick=()=>menu.close()
 menu.addEventListener('click',e=>{
  if(e.target.closest('.actions button'))menu.close()
@@ -605,7 +625,7 @@ if(location.origin==='https://appassets.androidplatform.net'){
  updates.className='appUpdates'
  updates.href='https://appassets.androidplatform.net/updates'
  updates.innerHTML=icon('import')+'App updates'
- menu.append(updates)
+ $('#appPanel').append(updates)
  updates.onclick=()=>menu.close()
 }
 $('#library').onclick=()=>{

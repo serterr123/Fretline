@@ -75,7 +75,13 @@ function initMixGrip(){
   // A short deliberate pull should change at least one row.
   const delta=Math.abs(dy)<8?0:Math.sign(dy)*Math.max(1,Math.round(Math.abs(dy)/drag.row))
   const target=drag.start+delta
-  if(target!==drag.last){set(target);drag.last=target}
+  if(target!==drag.last){
+   const before=grip.getAttribute('aria-valuenow')
+   set(target);drag.last=target
+   if(!drag.ticked&&before!==grip.getAttribute('aria-valuenow')){
+    touchTick(e);drag.ticked=true
+   }
+  }
  }
  // A short touch drag can end over a button that just moved underneath
  // the finger. Pointerup handles the tap, so suppress the synthetic click.
@@ -91,14 +97,14 @@ function initMixGrip(){
  grip.onpointerup=e=>{
   if(drag?.id!==e.pointerId)return
   move(e)
-  if(!drag.moved&&Math.abs(drag.x-e.clientX)<8)$('#toggleMix').click()
+  if(!drag.moved&&Math.abs(drag.x-e.clientX)<8){touchTick(e);toggleMixer()}
   finish()
  }
  grip.onpointercancel=grip.onlostpointercapture=e=>{if(drag?.id===e.pointerId)finish()}
  grip.onkeydown=e=>{
   if(e.key===' '||e.key==='Enter'){
    e.preventDefault();e.stopPropagation()
-   if(!e.repeat)$('#toggleMix').click()
+   if(!e.repeat)toggleMixer()
    return
   }
   const n=Number(grip.getAttribute('aria-valuenow'))
@@ -112,7 +118,6 @@ function expandMix(open){
  document.body.classList.toggle('mixOpen',open)
  $('#trackList').hidden=!open
  if(!open&&compactMix)mixerDetails()
- $('#toggleMix').setAttribute('aria-expanded',String(open))
  $('#clearMix').hidden=!open
  fitMixer()
 }
@@ -213,6 +218,13 @@ function renderMixer(){
  list.scrollTop=changed?0:previous
  refreshMix()
 }
+function toggleMixer(){
+ const open=$('#trackList').hidden
+ song[mixKey()]=open
+ expandMix(open)
+ saveControls()
+ if(open)$('#mixer').style.setProperty('--pos',cursor*100/length()+'%')
+}
 function initMixer(){
  initMixGrip()
  shortScreen.addEventListener('change',()=>{if(song)expandMix(preferredMix())})
@@ -225,10 +237,6 @@ function initMixer(){
   setCompactMix(!compactMix)
   try{localStorage.setItem('fretline-compact-mix',compactMix?'yes':'no')}catch{}
   message(compactMix?'Compact mixer · Tap a name for controls':'Full mixer')
- }
- $('#toggleMix').onclick=()=>{
-  song[mixKey()]=$('#trackList').hidden;expandMix(preferredMix());saveControls()
-  if(!$('#trackList').hidden)$('#mixer').style.setProperty('--pos',cursor*100/length()+'%')
  }
  $('#clearMix').onclick=()=>{
   tracks().forEach(t=>{t.mute=t.solo=false;t.volume=song.tracks?85:100})
@@ -365,7 +373,7 @@ function mixerDetails(index=-1){
 function setCompactMix(value){
  compactMix=value
  $('#mixer').classList.toggle('compactMix',value)
- $('#miniMix').setAttribute('aria-pressed',String(value))
+ $('#miniMix').setAttribute('aria-checked',String(value))
  mixerDetails();fitMixer()
 }
 function switchPart(i,fromSwipe=false){
