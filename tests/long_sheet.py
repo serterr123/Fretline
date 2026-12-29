@@ -19,8 +19,9 @@ with sync_playwright() as pw:
  page.tap('#closeMenu')
  page.tap('#edgeHandle')
  assert page.is_visible('#speed')
- page.tap('[data-drawer=practiceTools]')
  assert page.is_visible('#clickOn')
+ page.tap('[data-drawer=practiceTools]')
+ assert page.is_visible('#showInstrument')
  page.tap('#done')
  page.wait_for_function('!playback.open')
  page.evaluate("""()=>{

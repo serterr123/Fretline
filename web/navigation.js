@@ -60,7 +60,6 @@ function buildSectionMap(){
   const abbr=typeof short==='string'?short:words.length>1?initials:letters.slice(0,3).join('')
   button.options=[suffix&&!/\d$/.test(name)?name+" "+suffix:name,base+suffix,words[0]+suffix,abbr+suffix,initials.slice(0,2)+suffix,
    Array.from(words[0]).slice(0,2).join('')+suffix,letters[0]+suffix,suffix||letters[0]]
-  button.style.minWidth='70px'
   const label=document.createElement('span')
   label.textContent=name
   button.append(label)
@@ -129,7 +128,7 @@ function glideCursor(grid,slot,b){
   if(!next)break
   if(next.ink){
    const el=barNodes[target].firstElementChild
-   upcoming=[...el.querySelectorAll('[data-col="'+next.c+'"]:has(span)')]
+   upcoming=[...el.querySelectorAll('[data-col="'+next.c+'"]')].filter(cell=>cell.querySelector('span'))
    for(const cell of upcoming)cell.classList.add('upcoming')
    break
   }

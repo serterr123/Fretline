@@ -110,7 +110,7 @@ function saveControls(){
  if(!pendingControl)controlStart=performance.now()
  pendingControl=song
  clearTimeout(controlTimer)
- controlTimer=setTimeout(flushControls,Math.min(800,Math.max(0,controlStart+4000-performance.now())))
+ controlTimer=setTimeout(flushControls,Math.min(800,Math.max(0,controlStart+(length()>8192?8000:4000)-performance.now())))
 }
 function flushControls(){
  if(!pendingControl)return

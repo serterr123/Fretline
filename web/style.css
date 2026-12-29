@@ -93,7 +93,7 @@ p{font-size:14px;color:var(--soft);line-height:1.5;margin:10px 0}
 .keys button:not(.pressed):hover{background:var(--chip)}
 .keys .pressed{color:white;background:var(--accent)}
 .keys .alt{font-size:13px;color:var(--link);background:var(--chip)}
-#notice{position:fixed;z-index:9;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);border-radius:10px;padding:10px 17px;max-width:95vw;width:max-content;font-size:14px}
+#notice{pointer-events:none;position:fixed;z-index:9;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);border-radius:10px;padding:10px 17px;max-width:95vw;width:max-content;font-size:14px}
 #notice:empty{display:none}
 @media(max-width:950px){
  .wrap{width:100%}.score{padding:14px 20px 0}.line{margin-bottom:20px}
@@ -150,7 +150,9 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 .mute[aria-pressed=true]{color:white;border-color:#bc374c;background:#bc374c}
 .solo[aria-pressed=true]{color:#513300;border-color:#f8bf3e;background:#ffcf5c}
 .trackRow input{height:33px}
-.overview{padding:0 0;gap:1px;position:relative;overflow:hidden;border-radius:4px;height:22px;margin-left:6px}
+.overview{display:flex;padding:0 0;gap:1px;position:relative;overflow:hidden;border-radius:4px;height:22px;margin-left:6px}
+.overview svg{width:100%;height:100%;background:var(--edge);fill:var(--color);opacity:.83;stroke:none}
+.quiet .overview svg{opacity:.38}
 .overview i{flex:1;min-width:0;height:100%;background:var(--edge)}
 .overview .hit{background:var(--color);opacity:.83}
 .quiet .overview i{opacity:.38}.quiet .pickTrack{opacity:.73}
@@ -366,15 +368,15 @@ body:not(.editing) .beat{display:none}
 .cell .pitchMark{pointer-events:auto}
 .trackOptions{display:none;padding:0;height:32px;color:var(--link);border-radius:7px}
 .trackOptions svg{width:16px;height:16px}
-.editing .trackRow{--options:30px}
-.editing .trackOptions{display:flex}
+.trackRow{--options:30px}
+.trackOptions{display:flex}
 .trackTitle{color:var(--link);font-weight:750;overflow-wrap:anywhere}
 #stringsEditor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #stringsEditor label{margin:0;color:var(--soft);font-size:12px}
 #body #stringsEditor select{font-size:14px;color:var(--ink);padding:8px 2px;margin-top:3px}
 @media(max-width:390px){
  .editing .pickTrack b{display:none}
- .editing .trackRow{--options:28px}
+ .trackRow{--options:28px}
  .pickTrack span{letter-spacing:-.25px}
 }
 #detach[hidden]{display:none}
@@ -797,8 +799,8 @@ html:has(#home[open]){overflow:hidden}
 #homeNew{background:var(--chip);color:var(--link);font-size:14px;gap:5px}
 #featured{position:relative;display:flex;align-items:center;overflow:hidden;border-radius:19px;background:#30216c;color:white;min-height:164px;isolation:isolate}
 #featured .horizon{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-#resumeTab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;flex:1;padding:20px 10px 24px 19px;height:auto;align-self:stretch;background:linear-gradient(90deg,#21185eee,#21185e88,transparent)}
-#resumeTab small{text-transform:uppercase;letter-spacing:1.55px;font-weight:750;font-size:11px;color:#ded9ff}
+#resumeTab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;flex:1;padding:20px 10px 24px 19px;height:auto;align-self:stretch;background:linear-gradient(90deg,#191a1eee,#201d1a88,transparent)}
+#resumeTab small{text-transform:uppercase;letter-spacing:1.55px;font-weight:750;font-size:11px;color:#ffe0a6}
 #resumeTab strong{font-size:clamp(23px,6.8vw,32px);line-height:1.12;letter-spacing:-1px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #resumeTab span{font-size:13px;font-weight:550;overflow-wrap:anywhere;text-shadow:0 1px 3px #20175f}
 #resumePlay{width:54px;height:54px;background:white;color:#4633cf;flex:none;border-radius:50%;margin:0 21px 0 0;box-shadow:0 4px 18px #30115a45}
@@ -999,7 +1001,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .cell span{letter-spacing:-.02em}
 .barHead .number{font-weight:700}
 .line:not([data-decorated]) .cell span{line-height:clamp(14px,calc(var(--height) - 4px),24px)}
-#viewerTools>label,#viewerOptions label,#calibrate label,.layoutChoice,#eqBands label{display:flex;align-items:center;justify-content:space-between;margin:0;gap:6px;min-height:44px;font-size:14px;font-weight:650}
+#viewerTools>label,#viewerOptions label,#calibrate label,.layoutChoice,:is(#eqBands,.trackBands) label{display:flex;align-items:center;justify-content:space-between;margin:0;gap:6px;min-height:44px;font-size:14px;font-weight:650}
 #viewerTools>label{font-size:15px;min-height:50px;border-top:1px solid var(--edge)}
 #viewerOptions,#calibrate{padding:0 10px 8px;background:var(--page);border-radius:12px;margin-bottom:8px}
 #viewerOptions .wide,#flatEq,#syncTest,#syncReset{color:var(--link);background:var(--chip)}
@@ -1007,9 +1009,9 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .layoutChoice{padding:0 10px}
 #trainerOptions label:last-of-type{grid-column:span 2}
 #eqName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;margin-right:auto}
-#eqBands label{display:grid;grid-template-columns:52px 1fr 54px}
-#eqBands output{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
-#eqBands input,#delayMs{width:100%;min-width:0;margin:0}
+:is(#eqBands,.trackBands) label{display:grid;grid-template-columns:52px 1fr 54px}
+:is(#eqBands,.trackBands) output{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+:is(#eqBands,.trackBands) input,#delayMs{width:100%;min-width:0;margin:0}
 #calibrate{margin-top:8px}
 #calibrate summary{cursor:pointer;padding:12px 0 6px;font-weight:650}
 #calibrate small{color:var(--soft);display:block;line-height:1.4}
@@ -1047,7 +1049,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 @media(orientation:landscape) and (max-height:500px){
  .edgeCard{max-height:calc(100dvh - 8px)}
  .drawerTransport{margin-bottom:4px}
- #viewerTools>label,#viewerOptions label,#eqBands label{min-height:36px}
+ #viewerTools>label,#viewerOptions label,:is(#eqBands,.trackBands) label{min-height:36px}
  .player .timeline{max-width:49vw}
  #instrumentView:not([hidden]){grid-template-columns:19% 81%}
  .instrumentInfo{gap:2px}
@@ -1057,13 +1059,6 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 #instrumentView[data-kind=drums] #instrumentNotes{visibility:hidden}
 #mixer.resizing{will-change:transform}
 #mixer.resizing #trackList{overflow:hidden}
-.mixOpen:not(.editing) #mixer:has(#kitChoice:not([hidden])) .trackRow.selected .pickTrack small{display:none}
-#kitChoice{display:none}
-.mixOpen:not(.editing) #kitChoice:not([hidden]){
- display:flex;align-items:center;gap:6px;margin:0 auto 0 4px;color:var(--soft);font-size:13px;font-weight:650
-}
-.mixOpen:not(.editing) .mixHead:has(#kitChoice:not([hidden])) #mixTitle{display:none}
-#drumKit{font:inherit;color:var(--link);background:var(--chip);border:none;border-radius:8px;padding:6px;width:auto;max-width:112px}
 
 /* Leave the full width available for long songs. */
 .player{flex-wrap:wrap;row-gap:0}
@@ -1095,7 +1090,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 
 .structureBar{display:flex;align-items:center;width:100%;gap:4px;padding-bottom:2px}
 .structureBar #sectionMap:not([hidden]){flex:1}
-.structureBar #sectionMap button{height:26px}
+.structureBar #sectionMap button{height:28px;min-width:clamp(60px,19vw,72px)}
 #structure{height:29px;min-width:36px;border-radius:6px;color:#ffda8f;background:#ffffff16;padding:0 6px}
 #structure svg{width:16px;height:16px}
 #sectionMap[hidden]+#structure{width:100%;gap:7px}
@@ -1111,3 +1106,80 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 #arrangeActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
 #arrangeActions button{background:var(--chip);font-size:13px;padding:4px}
 #arrangeActions .danger{color:#c54343}
+
+/* Keep the timeline full width, with sections between the title and
+   transport on short landscape screens. */
+@media(orientation:landscape) and (min-width:480px) and (max-height:450px){
+ .player .now{flex:0 1 23%}
+ .player .structureBar{flex:1 1 115px;min-width:0;padding:0}
+ .player #play,.player #reset{order:1}
+ .player .timeline{order:2}
+ .player #sectionMap button{min-width:60px}
+ .player #sectionMap[hidden]+#structure{margin-left:auto;width:auto}
+ .player #sectionMap[hidden]+#structure:after{display:none}
+ .score{padding-left:16px}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-height:400px){
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) .mixWrap{
+  display:grid;grid-template-columns:162px minmax(0,1fr);align-items:center;gap:6px
+ }
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) .mixHead{display:grid;grid-template-columns:40px 40px auto;gap:3px}
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) #focusName{grid-column:1/-1;height:24px;line-height:24px}
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) #mixTitle:has(.otherSolo){grid-area:1/1;justify-self:start}
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) #mixTitle:has(.otherSolo) ~ #focusName{grid-row:1;padding-left:34px}
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) #instrumentView{grid-template-columns:24% 76%}
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) .instrumentInfo{min-width:0}
+ body.withInstrument:not(.fullSheet,.mixOpen,.editing) #instrumentCanvas{--natural-height:clamp(64px,21dvh,84px)}
+}
+
+#home #resumePlay{background:var(--gold);color:#231c12;box-shadow:0 3px 14px #25180742}
+#featured{background:#242024}
+#examples summary{font-weight:700;cursor:pointer;padding:12px 0}
+#menu .menuTabs button{padding-inline:3px}
+.appVersion{font-weight:600;color:var(--soft);font-size:13px;margin:12px 10px 0}
+#loopSection{background:var(--chip);color:var(--link);margin:8px 0}
+#playback [hidden],#examples [hidden]{display:none}
+#sectionName{font-variant-numeric:tabular-nums;font-size:12px}
+
+#currentSound{background:var(--chip);color:var(--link);margin:8px 0;overflow-wrap:anywhere;height:auto;min-height:42px}
+#focusName.adjusting{background:var(--chip);color:var(--link)}
+#body .trackBands input[type=range]{padding:0;border:0;min-width:0}
+#trackForm .primary{margin-bottom:16px}
+
+#arrange [aria-current]{background:var(--chip);color:var(--link)}
+.partName strong,.partName small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#loadSections{color:var(--link);margin-top:8px}
+
+body.noteOpen{padding-bottom:max(var(--mixHeight,50px),420px)}
+#pad{width:min(380px,calc(100% - 12px));max-height:calc(100dvh - 178px);overscroll-behavior:contain}
+#pad .padTabs{grid-template-columns:.7fr 1.3fr 1.08fr 1.08fr}
+#pad .padTabs button{font-size:clamp(11px,3.3vw,13px);padding:0;height:36px}
+#pad [data-key=close]{width:auto;padding:0 10px;font-size:14px;color:var(--link);background:var(--chip)}
+#pad .lengths{grid-template-columns:repeat(7,minmax(0,1fr))}
+#pad .lengths b{grid-column:1/-1;text-align:left;font-size:12px}
+#pad .lengths button{font-size:12px;height:36px}
+#pad .keys button,#pad .techniques button{height:36px}
+#pad .velocities{grid-template-columns:repeat(4,1fr);gap:5px}
+#pad .velocities button{height:40px;font-size:18px}
+#pad .row [data-key=dead],#pad .row [data-key=close]{height:34px}
+#pad button:focus-visible,#mixer button:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+#pad button:disabled{opacity:.52}
+#pad .techniques [data-key=arm]{margin:0;font-size:13px}
+#pad .techniques [data-key=range]{height:36px;padding:0}
+#pad .padOptions:not(.lengths){grid-template-columns:38px repeat(4,1fr)}
+#pad [data-panel=advanced] .padOptions button{font-size:12px}
+#pad [data-panel=advanced] .techniques{grid-template-columns:1fr 1fr}
+#pad .row strong{font-size:14px}
+@media(min-width:540px) and (orientation:landscape){
+ #pad{width:min(380px,46vw);max-height:calc(100dvh - 12px)}
+ #pad .padTabs button{font-size:clamp(10px,1.8vw,13px)}
+ #pad .techniques button{font-size:12px}
+}
+@media(min-height:620px){
+ .structureBar #sectionMap button,#structure{height:32px}
+ #mixer:not(.compactMix) .trackRow :is(.mute,.solo){min-height:32px}
+}
+@media(max-height:500px){
+ #pad .keys button,#pad .lengths button,#pad .techniques button,#pad .padTabs button{height:31px}
+ #pad .keys .alt{font-size:11px;white-space:nowrap}
+}

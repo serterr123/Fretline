@@ -16,10 +16,9 @@ function updateSection(n){
  $('#liveSection strong').textContent=sectionStarts.length?name:song.name
  $('#liveSection small').textContent='Bar '+(bar+1)+' / '+measures(song)
  $('#liveSection').setAttribute('aria-label',name+', bar '+(bar+1)+'. Choose a section')
- $('#sectionName').textContent=name
- $('#sectionBar').textContent=bar+1
+ $('#sectionName').textContent='Bar '+(bar+1)+' / '+measures(song)
  $('#sectionMenu').setAttribute('aria-label',name+', bar '+(bar+1)+'. Choose a section')
- const list=$('#sectionList')
+ const list=$('#arrange')
  if(list&&modal.open){
   list.querySelector('[aria-current]')?.removeAttribute('aria-current')
   list.querySelector('[data-go="'+start+'"]')?.setAttribute('aria-current','location')
@@ -58,59 +57,15 @@ function goToSection(bar){
  const top=block.closest('.measure').getBoundingClientRect().top-$('.player').offsetHeight-12
  window.scrollBy({top,behavior:'instant'})
 }
-function sectionPicker(){
- const current=sectionAt(measureAt(cursor))
- const options=sectionStarts.slice()
- if(options[0]!==0)options.unshift(0)
- const edit=canMark()
- const hint=edit?'Tap a name to jump or a pencil to change it.':
-  'Use the pencil beside the section strip to edit the song structure.'
- dialog('Sections','<p id="sectionHint"></p><div id="sectionList"></div>'+
-  (edit?'<div class="sectionActions"><button id="loadSections">Load from file</button><button id="markHere" class="primary">Add section</button></div>':''),true)
- $('#sectionHint').textContent=(sectionStarts.length?'':'No sections marked yet. ')+hint
- const list=$('#sectionList')
- for(const bar of options){
-  const name=song.sections?.[bar]
-  const row=document.createElement('div')
-  row.className='sectionRow'
-  row.innerHTML='<button data-go="'+bar+'"><small>'+(bar+1)+'</small><strong></strong><time>'+time(secondsAt(firstPass(sectionStep(bar))))+'</time></button>'
-  const button=row.firstElementChild
-  button.querySelector('strong').textContent=name||'Start'
-  button.style.setProperty('--segment',sectionColor(name||'Start'))
-  button.setAttribute('aria-label',(name||'Start')+', bar '+(bar+1))
-  button.onclick=()=>goToSection(bar)
-  if(bar===current)button.setAttribute('aria-current','location')
-  if(edit&&name){
-   const pen=document.createElement('button')
-   pen.className='square'
-   pen.innerHTML=icon('pen')
-   pen.setAttribute('aria-label','Edit '+name+' at bar '+(bar+1))
-   pen.onclick=()=>sectionEditor(bar)
-   row.append(pen)
-  }
-  list.append(row)
- }
- if(edit){
-  const source=picker.cloneNode()
-  source.id='sectionFile'
-  source.onchange=()=>readScoreFile(source.files[0],true)
-  $('#loadSections').after(source)
-  $('#loadSections').onclick=()=>source.click()
-  $('#markHere').onclick=()=>sectionEditor(measureAt(cursor),true)
- }
- modal.scrollTop=0
- const selected=list.querySelector('[aria-current]')
- list.scrollTop=Math.max(0,selected.offsetTop-list.clientHeight/2)
-}
+function sectionPicker(){structureEditor()}
 function sectionEditor(bar,adding=false){
- if(!canMark())return
  const previous=adding?null:song.sections?.[bar]
  const total=measures(song)
  dialog(previous?'Edit section':'Add section',
   '<form id="sectionForm"><div class="sectionFields">'+
   '<label>Name<input id="sectionText" type="text" maxlength="120" placeholder="Verse 1" required></label>'+
-  '<label>From bar<input id="startBar" type="number" inputmode="numeric" min="1" max="'+total+'" value="'+(bar+1)+'" required></label></div>'+
-  '<div id="sectionPresets"></div><p id="err" role="alert"></p><div class="row">'+
+  '<label>Starts at bar<input id="startBar" type="number" inputmode="numeric" min="1" max="'+total+'" value="'+(bar+1)+'" required></label></div>'+
+  '<p>A label marks a starting bar. Changing or removing it keeps the music.</p><div id="sectionPresets"></div><p id="err" role="alert"></p><div class="row">'+
   (previous?'<button type="button" id="removeSection">Remove label</button>':'')+
   '<button class="primary" type="submit">Save section</button></div></form>')
  modal.scrollTop=0
@@ -145,6 +100,7 @@ function sectionEditor(bar,adding=false){
 }
 
 function saveSections(next){
+ setEditing(true)
  recordChange({sections:song.sections||{}})
  song.sections=next
  save();sectionHeaders();modeControls()
@@ -156,7 +112,7 @@ function previewSections(midi,filename){
  dialog('Load sections','<p id="sectionSource"></p><div id="sectionList"></div><p id="sectionSummary"></p>'+
   '<div class="sectionActions"><button id="backSections">Back</button><button class="primary" id="mergeSections">Add sections</button></div>')
  $('#sectionSource').textContent=filename+' → '+song.name
- const list=$('#sectionList')
+ const list=$('#arrange')
  for(const bar of bars){
   const item=document.createElement('div')
   item.className='sectionImport'
@@ -237,7 +193,7 @@ function arrangeParts(parts,focus){
   }
  })
  tracks().forEach((track,i)=>unpackBars(next,next.tracks?.[i]??next,order.map(bar=>bar==null?null:packBar(track,bar))))
- rememberScore();clearLoop();clip=null;modal.close()
+ stop();setEditing(true);rememberScore();clearLoop();clip=null;modal.close()
  library.songs[library.active]=song=next;plan=null
  finishEdit(sectionStep(target))
 }
@@ -250,7 +206,7 @@ function partActions(parts,i){
  const part=parts[i],{start,name,size}=part
  dialog('Edit section','<h3 id="partTitle"></h3><div class="sectionFields"><label>Bars in section<input type="number" inputmode="numeric" id="partSize" min="1" max="512"></label><button id="resizePart">Apply</button></div>'+
   '<p>Extra bars are empty. Shortening removes bars from the end on every track.</p>'+
-  '<div id="arrangeActions"><button id="renamePart">Edit label</button><button id="copyPart">Duplicate</button>'+
+  '<div id="arrangeActions"><button id="renamePart">Name and start</button><button id="copyPart">Duplicate</button>'+
   '<button id="upPart">Move up</button><button id="downPart">Move down</button>'+
   '<button id="backStructure">Back</button><button id="deletePart" class="danger">Delete bars</button></div>')
  $('#partTitle').textContent=name+' / Bars '+(start+1)+'-'+(start+size)
@@ -285,7 +241,12 @@ function movePart(parts,i,to){
 }
 function structureEditor(){
  const parts=songParts(),bar=measureAt(cursor)
- dialog('Song structure','<button class="primary wide" id="startHere"></button><p>Tap a section to edit it. Drag the handle to move its music on all tracks.</p><div id="arrange"></div>')
+ dialog('Song structure','<button class="primary wide" id="startHere"></button><p>Tap to jump. Use the pencil to edit. Drag to move music on every track.</p><div id="arrange"></div><button id="loadSections" class="wide">Load labels from file</button>',true)
+ const source=picker.cloneNode()
+ source.id='sectionFile'
+ source.onchange=()=>readScoreFile(source.files[0],true)
+ $('#loadSections').after(source)
+ $('#loadSections').onclick=()=>source.click()
  const list=$('#arrange')
  $('#startHere').textContent=(song.sections?.[bar]?'Edit section at bar ':'Start section here at bar ')+(bar+1)
  $('#startHere').onclick=()=>sectionEditor(bar)
@@ -295,9 +256,14 @@ function structureEditor(){
   row.innerHTML='<button class="handle" aria-label="Move section">&#9776;</button><button class="partName"><strong></strong><small></small></button><button aria-label="Edit section">'+icon('pen')+'</button>'
   row.style.setProperty('--segment',sectionColor(part.name))
   row.querySelector('strong').textContent=part.name
-  row.querySelector('small').textContent='Bars '+(part.start+1)+'-'+(part.start+part.size)
+  row.querySelector('small').textContent='Bars '+(part.start+1)+'-'+(part.start+part.size)+' / '+part.size+(part.size===1?' bar':' bars')
   const grip=row.firstElementChild
-  row.lastElementChild.onclick=row.children[1].onclick=()=>partActions(parts,i)
+  const jumpButton=row.children[1]
+  jumpButton.dataset.go=part.start
+  if(part.start===sectionAt(bar))jumpButton.setAttribute('aria-current','location')
+  jumpButton.onclick=()=>goToSection(part.start)
+  row.lastElementChild.setAttribute('aria-label','Edit '+part.name+', bar '+(part.start+1))
+  row.lastElementChild.onclick=()=>partActions(parts,i)
   grip.onclick=e=>{if(!e.detail)partActions(parts,i)}
   grip.onpointerdown=e=>{
    if(!e.isPrimary)return

@@ -53,7 +53,7 @@ const lineObserver=new IntersectionObserver(entries=>{
    releaseLine(line)
   }
  }
-},{rootMargin:'700px 0px'})
+},{rootMargin:'380px 0px'})
 function clearCursor(){
  clearMotion()
  if(!currentBar)return
@@ -123,10 +123,17 @@ function renderSheet(lines){
  barNodes=Array.from(score.querySelectorAll('.bar'))
  // On a fresh render make the visible rows tappable synchronously, before
  // the observer's first callback. Batch reads ahead of DOM writes.
- const visible=new Set(lazy?next.filter(line=>{
-  const box=line.getBoundingClientRect()
-  return box.bottom>=-100&&box.top<=innerHeight+100
- }):next)
+ // Rows are in document order. Only read rectangles around the viewport.
+ let first=0,last=next.length
+ if(lazy){
+  while(first<last){
+   const mid=(first+last)>>1
+   if(next[mid].getBoundingClientRect().bottom< -100)first=mid+1
+   else last=mid
+  }
+  while(last<next.length&&next[last].getBoundingClientRect().top<=innerHeight+100)last++
+ }
+ const visible=new Set(next.slice(first,last))
  for(const line of next){
   if(!visible.has(line)&&line.ready)releaseLine(line)
   if(visible.has(line)||nearLines.has(line)||line.ready)fillLine(line,true)

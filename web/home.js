@@ -56,9 +56,10 @@ function showHome(fromSheet){
 function refreshHome(){
  const first=song.starter==='sunset'&&!song.openedAt
  const b=measureAt(cursor),section=song.sections?.[sectionAt(b)]
+ for(const item of home.querySelectorAll('.riff'))item.hidden=item.dataset.starter===song.starter
  $('#resumeTab small').textContent=first?'Full band demo':'Continue practicing'
  $('#resumeTab strong').textContent=song.name
- $('#resumeTab span').textContent=first?'Guitar · Bass · Drums':[section,'Bar '+(b+1)+' of '+measures(song),song.bpm+' BPM'].filter(Boolean).join(' · ')
+ $('#resumeTab span').textContent=first?'Guitar · Bass · Drums':[trackName(activeTrack()),section,'Bar '+(b+1)+' of '+measures(song),song.bpm+' BPM'].filter(Boolean).join(' · ')
  $('#resumePlay').setAttribute('aria-label','Play '+song.name)
  $('#homeProgress').hidden=!cursor
  $('#homeProgress div').style.width=100*cursor/length()+'%'
@@ -109,26 +110,26 @@ function initHome(){
  <div id="featured">
  <svg class="horizon" viewBox="0 0 360 172" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
  <defs>
- <linearGradient id="sky" x2="0.9" y2="0.6"><stop stop-color="#211756"/><stop offset=".65" stop-color="#6644d5"/><stop offset="1" stop-color="#fa90aa"/></linearGradient>
+ <linearGradient id="sky" x2="0.9" y2="0.6"><stop stop-color="#15191e"/><stop offset=".65" stop-color="#704730"/><stop offset="1" stop-color="#efae50"/></linearGradient>
  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff5ad"/><stop offset="1" stop-color="#ff8678"/></linearGradient>
  </defs>
  <path fill="url(#sky)" d="M0 0H360V172H0Z"/><circle cx="293" cy="82" r="52" fill="url(#sun)"/>
- <path fill="#9163d8" d="M0 84L163 91L222 52L262 88L274 82L316 107L360 58V172H0Z"/>
- <path fill="#5035ad" d="M0 107L136 73L192 104L226 82L289 122L344 86L360 92V172H0Z"/>
- <path fill="#241961" d="M0 120L158 98L229 133L273 126L325 106L360 100V172H0Z"/>
- <path d="M163 164Q223 131 360 128M165 165Q238 134 360 136M168 166Q249 136 360 144M170 168Q262 138 360 152M174 169Q272 140 360 160M177 171Q286 144 360 168" stroke="#997dff" fill="none" stroke-width="1.25"/>
+ <path fill="#a0623c" d="M0 84L163 91L222 52L262 88L274 82L316 107L360 58V172H0Z"/>
+ <path fill="#54352a" d="M0 107L136 73L192 104L226 82L289 122L344 86L360 92V172H0Z"/>
+ <path fill="#231f21" d="M0 120L158 98L229 133L273 126L325 106L360 100V172H0Z"/>
+ <path d="M163 164Q223 131 360 128M165 165Q238 134 360 136M168 166Q249 136 360 144M170 168Q262 138 360 152M174 169Q272 140 360 160M177 171Q286 144 360 168" stroke="#d9994e" fill="none" stroke-width="1.25"/>
  </svg>
  <button id="resumeTab"><small></small><strong></strong><span></span></button><button id="resumePlay">${icon('play')}</button><div id="homeProgress"><div></div></div></div>
- <div class="homeActions"><button id="homeImport" class="primary">${icon('import')}Open a tab</button><button id="homeFolder">${icon('folder')}<span></span></button></div></div>
- <div><div class="row"><h2>My tabs</h2><button id="homeAll"></button></div>
+ <div class="homeActions"><button id="homeImport" class="primary">${icon('import')}Open file</button><button id="homeFolder">${icon('folder')}<span></span></button></div></div>
+ <div><div class="row"><h2>My library</h2><button id="homeAll"></button></div>
  <input id="homeFind" type="search" aria-label="Find a saved tab" placeholder="Search title, artist or folder">
  <div id="homeViews"><button data-scope="recent">Recent</button><button data-scope="stars">Favorites</button></div>
  <div id="homeSongs"></div></div></div>
- <div class="row homeLessons"><h2>Practice riffs</h2><button id="homeTour">Quick tour</button></div><div id="riffs"></div></div>`
+ <details id="examples" class="homeLessons"><summary>Practice examples</summary><div id="riffs"></div></details></div>`
  $('.homeTop h1').prepend($('#logo svg').cloneNode(true))
  $('#goHome').onclick=()=>showHome(true)
  $('#homeTheme').onclick=()=>$('#theme').click()
- $('#homeNew').onclick=()=>writeTitle(true)
+ $('#homeNew').onclick=()=>writeTitle()
  $('#homeImport').onclick=chooseScore
  $('#homeFolder').onclick=()=>$('#folder').click()
  $('#homeAll').onclick=()=>homeCollection('all')
@@ -138,11 +139,11 @@ function initHome(){
  }
  $('#resumeTab').onclick=()=>resumeTab(false)
  $('#resumePlay').onclick=()=>resumeTab(true)
- $('#homeTour').onclick=()=>{leaveHome(false);showTourStop(0)}
+ $('#examples').open=!library.songs.some(t=>!t.starter)
  for(const item of starters){
   const [id,name,label]=item
   const button=document.createElement('button')
-  button.className='riff'
+  button.className='riff';button.dataset.starter=id
   button.innerHTML='<i>'+icon('note')+'</i><span><b>'+name+'</b><small>'+label+'</small></span>'
   button.onclick=()=>{
    let index=library.songs.findIndex(t=>t.starter===id)

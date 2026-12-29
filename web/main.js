@@ -236,7 +236,8 @@ function arrangeMeasures(track,all,available){
  return lines
 }
 function draw(refreshMixer=true,keepRange=false,switching=false){
- if(playing)bufferPlayback()
+ if(playing&&channels.length&&switching&&length()>8192)schedule(1.15)
+ else if(playing)bufferPlayback()
  if(!switching){
   recentLayouts.clear();markupCache.clear()
   playGrids=new WeakMap()
@@ -275,7 +276,8 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
 }
 function closePad(){
  if(selection)stopPreview()
- pad.hidden=true;selection=null
+ pad.hidden=true;selection=null;padScroll=null
+ document.body.classList.remove('noteOpen')
  score.querySelector('.chosen')?.classList.remove('chosen')
 }
 function place(fret){
@@ -313,17 +315,27 @@ function place(fret){
   setPalm(track,id,muted)
   edited=true;save()
  }
- closePad()
+ const keep=fret!==null&&!pad.hidden
+ const upper=pad.dataset.upper==='yes'
+ if(!keep)closePad()
+ else{stopPreview();selection=null;score.querySelector('.chosen')?.classList.remove('chosen')}
  if(linked||!refreshFret(track,b,s))draw(false)
  // A fret edit can only change activity in this track and measure.
  const bar=barOfBlock(b)
  const hit=track.bars.slice(firstBlock(bar),firstBlock(bar+1)).some(staff=>staff.some(row=>row.some(v=>v!=null)))
- $('#trackList').children[song.selected||0].querySelector('.overview').children[bar].classList.toggle('hit',hit)
- previewEdit({b,c,s,span},fx)
+ const chart=$('#trackList').children[song.selected||0].querySelector('.overview')
+ if(measures(song)>54)chart.innerHTML=activity(track)
+ else chart.children[bar].classList.toggle('hit',hit)
+ if(keep&&printedSlots[b]?.some(slot=>slot.c===c)){
+  openPad(b,s,c,upper,null,true)
+ }else{
+  closePad()
+  previewEdit({b,c,s,span},fx)
+ }
 }
-function openPad(b,s,c,upper=false,draft=null){
+function openPad(b,s,c,upper=false,draft=null,keepPage=false){
  if(!editing)return
- stop();closePad()
+ if(!keepPage){stop();closePad();$('#notice').textContent=''}
  const track=activeTrack(),id=noteId(b,c,s)
  fillLine(barNodes[b].closest('.line'))
  const slot=printedSlots[b].find(x=>x.c===c)
@@ -342,15 +354,14 @@ function openPad(b,s,c,upper=false,draft=null){
  const cell=barNodes[b].querySelector('[data-string="'+s+'"][data-col="'+c+'"]')
  cell.classList.add('chosen')
  if(!draft){
-  padPage='frets'
+  if(!keepPage)padPage='frets'
   if(cur!=null)previewEdit(selection)
  }
  notePages(track,b,s,c,proposed?{...slot,count:proposed}:slot,cur,fx,pm,upper)
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
- const a=cell.getBoundingClientRect(),width=pad.offsetWidth,h=pad.offsetHeight
- pad.style.left=Math.max(6,Math.min(innerWidth-width-6,a.left+a.width/2-width/2))+'px'
- pad.style.top=Math.max(5,Math.min(innerHeight-h-6,a.bottom+10+h>innerHeight&&a.top>innerHeight-a.bottom?a.top-h-8:a.bottom+9))+'px'
+ document.body.classList.add('noteOpen')
+ keepPadVisible()
 }
 score.onclick=e=>{
  if(handlePoint(e.target))return
@@ -437,7 +448,10 @@ pad.onclick=e=>{
 }
 $('#cancelRange').onclick=cancelRange
 document.addEventListener('pointerdown',e=>{if(!pad.hidden&&!pad.contains(e.target))closePad()})
-window.addEventListener('scroll',()=>{if(!pad.hidden)closePad()},{passive:true})
+window.addEventListener('scroll',()=>{
+ if(!pad.hidden&&scrollY!==padScroll)closePad()
+ padScroll=null
+},{passive:true})
 $('#undo').onclick=()=>restoreChange(historyStack,redoStack)
 $('#redo').onclick=()=>restoreChange(redoStack,historyStack)
 $('#add').onclick=addMeasure
@@ -603,7 +617,7 @@ seek.onpointerdown=e=>{
   apply();seek.onchange()
  }
 }
-$('#structure').onclick=()=>{stop();setEditing(true);structureEditor()}
+$('#structure').onclick=structureEditor
 $('#sectionMenu').onclick=sectionPicker
 function dialog(title,content,keepPlaying=false){
  if(!keepPlaying)stop()
@@ -616,23 +630,21 @@ modal.addEventListener('click',e=>{if(!importSaving&&e.target===modal){const a=m
 function selectSong(i,alreadySaved=false){
  rememberPosition();clearSelection();clip=null;clearLoop()
  closePad();editing=false
- edited=false;library.active=i;song=library.songs[i];historyStack=[];redoStack=[];cursor=0;elapsedStep=0
+ edited=false;library.active=i;song=library.songs[i];historyStack=[];redoStack=[];previousMix=null;cursor=0;elapsedStep=0
  if(!alreadySaved){song.openedAt=Date.now();save()}
  modal.close();draw();window.scrollTo(0,0);restorePosition()
  if(home.open)leaveHome()
 }
-function writeTitle(create){
- dialog(create?'New tab':'Rename tab','<form id="form"><label for="name">Tab name</label><input id="name" type="text" maxlength="64" required placeholder="Untitled riff">'+
- (create?'<label for="paste">Paste a six-string tab (optional)</label><textarea id="paste" maxlength="160000" rows="7" spellcheck="false" placeholder="e|----------------|&#10;B|----------0-----|&#10;G|--------0---0---|&#10;D|------2-------2-|&#10;A|----2-----------|&#10;E|--0-------------|"></textarea><p>Leave this blank to start with an empty bar. Pasted notes are spaced evenly in each bar. Use numbers, dashes and bar lines.</p>':'')+
- '<p id="err" role="alert"></p><button class="primary wide">'+(create?'Create tab':'Save name')+'</button></form>')
+function writeTitle(){
+ dialog('New tab','<form id="form"><label for="name">Tab name</label><input id="name" type="text" maxlength="64" required placeholder="Untitled riff">'+
+ '<label for="paste">Paste a six-string tab (optional)</label><textarea id="paste" maxlength="160000" rows="7" spellcheck="false" placeholder="e|----------------|&#10;B|----------0-----|&#10;G|--------0---0---|&#10;D|------2-------2-|&#10;A|----2-----------|&#10;E|--0-------------|"></textarea><p>Leave this blank to start with an empty bar. Pasted notes are spaced evenly in each bar. Use numbers, dashes and bar lines.</p>'+
+ '<p id="err" role="alert"></p><button class="primary wide">Create tab</button></form>')
  const field=$('#name')
- if(!create)field.value=song.name
  field.focus()
  $('#form').onsubmit=e=>{
   e.preventDefault()
   const name=field.value.trim()
   if(!name){$('#err').textContent='Enter a tab name.';return}
-  if(!create){song.name=name;save();headline();modal.close();return}
   try{
    const bars=$('#paste').value.trim()?parseTab($('#paste').value):[blank()]
    library.songs.unshift({name,bars,bpm:96});selectSong(0)
@@ -690,8 +702,8 @@ menu.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()
  }
 },true)
-$('#new').onclick=()=>writeTitle(true)
-$('#rename').onclick=()=>writeTitle(false)
+$('#new').onclick=()=>writeTitle()
+$('#rename').onclick=()=>editTabDetails(song,true)
 if(location.origin==='https://appassets.androidplatform.net'){
  const updates=document.createElement('a')
  updates.className='appUpdates'

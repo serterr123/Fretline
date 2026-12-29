@@ -9,10 +9,10 @@ function tourStops(){
   [sections?'#sectionMap':'#sectionMenu','Find your place',sections?
     'Tap a colored section to jump there. Use the pencil to edit song structure. Pinch to zoom.':
     'Tap the title to find sections. Scroll to read, pinch to zoom, or tap a note in View to move playback.'],
-  ['#edgeHandle','Practice at your pace','Swipe in from the left. Song changes tempo and pitch. Practice has the metronome and count-in. Loop repeats a tricky passage.'],
+  ['#edgeHandle','Practice at your pace','Swipe in from the left. Practice groups tempo, pitch, metronome and count-in. Loop repeats a section. Display shows your instrument.'],
   ['#mixResize','Mix the band','Swipe a track left or right to adjust volume. M mutes and S solos. Drag the top handle to resize, or tap it to hide tracks.'],
   ['#tabMode','Change a note','Tap Edit and choose a fret. Listen as you change the note, dynamics or techniques, even on a muted track. Tap Done to return.'],
-  ['#logo','Make it yours','Tap the pick and choose Tabs to import a Guitar Pro or MIDI file. Layout has zoom and dark mode. Replay this tour under App.']
+  ['#logo','Make it yours','Tap the pick and choose Library to import a Guitar Pro or MIDI file. Display has zoom and dark mode. Replay this tour in Settings.']
  ]
 }
 function placeTour(){

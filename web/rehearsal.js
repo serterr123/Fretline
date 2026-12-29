@@ -12,7 +12,9 @@ function updateLoop(){
  $('#loopFlag').hidden=!ab&&!chooseAB
  $('#loopFlag').textContent=chooseAB?(pointA?'Tap last note · Cancel':'Tap first note · Cancel'):'↻ '+name+' · '+percent+'%  ×'
  $('#trainerOn').checked=training.enabled
- $('#trainerOptions').hidden=!training.enabled
+ $('#trainerOn').closest('label').hidden=!ab
+ $('#trainerOptions').hidden=!ab||!training.enabled
+ $('#loopGap').hidden=!ab
  $('#startPercent').value=training.start
  $('#increment').value=training.increment
  $('#trainEvery').value=training.every
@@ -154,6 +156,11 @@ function initRehearsal(){
  sync()
  $('#pickAB').onclick=()=>{
   stop();clearLoop();clearSelection();closePlayback();chooseAB=true;updateLoop()
+ }
+ $('#loopSection').onclick=()=>{
+  const start=sectionAt(measureAt(cursor))
+  const end=sectionStarts.find(bar=>bar>start)??measures(song)
+  setLoop(sectionStep(start),sectionStep(end));closePlayback()
  }
  $('#oneBar').onclick=()=>{
   const i=measureAt(cursor)

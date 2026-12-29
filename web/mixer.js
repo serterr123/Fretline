@@ -17,7 +17,20 @@ function activity(track){
  }else track.bars.forEach((bar,i)=>{
   if(bar.some(row=>row.some(v=>v!=null)))hits.add(barOfBlock(i))
  })
- return Array.from({length:measures(song)},(_,i)=>'<i'+(hits.has(i)?' class="hit"':'')+'></i>').join('')
+ // The strip is often only 50px wide. Collapse consecutive occupied
+ // bars into one path instead of restyling thousands of children per tick.
+ const count=measures(song)
+ if(count>54){
+  let path=''
+  for(let i=0;i<count;){
+   if(!hits.has(i)){i++;continue}
+   const start=i++
+   while(i<count&&hits.has(i))i++
+   path+='M'+start+' 0H'+i+'V1H'+start+'Z'
+  }
+  return '<svg aria-hidden="true" viewBox="0 0 '+count+' 1" preserveAspectRatio="none"><path d="'+path+'"/></svg>'
+ }
+ return Array.from({length:count},(_,i)=>'<i'+(hits.has(i)?' class="hit"':'')+'></i>').join('')
 }
 function mixHeight(){
  if($('#mixer').classList.contains('resizing'))return
@@ -170,6 +183,23 @@ function expandMix(open){
  $('#clearMix').hidden=!open
  fitMixer()
 }
+let previousMix=null
+function mixOptions(){
+ const canRestore=previousMix?.length===tracks().length
+ dialog('Mix options','<p>Reset all volumes to '+(song.tracks?85:100)+'% and clear mute and solo on every track.</p>'+
+  '<button class="wide" id="resetLevels">Reset mix</button>'+
+  (canRestore?'<button class="wide primary" id="restoreLevels">Undo last reset</button>':''),true)
+ $('#resetLevels').onclick=()=>{
+  previousMix=tracks().map(({volume,mute,solo})=>({volume,mute,solo}))
+  tracks().forEach(t=>{t.mute=t.solo=false;t.volume=song.tracks?85:100})
+  refreshMix();saveControls();modal.close();message('Mix reset. Undo in Mix options.')
+ }
+ if(canRestore)$('#restoreLevels').onclick=()=>{
+  tracks().forEach((t,i)=>Object.assign(t,previousMix[i]))
+  previousMix=null
+  refreshMix();saveControls();modal.close();message('Mix restored')
+ }
+}
 function quickMix(solo){
  const part=activeTrack()
  for(const key of ['mute','solo']){
@@ -189,7 +219,8 @@ function volumeDisplay(row,vol){
 }
 // Lock direction after touch slop. Leave vertical swipes to native scrolling
 // and capture only horizontal drags so ordinary button taps still click.
-function rowVolume(row,vol){
+function rowVolume(row,input){
+ let vol
  let drag,block=false
  row.addEventListener('click',e=>{
   if(block&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
@@ -197,6 +228,7 @@ function rowVolume(row,vol){
  row.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||drag)return
   block=false
+  vol=input||$('#trackList').children[song.selected||0].querySelector('input')
   if(e.target===vol)return
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:+vol.value,width:Math.min(300,row.clientWidth*.68)}
  }
@@ -212,6 +244,7 @@ function rowVolume(row,vol){
   }
   const value=Math.max(0,Math.min(100,Math.round(drag.start+100*dx/drag.width)))
   if(+vol.value!==value){vol.value=value;vol.oninput()}
+  if(!input)row.textContent=trackName(activeTrack())+' '+value+'%'
  }
  row.onpointerup=row.onpointercancel=row.onlostpointercapture=e=>{
   if(!drag||drag.id!==e.pointerId||e.type==='lostpointercapture'&&e.target!==row)return
@@ -219,6 +252,7 @@ function rowVolume(row,vol){
    row.classList.remove('adjusting')
    if(e.type!=='pointerup'){vol.value=drag.start;vol.oninput()}
    else if(+vol.value!==drag.start)saveControls()
+   if(!input)row.textContent=trackName(activeTrack())
   }
   drag=null
  }
@@ -226,11 +260,7 @@ function rowVolume(row,vol){
 function refreshMix(){
  const all=tracks(),solo=all.some(t=>t.solo)
  quickMix(solo)
- $('#kitChoice').hidden=!activeTrack().percussion
- $('#drumKit').value=activeTrack().metal?'metal':'standard'
- $('#focusName').classList.toggle('swipeable',all.length>1)
- $('#focusName').disabled=all.length===1
- $('#focusName').title=all.length>1?'Choose a track or swipe to switch instruments':''
+ $('#focusName').title='Tap to choose track, swipe to adjust volume'
  $('#focusName').textContent=song.tracks?activeTrack().name:song.trackName||'Guitar'
  for(const [i,row] of [...$('#trackList').children].entries()){
   const t=all[i],selected=t===activeTrack()
@@ -260,7 +290,7 @@ function renderMixer(){
    '<button class="mute" title="Mute">M</button><button class="solo" title="Solo">S</button>'+
    '<span class="level" aria-hidden="true" title="Swipe across the row to adjust volume"></span>'+
    '<input type="range" min="0" max="100" step="1">'+
-   '<button class="overview">'+activity(track)+'</button>'
+   '<span aria-hidden="true" class="overview">'+activity(track)+'</span>'
   const pick=row.querySelector('.pickTrack')
   pick.querySelector('b').textContent=i+1
   pick.querySelector('strong').textContent=name
@@ -299,13 +329,6 @@ function renderMixer(){
   rowVolume(row,vol)
   const chart=row.querySelector('.overview')
   if(measures(song)>54)chart.style.gap='0'
-  chart.setAttribute('aria-label','Seek by bar on '+name)
-  chart.onclick=e=>{
-   const rect=chart.getBoundingClientRect()
-   const ratio=e.detail?(e.clientX-rect.left)/rect.width:0
-   const bar=Math.min(measures(song)-1,Math.max(0,Math.floor(ratio*measures(song))))
-   jump(sectionStep(bar));showCursor(cursor,true)
-  }
   list.append(row)
  })
  if(compactMix)mixerDetails()
@@ -322,31 +345,18 @@ function toggleMixer(){
 }
 function initMixer(){
  initMixGrip()
- $('#drumKit').onchange=e=>{
-  const track=activeTrack()
-  if(!track.percussion)return
-  track.metal=e.target.value==='metal'
-  const pick=$('#trackList').children[song.selected||0].querySelector('.pickTrack')
-  pick.querySelector('small').textContent=' - '+shortSound(track)
-  pick.title=trackName(track)+' - '+shortSound(track)
-  if(practice.viewer){instrumentSignature='';queueInstrument()}
-  saveControls()
- }
  shortScreen.addEventListener('change',()=>{if(song)expandMix(preferredMix())})
  // Route through the same buttons so solo exclusion and gain ramps stay identical.
  $('#quickMute').onclick=()=>$('#trackList').children[song.selected||0].querySelector('.mute').click()
  $('#quickSolo').onclick=()=>$('#trackList').children[song.selected||0].querySelector('.solo').click()
- initPartSwipes()
+ initTrackPicker()
  try{setCompactMix(localStorage.getItem('fretline-compact-mix')==='yes')}catch{}
  $('#miniMix').onclick=()=>{
   setCompactMix(!compactMix)
   try{localStorage.setItem('fretline-compact-mix',compactMix?'yes':'no')}catch{}
   message(compactMix?'Compact mixer · Tap a name for controls':'Full mixer')
  }
- $('#clearMix').onclick=()=>{
-  tracks().forEach(t=>{t.mute=t.solo=false;t.volume=song.tracks?85:100})
-  refreshMix();saveControls()
- }
+ $('#clearMix').onclick=mixOptions
  new ResizeObserver(mixHeight).observe($('#mixer'))
 }
 
@@ -373,18 +383,19 @@ const trackName=t=>song.tracks?t.name:t.trackName||'Guitar'
 const shortSound=t=>t.percussion?(t.metal?'Metal kit':'Standard kit'):programNames[programOf(t)]
 const pitchName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1)
 function trackSettings(track){
- if(!editing)return
  const kit=track.percussion
  // For old pitch-event tracks build an editable copy only when saving.
- const draft=track.events&&!kit?{...track}:track
+ const draft=editing&&track.events&&!kit?{...track}:track
  if(draft!==track)ensureTab(song,draft)
- dialog('Track settings','<form id="trackForm"><div class="trackTitle"></div>'+
+ dialog('Track settings','<form id="trackForm"><label for="trackLabel">Track name</label><input id="trackLabel" type="text" required maxlength="96">'+
   (kit?'<label for="editKit">Drum kit</label><select id="editKit"><option value="standard">Standard</option><option value="metal">Metal</option></select>':'')+
   '<label for="tone">'+(kit?'Tone':'Sound')+'</label><select id="tone"></select>'+
   (kit?'<label for="kitPitch">Drum pitch</label><select id="kitPitch"></select>':
-   '<label class="barToggle" id="ampLabel"><input type="checkbox" id="ampOn"> Guitar amp &amp; cabinet</label><label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Changing tuning keeps the frets and changes the pitches.</p><div id="stringsEditor"></div>')+
-  '<p id="err" role="alert"></p><button class="primary wide">Apply to track</button></form>')
- $('.trackTitle').textContent=trackName(track)
+   '<label class="barToggle" id="ampLabel"><input type="checkbox" id="ampOn"> Guitar amp &amp; cabinet</label>'+(editing?'<label for="capo">Capo fret</label><input id="capo" type="number" min="0" max="24" required><label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Changing tuning keeps the frets and changes the pitches.</p><div id="stringsEditor"></div>':'<p>Switch to Edit to change tuning or capo.</p>'))+
+  '<p id="err" role="alert"></p><button class="primary wide">Apply to track</button></form>'+
+  '<div class="row"><strong>Live EQ</strong><button id="resetBands">Flat</button></div><div class="trackBands"></div>',true)
+ $('#trackLabel').value=trackName(track)
+ buildEq($('.trackBands'),$('#resetBands'),()=>track)
  const tone=$('#tone')
  let fields=[]
  if(kit){
@@ -403,6 +414,8 @@ function trackSettings(track){
    $('#ampLabel').hidden=p<24||p>31
   }
   tone.onchange()
+  if(editing){
+  $('#capo').value=draft.capo||0
   const original=draft.originalTuning||draft.tuning||tuning
   const presets={'Original':original}
   const lowBass=programOf(track)>=32&&programOf(track)<=39||original[0]<50
@@ -434,29 +447,38 @@ function trackSettings(track){
    fields.push(select);label.append(select);$('#stringsEditor').append(label)
   })
   preset.onchange=()=>{if(preset.value!=='custom')fields.forEach((field,i)=>field.value=presets[preset.value][i])}
+  }
  }
  $('#trackForm').onsubmit=e=>{
   e.preventDefault()
-  if(!editing)return
+  const name=$('#trackLabel').value.trim()
+  if(!name){$('#err').textContent='Enter a track name.';return}
   if(kit){
    track.metal=$('#editKit').value==='metal'
    track.kitTone=tone.value;track.kitPitch=+$('#kitPitch').value
   }else{
-   const next=fields.map(f=>+f.value)
+   if(editing){
+   const next=fields.map(f=>+f.value),capo=+$('#capo').value
    for(const bar of draft.bars)for(let s=0;s<next.length;s++){
-    if(bar[s].some(f=>f!=null&&next[s]+(draft.capo||0)+f>127)){
+    if(bar[s].some(f=>f!=null&&next[s]+capo+f>127)){
      $('#err').textContent='String '+(s+1)+' would play above MIDI note 127. Use a lower tuning.'
      return
     }
    }
-   if(draft!==track){Object.assign(track,draft);delete track.events}
-   track.dry=!$('#ampOn').checked
+   if(draft!==track){Object.assign(track,draft,{eq:track.eq});delete track.events}
    track.originalTuning??=(track.tuning||tuning).slice()
-   track.tuning=next
+   track.tuning=next;track.capo=capo
+   }
+   track.dry=!$('#ampOn').checked
    if(tone.value==='')delete track.tone
    else track.tone=+tone.value
   }
-  modal.close();save();draw()
+  track[song.tracks?'name':'trackName']=name
+  if(practice.viewer)instrumentSignature=''
+  modal.close();saveControls()
+  if(editing)draw()
+  else{renderMixer();warmSounds();if(practice.viewer)queueInstrument()}
+  if(playback.open)showEq()
  }
 }
 
@@ -485,27 +507,18 @@ function setCompactMix(value){
  $('#miniMix').setAttribute('aria-checked',String(value))
  mixerDetails();fitMixer()
 }
-function switchPart(i,fromSwipe=false){
+function switchPart(i){
  const all=tracks()
  if(!all[i]||i===(song.selected||0))return
  stopPreview();closePad();clearSelection();clip=null
- song.selected=i;historyStack=[];redoStack=[];saveControls()
+ song.selected=i
  if(playback.open)showEq()
- draw(false,false,true);refreshMix();showCursor(cursor,true)
- if(fromSwipe){
-  if(compactMix)mixerDetails()
-  const list=$('#trackList')
-  if(!list.hidden){
-   const row=list.children[i]
-   const top=row.getBoundingClientRect().top-list.getBoundingClientRect().top
-   if(top<0||top+row.offsetHeight>list.clientHeight)list.scrollTop+=top
-  }
-  message((i+1)+' / '+all.length+' · '+trackName(all[i]))
- }
+ draw(false,false,true);refreshMix();showCursor(cursor,true);saveControls()
 }
-function initPartSwipes(){
- const mixer=$('#mixer')
+function initTrackPicker(){
+ rowVolume($('#focusName'))
  $('#focusName').onclick=()=>{
+  if(tracks().length===1)return trackSettings(activeTrack())
   dialog('Switch instrument','<div id="partPicker"></div>',true)
   tracks().forEach((track,i)=>{
    const button=document.createElement('button')
@@ -515,33 +528,4 @@ function initPartSwipes(){
    $('#partPicker').append(button)
   })
  }
- let swipe,preventClick=false
- mixer.addEventListener('pointerdown',e=>{
-  preventClick=false;swipe=null
-  const label=e.target.closest('#focusName,.pickTrack')
-  if(!label||!e.isPrimary||e.button!==0||tracks().length<2)return
-  swipe={x:e.clientX,y:e.clientY,id:e.pointerId,label}
- })
- mixer.addEventListener('pointermove',e=>{
-  if(swipe?.id!==e.pointerId)return
-  const dx=Math.abs(e.clientX-swipe.x),dy=Math.abs(e.clientY-swipe.y)
-  if(dy>dx&&dy>9){swipe=null;return}
-  if(dx>9&&!swipe.locked){
-   swipe.label.setPointerCapture(e.pointerId)
-   swipe.locked=true
-  }
- })
- mixer.addEventListener('pointercancel',()=>{swipe=null})
- mixer.addEventListener('pointerup',e=>{
-  const d=swipe;swipe=null
-  if(d?.id!==e.pointerId)return
-  const dx=e.clientX-d.x,dy=e.clientY-d.y
-  if(Math.abs(dx)<Math.max(28,Math.abs(dy)*1.5))return
-  preventClick=true
-  const n=tracks().length
-  switchPart(((song.selected||0)+(dx<0?1:n-1))%n,true)
- })
- mixer.addEventListener('click',e=>{
-  if(preventClick&&e.detail){e.preventDefault();e.stopPropagation();preventClick=false}
- },true)
 }

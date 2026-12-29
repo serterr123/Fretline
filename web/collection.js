@@ -86,7 +86,7 @@ function openCollection(){
  refreshTabs()
  modal.scrollTop=0
 }
-function editTabDetails(t){
+function editTabDetails(t,fromSheet=false){
  dialog('Tab details','<form id="tabDetails"><label for="tabTitle">Title</label><input id="tabTitle" type="text" required maxlength="64">'+
   '<label for="tabArtist">Artist</label><input id="tabArtist" type="text" maxlength="96" placeholder="Optional">'+
   '<label for="tabShelf">Folder</label><select id="tabShelf"></select><input id="inlineFolder" type="text" maxlength="48" placeholder="New folder name" aria-label="New folder name" hidden>'+
@@ -96,7 +96,8 @@ function editTabDetails(t){
  folderOptions(folders,t.shelf?'/'+t.shelf:'')
  folders.add(new Option('＋ New folder…','+'))
  folders.onchange=()=>{$('#inlineFolder').hidden=folders.value!=='+'}
- $('#backToTabs').onclick=openCollection
+ const back=fromSheet?()=>modal.close():openCollection
+ $('#backToTabs').onclick=back
  $('#tabDetails').onsubmit=e=>{
   e.preventDefault()
   const name=$('#tabTitle').value.trim(),artist=$('#tabArtist').value.trim()
@@ -109,12 +110,12 @@ function editTabDetails(t){
   }
   Object.assign(t,{name,artist,shelf:folder})
   save([t]);if(song===t)headline()
-  openCollection()
+  back()
  }
  $('#deleteTab').onclick=()=>{
   dialog('Delete this tab?','<p id="confirm"></p><button id="remove" class="primary wide">Delete tab</button><button class="wide" id="cancel">Cancel</button>')
   $('#confirm').textContent='“'+t.name+'” will be removed from this device.'
-  $('#cancel').onclick=()=>editTabDetails(t)
+  $('#cancel').onclick=()=>editTabDetails(t,fromSheet)
   $('#remove').onclick=()=>{
    library.songs.splice(library.songs.indexOf(t),1)
    if(t.positionKey)try{localStorage.removeItem(t.positionKey)}catch{}

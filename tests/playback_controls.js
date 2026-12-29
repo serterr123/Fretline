@@ -17,6 +17,11 @@ async function run(){
    localStorage.setItem('fretline-tour-seen','1')
    localStorage.setItem('fretline-launch','sheet')
   },bank)
+  if(process.env.CPU_RATE){
+   const cdp=await page.context().newCDPSession(page)
+   await cdp.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.CPU_RATE)})
+   page.setDefaultTimeout(60000)
+  }
   await page.goto('http://localhost/player')
   await page.waitForFunction('!!song')
   await page.evaluate(async drums=>{
@@ -61,9 +66,20 @@ async function run(){
   await page.mouse.up()
   assert(await page.evaluate(start=>playing&&origin===start,before[0]))
   await page.waitForFunction('!pendingControl&&!dirtySongs.has(song)')
+  if(process.env.PROFILE)await page.evaluate(()=>window.profileSwitches=true)
   const result=await page.evaluate(async()=>{
    const original=origin,buses=channels.slice(),times=[]
    let writes=0,levels=0,next=scheduled,missed=0
+   const cost={}
+   for(const name of ['renderSheet','measureLayout','sectionHeaders','fillLine','arrangeMeasures','showCursor','prepareTies','barWarnings','refreshMix']){
+    if(!window[name]||!window.profileSwitches)continue
+    const orig=window[name]
+    window[name]=function(...args){
+     const t=performance.now(),res=orig(...args)
+     cost[name]=(cost[name]||0)+performance.now()-t
+     return res
+    }
+   }
    const switches=[],paints=[],paint=paintInstrument,motionTimes=[],tickMotion=viewerMotionTick
    viewerMotionTick=function(now){
     const t=performance.now()
@@ -125,7 +141,7 @@ async function run(){
    motionTimes.sort((a,b)=>a-b)
    paintInstrument=paint
    paints.sort((a,b)=>a-b)
-   return {switches,sampled:!!presets.get(25)?.buffer&&(!tracks()[0].percussion||!!presets.get(128)?.metal?.size),motionFrames:motionTimes.length,motionP95ms:motionTimes[Math.floor(motionTimes.length*.95)],drumFrames:paints.length,paintP95ms:paints[Math.floor(paints.length*.95)],missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
+   return {cost,switches,sampled:!!presets.get(25)?.buffer&&(!tracks()[0].percussion||!!presets.get(128)?.metal?.size),motionFrames:motionTimes.length,motionP95ms:motionTimes[Math.floor(motionTimes.length*.95)],drumFrames:paints.length,paintP95ms:paints[Math.floor(paints.length*.95)],missed,burstWrites,tapWrites,beforeStop,levels,continuous,level,tapMs:times.reduce((a,b)=>a+b,0)}
   })
   console.log(result)
   assert(result.sampled)

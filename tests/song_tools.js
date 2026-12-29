@@ -40,7 +40,7 @@ async function run(){
   }),[38,50,42])
   await p.tap('[data-drawer=practiceTools]');await shot('practice7')
   await p.tap('[data-drawer=loopTools]');await shot('loop7')
-  assert(await p.isVisible('#trainerOn')&&await p.isHidden('#speed'))
+  assert(await p.isHidden('#trainerOn')&&await p.isVisible('#loopSection')&&await p.isHidden('#speed'))
   await tap('done');await p.waitForFunction('!playback.open')
   await tap('reset');await tap('editMode')
   await p.evaluate(()=>{activeTrack().dynamics={[noteId(0,0,5)]:[1.2,81,.05]};draw()})
@@ -50,6 +50,7 @@ async function run(){
    await p.tap('[data-page=dynamics]')
    if(i===1)await shot('pad7')
    await p.tap('[data-key=vel'+i+']')
+   await p.tap('[data-key=close]')
    assert.equal(await p.evaluate(()=>gpSnapshot().tracks[0].notes.find(n=>n.s===5&&n.start<4).velocity),25+i*12)
   }
   assert.deepEqual(await p.evaluate(()=>{

@@ -45,21 +45,34 @@ function initZoom(){
   e.preventDefault()
   const [a,b]=e.touches
   const anchor=document.elementFromPoint((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)?.closest('.bar')||center()?.closest('.bar')
-  pinch={distance:Math.max(1,distance(e.touches)),zoom:sheetZoom,bar:anchor?.dataset.bar}
+  const box=score.getBoundingClientRect()
+  const x=((a.clientX+b.clientX)/2-box.left)*100/sheetZoom
+  const y=((a.clientY+b.clientY)/2-box.top)*100/sheetZoom
+  score.style.transformOrigin=x+'px '+y+'px'
+  pinch={percent:sheetZoom,distance:Math.max(1,distance(e.touches)),zoom:sheetZoom,bar:anchor?.dataset.bar}
   closePad()
  },{passive:false})
  score.addEventListener('touchmove',e=>{
   if(!pinch||e.touches.length!==2)return
   e.preventDefault()
-  const percent=pinch.zoom*distance(e.touches)/pinch.distance
-  const bar=pinch.bar
-  cancelAnimationFrame(zoomFrame)
+  // The compositor previews the gesture. Reflow and persist just once
+  // on release, even if the fingers cross many zoom increments.
+  pinch.percent=Math.max(40,Math.min(150,Math.round(pinch.zoom*distance(e.touches)/pinch.distance/5)*5))
+  if(zoomFrame)return
   zoomFrame=requestAnimationFrame(()=>{
-   setSheetZoom(percent,score.querySelector('[data-bar="'+bar+'"]'))
-   message('Sheet zoom · '+sheetZoom+'%')
+   zoomFrame=0
+   score.style.transform='scale('+pinch.percent/pinch.zoom+')'
+   message('Sheet zoom \u00b7 '+pinch.percent+'%')
   })
  },{passive:false})
- const done=()=>{pinch=null}
+ const done=e=>{
+  if(!pinch)return
+  cancelAnimationFrame(zoomFrame);zoomFrame=0
+  score.style.transform=score.style.transformOrigin=''
+  const {percent,bar}=pinch
+  pinch=null
+  if(e.type==='touchend')setSheetZoom(percent,barNodes[bar])
+ }
  score.addEventListener('touchend',done)
  score.addEventListener('touchcancel',done)
  score.addEventListener('wheel',e=>{

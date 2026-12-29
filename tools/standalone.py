@@ -29,33 +29,25 @@ activity=activity.replace('        root.requestApplyInsets();','''        root.r
 (out/'MainActivity.java').write_text(activity)
 page=Path('build/Android.html').read_text()
 page=page.replace("updates.innerHTML=icon('import')+'App updates'", "updates.id='practiceUpdate';updates.innerHTML=icon('import')+'Check for updates'")
-page=page.replace('<div id="riffs"></div>', '<div id="riffs"></div><a id="homeUpdate" class="appUpdates" style="margin-top:16px" href="https://appassets.androidplatform.net/updates">Check for updates</a>')
+page=page.replace('</details></div>`', '</details><a id="homeUpdate" class="appUpdates" style="margin-top:16px" href="https://appassets.androidplatform.net/updates">Check for updates</a></div>`')
 j=page.index("$('#library').onclick=")
 page=page[:j]+"""function transferHelp(){
  menu.close()
  dialog('Bring over your tabs','<p>Fretline 0.4 saves its own library on this phone. Your earlier app keeps its tabs and settings.</p>'+
- '<h3>Already have the song files?</h3><p>Choose Open a tab for a Guitar Pro or MIDI file. Choose Connect folder on Home to browse a folder.</p>'+
+ '<h3>Already have the song files?</h3><p>Choose Open file for a Guitar Pro or MIDI file. Choose Connect folder on Home to browse a folder.</p>'+
  '<h3>Made edits in the earlier app?</h3><p>Open the edited tab there, tap the pick logo and choose Export MIDI or Guitar Pro. Save a Guitar Pro copy to a folder on your phone, then open that file here. Repeat for each song.</p>'+
  '<p>Keep the original app and files. Some effects and complex voices can change during export. Favorites, playback position and mixer settings stay in the earlier app.</p>'+
  '<button id="transferFile" class="primary wide">Open a tab</button>')
  $('#transferFile').onclick=()=>{modal.close();chooseScore()}
 }
 const transferMenu=document.createElement('button')
-transferMenu.innerHTML=icon('import')+'Bring over your tabs'
+transferMenu.innerHTML=icon('import')+'Import from purple pick'
 transferMenu.className='appUpdates'
 transferMenu.style.width='100%'
 transferMenu.onclick=transferHelp
 $('#appPanel').append(transferMenu)
 """+page[j:]
-page=page.replace("  list.append(empty)","""  list.append(empty)
-  if(!search&&scope==='recent'){
-   const transfer=document.createElement('button')
-   transfer.textContent='Bring over tabs from Fretline'
-   transfer.style.cssText='color:var(--link);font-size:14px;padding:0;height:36px'
-   transfer.onclick=transferHelp
-   list.append(transfer)
-  }""")
 version=root.get(ns+'versionName')
-page=page.replace('Fretline</h1>',f'Fretline <small style="font-size:13px;color:var(--link);letter-spacing:0">{version}</small></h1>')
+page=page.replace('<div class="tourLinks">',f'<p class="appVersion">Fretline {version} &middot; Gold pick</p><div class="tourLinks">')
 assert 'practiceUpdate' in page and 'homeUpdate' in page and page.count('https://appassets.androidplatform.net/updates')==2
 (out/'assets/Fretline.html').write_bytes(page.encode('utf-8'))

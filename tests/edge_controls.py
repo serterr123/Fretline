@@ -44,6 +44,7 @@ with sync_playwright() as pw:
  assert page.evaluate('!playing&&song.bpm===96')
  page.tap('[data-drawer=practiceTools]')
  page.tap('#followPlay')
+ page.tap('[data-drawer=songTools]')
  page.tap('#clickOn')
  page.tap('[data-bars="2"]')
  card=page.locator('.edgeCard').bounding_box()
