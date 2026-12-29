@@ -5,12 +5,12 @@ function noteSteps(fx,dyn,span){
  const duration=fx?.len?4*div/fx.len:dyn?.[0]??(fx?.repeat?div:span)
  return duration*(fx?.dotted?1.5:1)
 }
-function writtenSpans(track,measure){
+function writtenSpans(track,measure,countWritten=false){
  const div=song.div||2,spans=[]
  for(const {b,bar,group} of measure.blocks)for(const slot of group){
-  const add=(duration,offset=0)=>{
+  const add=(duration,offset=0,entered=false)=>{
    const at=(slot.absolute+offset)/div
-   spans.push([at,at+duration/div])
+   spans.push([at,at+duration/div,entered])
   }
   // Drum delays are relative to the stored column, including on triplets.
   const events=(bar?track.extra:track.events)?.[blockStart(b)+slot.c]
@@ -19,8 +19,8 @@ function writtenSpans(track,measure){
   for(let s=0;s<bar.length;s++){
    if(bar[s][slot.c]==null)continue
    const id=noteId(b,slot.c,s),fx=track.fx?.[id],dyn=track.dynamics?.[id]
-   const tie=tiesFor(track).get(id)
-   add(tie&&tie.id===id?tie.end-tie.at:noteSteps(fx,dyn,slot.span),dyn?.[2])
+   const tie=!countWritten&&tiesFor(track).get(id)
+   add(tie&&tie.id===id?tie.end-tie.at:noteSteps(fx,dyn,slot.span),dyn?.[2],!dyn||!!fx?.len||!!fx?.dotted)
   }
  }
  return spans
@@ -52,7 +52,39 @@ function barWarnings(track,all,first=0,heldUntil=0){
   const i=index+first
   m.heldIn=heldUntil
   const start=sectionStep(i)/div,end=sectionStep(i+1)/div
-  const notes=writtenSpans(track,m)
+  const countWritten=editing&&!track.events
+  const notes=writtenSpans(track,m,countWritten)
+  if(countWritten){
+   // Each onset contributes its longest duration. Entered lengths add even
+   // when they overlap on the grid. Imported voices share elapsed time.
+   const chords=new Map(),spans=[[0,heldUntil-start]]
+   for(const [a,b,entered] of notes){
+    const previous=chords.get(a)
+    if(!previous||b>previous.end||b===previous.end&&entered)chords.set(a,{end:b,entered})
+   }
+   let enteredTime=0
+   for(const [a,note] of chords){
+    if(note.entered)enteredTime+=note.end-a
+    else{
+     spans.push([a-start,note.end-start])
+     heldUntil=Math.max(heldUntil,note.end)
+    }
+   }
+   m.heldOut=heldUntil
+   if(infer){
+    const rests=gaps([[0,m.heldIn-start],...notes.map(([a,b])=>[a-start,b-start])],end-start)
+    if(rests.length)track.rests[i]=rests
+   }
+   spans.push(...(track.rests?.[i]||[]))
+   const remaining=gaps(spans,end-start).reduce((sum,[a,b])=>sum+b-a,0)-enteredTime
+   const scale=Number(meterAt(i).split('/')[1])/4
+   const total=(end-start)*scale
+   m.remaining=Math.abs(remaining)<1e-5?0:remaining
+   const left=m.remaining*scale
+   m.count=beatText(total-left)+'/'+beatText(total)
+   m.balance=left?beatText(Math.abs(left))+(left>0?' left':' over'):''
+   continue
+  }
   let missing
   if(track.rests||tiesFor(track).size){
    // Union simultaneous voices and include notes tied from the previous bar.

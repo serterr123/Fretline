@@ -1,5 +1,5 @@
-Fretline Gold 0.4.34 (build 59)
+Fretline Gold 0.4.35 (build 60)
 
-- Hold a mixer track to change its name, color, sound, live EQ, playback transpose, tuning and capo. Right-click also works on PC.
-- The left drawer keeps global transpose in Practice. Audio sync is in Settings.
-- Frets now puts the smaller fret numbers and note lengths together, with dotted notes, ties, rests and grid controls on the same page.
+- Edit mode shows a live beat count above every tablature measure.
+- Short and overfilled measures turn red. See how much is left or over, and tap a short count to fill the missing time with rests.
+- Chords count once. A whole note or two half notes fill a 4/4 bar.

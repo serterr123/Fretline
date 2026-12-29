@@ -1,12 +1,14 @@
 # Fretline
 
-## Fretline 0.4.34 (build 59) - Gold pick
+## Fretline 0.4.35 (build 60) - Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.34/Fretline-0.4.34.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.34/Fretline-0.4.34.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.35/Fretline-0.4.35.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.35/Fretline-0.4.35.html)
 
 Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Settings > Import from purple pick** in the new app for transfer instructions.
 
 **Quick tour** - Tap the gold pick, then Settings and Quick tour. Try drawing and changing a fret in the guide without editing your song.
+
+**Measure counts** - In Edit mode each bar shows written beats against capacity. Red means too short or too long. Tap a count marked left to add the missing rests. A chord counts once, using its longest note.
 
 **Editing** - Swipe the right gold handle inward and turn on Edit mode. Tap a string on the tab, then choose a fret number below. Pick the length under the fret numbers. Switch to Techniques or Dynamics to adjust a note. Done restores the mixer. Switching to Annotation mode also exits Edit mode.
 
@@ -55,7 +57,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.34.
+The hosted preview below may run an older version. The download links above are for 0.4.35.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → App → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → App → Share app** to send the same public link without including your songs.
 
@@ -113,7 +115,7 @@ Use **Pick logo → Display → Rhythm notation** to hide or show stems, beams, 
 
 Each written measure has one number and a continuous staff. At 100% a phone in portrait usually shows one measure per row. Landscape or a smaller zoom can fit several whole measures per row. View mode gives dense passages more room and compresses long gaps. Edit keeps the empty positions large enough to tap. Swipe sideways within a very dense line to reach every fret.
 
-A red bar shows how much time is missing on the selected track. **3/4 · 1 beat missing** means three of the four beats in a 4/4 bar are filled. Three quarter notes in 3/4 already fill the bar. Chords count once. Dotted lengths and triplets count at their written durations. A short articulation like staccato still occupies the full written length. This check leaves playback and exported timing unchanged.
+In Edit mode the count above each bar shows written time and capacity. Short and overfilled bars are red. In View mode, short bars retain the missing-time warning. **3/4 · 1 beat missing** means three of the four beats in a 4/4 bar are filled. Three quarter notes in 3/4 already fill the bar. Chords count once. Dotted lengths and triplets count at their written durations. A short articulation like staccato still occupies the full written length. This check leaves playback and exported timing unchanged.
 
 New Guitar Pro imports count written rests and tied notes. The check combines voices on a track and uses rests from its longest active voice. Changing a fret preserves the note’s imported duration, velocity and timing. Erasing it clears those details. MIDI and older imports treat existing silence as rests, so reimport the original Guitar Pro file as a separate tab to check unfinished bars in an older score.
 

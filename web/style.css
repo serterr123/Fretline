@@ -1375,3 +1375,12 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 #trackForm small{margin:4px 0}
 #trackForm #stringOptions{margin:6px 0}
 #trackForm summary{padding:10px 0}
+
+/* Keep the beat count in the same header slot as a bar fills up. */
+.editing .barHead:has(.beatCounter){align-items:center;min-height:26px;height:auto;flex-wrap:wrap;row-gap:2px}
+.barHead:has(.beatCounter) .sectionMark{min-width:0;flex:0 1 auto;max-width:45%}
+.beatCounter{flex:none;height:22px;margin-left:auto;border-radius:6px;padding:3px 6px;font-size:12px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--chip);color:var(--link)}
+button.beatCounter{cursor:pointer}
+.editing .incomplete .beatCounter{color:var(--danger);background:color-mix(in srgb,var(--danger) 11%,var(--surface))}
+.editing .incomplete .string{background:color-mix(in srgb,var(--danger) 77%,var(--surface))}
+.editing .incomplete .staff{background:color-mix(in srgb,var(--danger) 5%,transparent);border-radius:4px}

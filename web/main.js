@@ -232,8 +232,12 @@ function lineFrame(track,line,i){
   const edges=(m.blocks[0].repeatStart?' startsRepeat':'')+(m.blocks.at(-1).repeatEnd?' endsRepeat':'')
   const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
   const duplicate=editing&&!track.events?'<button class="duplicateBar" aria-label="Duplicate bar '+number+' on all tracks" title="Duplicate bar on all tracks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2M11 14.5h7m-3.5-3.5v7"/></svg></button>':''
+  const countText=m.count+(m.balance?' &middot; '+m.balance:'')
+  const counter=!m.count?'':m.remaining>0?
+   '<button class="beatCounter" title="Fill missing time with rests" aria-label="Bar '+number+', '+countText+'. Fill with rests">'+countText+'</button>':
+   '<span class="beatCounter">'+countText+'</span>'
   const warning=m.warning?'<span class="shortfall">'+m.warning+'</span>':''
-  html+='<div class="measure'+edges+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+duplicate+warning+repeatBadge(m.first)+'</div>'+(lanes?.[position]||'')+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
+  html+='<div class="measure'+edges+(warning||m.remaining?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+duplicate+warning+counter+repeatBadge(m.first)+'</div>'+(lanes?.[position]||'')+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
   for(const block of m.blocks)html+=drawBlock(track,block)
   html+='</div></div>'
   i++
@@ -404,7 +408,11 @@ score.onclick=e=>{
   if(cell)finishRange(blockStart(b)+Number(cell.dataset.at))
   return
  }
- if(editing&&!activeTrack().events&&e.target.closest('.shortfall')){editRest(true,barOfBlock(b));return}
+ if(editing&&e.target.closest('.beatCounter')){
+  const index=barOfBlock(b)
+  if(measureCache[index].remaining>0)editRest(true,index)
+  return
+ }
  if(e.target.closest('.sectionMark')){
   if(canMark())sectionEditor(barOfBlock(b))
   else goToSection(barOfBlock(b))

@@ -47,8 +47,22 @@ function editRest(fill=false,index){
  const div=song.div||2,base=sectionStep(bar),size=(sectionStep(bar+1)-base)/div
  const m=measureLayout(track,bar)
  const occupied=writtenSpans(track,m).map(([a,b])=>[a-base/div,b-base/div])
+ const status=measureCache[bar]
+ if(status?.heldIn>base/div)occupied.push([0,status.heldIn-base/div])
  const free=gaps([...occupied,...(track.rests?.[bar]||[])],size)
  let add=free,remove
+ // Overlapping written lengths can leave more grid space than the meter allows.
+ if(fill&&status?.remaining!=null){
+  let budget=status.remaining
+  if(budget<=0){message(budget<0?'Shorten or remove a note first.':'This bar is already full.');return}
+  add=[]
+  for(const [a,z] of free){
+   const duration=Math.min(budget,z-a)
+   if(duration>1e-6)add.push([a,a+duration])
+   budget-=duration
+   if(budget<1e-6)break
+  }
+ }
  if(!fill){
   const {b,at,fx,span}=selection
   const start=(blockStart(b)+at-base)/div,end=start+noteSteps(fx,null,span)/div

@@ -22,7 +22,7 @@ with sync_playwright() as pw:
  page.route('**/*',lambda r:r.fulfill(path=folder/'Android.html',content_type='text/html') if r.request.url==url else r.abort())
  page.goto(url)
  def labels():
-  return page.locator('.shortfall').all_text_contents()
+  return page.locator('.shortfall, .incomplete .beatCounter').all_text_contents()
  short='3/4 · 1 beat missing'
  assert not labels(),labels()
  page.set_input_files('#file',folder/'partial.gp')
@@ -30,11 +30,12 @@ with sync_playwright() as pw:
  page.reload()
  assert labels()==[short,'6/7 · 1 eighth note missing'],labels()
  assert page.locator('.number').all_text_contents()==['1','2','3','4']
- page.tap('#editMode')
+ page.tap('#inkHandle');page.wait_for_timeout(260);page.tap('#editMode');page.wait_for_function('!playback.open')
  page.tap('.cell[data-string="5"][data-col="6"]')
  tap_tool(page,'len4')
  tap_tool(page,'7')
- assert labels()==['6/7 · 1 eighth note missing'],labels()
+ short='3/4 \u00b7 1 left'
+ assert labels()==['6/7 · 1 left'],labels()
  page.tap('#undo')
  assert labels()[0]==short
  page.evaluate("""()=>{
@@ -42,7 +43,7 @@ with sync_playwright() as pw:
   selectSong(0)
  }""")
  assert labels()==['0/4 · 4 beats missing']*2
- page.tap('#editMode')
+ page.tap('#inkHandle');page.wait_for_timeout(260);page.tap('#editMode');page.wait_for_function('!playback.open')
  for col,string in [(0,5),(0,4),(2,5),(4,5)]:
   page.tap(f'[data-bar="0"] .cell[data-string="{string}"][data-col="{col}"]')
   tap_tool(page,'len4')
@@ -61,7 +62,7 @@ with sync_playwright() as pw:
  assert labels()==[short]
  page.tap('[data-bar="0"] .cell[data-string="5"][data-col="4"]')
  tap_tool(page,'dotted')
- assert labels()==['3½/4 · ½ beat missing'],labels()
+ assert labels()==['3½/4 · ½ left'],labels()
  page.evaluate("""()=>{
   song.grids={6:3}
   const slots=beatSlots(song,0).filter(s=>s.step===6)
