@@ -43,7 +43,7 @@ function unlock(){
 }
 // Shift the live sound only. Score pitches and export events stay in written key.
 function playbackPitch(track,pitch){
- return pitch+(track.percussion?0:song?.transpose||0)
+ return pitch+(track.percussion?0:(song?.transpose||0)+(track.trackShift||0))
 }
 function sound(s,fret,track=activeTrack()){
  const pitch=playbackPitch(track,(track.tuning||tuning)[s]+(track.capo||0)+fret)

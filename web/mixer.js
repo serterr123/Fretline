@@ -219,7 +219,19 @@ function volumeDisplay(row,vol){
 }
 // Lock direction after touch slop. Leave vertical swipes to native scrolling
 // and capture only horizontal drags so ordinary button taps still click.
-function rowVolume(row,input){
+function rowVolume(row,input,part){
+ let hold
+ const settings=()=>trackSettings(part||activeTrack())
+ row.oncontextmenu=e=>{
+  e.preventDefault()
+  if(e.pointerType==='touch'||modal.open||drag&&block)return
+  clearTimeout(hold);drag=null;settings()
+ }
+ row.addEventListener('keydown',e=>{
+  if(e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey)){
+   e.preventDefault();settings()
+  }
+ })
  let vol
  let drag,block=false
  row.addEventListener('click',e=>{
@@ -230,6 +242,22 @@ function rowVolume(row,input){
   block=false
   vol=input||$('#trackList').children[song.selected||0].querySelector('input')
   if(e.target===vol)return
+  if(!e.target.closest('.mute,.solo'))hold=setTimeout(()=>{
+   if(!drag||block||!row.isConnected||modal.open)return
+   block=true;drag=null
+   // The release click can land on the newly opened dialog or its backdrop.
+   const clear=()=>{
+    window.removeEventListener('click',swallow,true)
+    window.removeEventListener('pointerdown',clear,true)
+   }
+   function swallow(click){
+    clear()
+    if(click.detail){click.preventDefault();click.stopImmediatePropagation()}
+   }
+   window.addEventListener('click',swallow,true)
+   window.addEventListener('pointerdown',clear,true)
+   touchTick(e);settings()
+  },480)
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:+vol.value,width:Math.min(300,row.clientWidth*.68)}
  }
  row.onpointermove=e=>{
@@ -237,6 +265,7 @@ function rowVolume(row,input){
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(!block){
    if(Math.max(Math.abs(dx),Math.abs(dy))<8)return
+   clearTimeout(hold)
    if(Math.abs(dy)>=Math.abs(dx)){drag=null;return}
    block=true
    row.setPointerCapture(e.pointerId)
@@ -248,6 +277,7 @@ function rowVolume(row,input){
  }
  row.onpointerup=row.onpointercancel=row.onlostpointercapture=e=>{
   if(!drag||drag.id!==e.pointerId||e.type==='lostpointercapture'&&e.target!==row)return
+  clearTimeout(hold)
   if(block){
    row.classList.remove('adjusting')
    if(e.type!=='pointerup'){vol.value=drag.start;vol.oninput()}
@@ -260,7 +290,7 @@ function rowVolume(row,input){
 function refreshMix(){
  const all=tracks(),solo=all.some(t=>t.solo)
  quickMix(solo)
- $('#focusName').title='Tap to choose track, swipe to adjust volume'
+ $('#focusName').title='Tap to choose, swipe for volume, hold for settings'
  $('#focusName').textContent=song.tracks?activeTrack().name:song.trackName||'Guitar'
  for(const [i,row] of [...$('#trackList').children].entries()){
   const t=all[i],selected=t===activeTrack()
@@ -283,23 +313,30 @@ function renderMixer(){
  all.forEach((track,i)=>{
   const row=document.createElement('div')
   row.className='trackRow'
-  row.style.setProperty('--color',trackColors[i%trackColors.length])
+  row.style.setProperty('--color',track.trackColor||trackColors[i%trackColors.length])
   const name=trackName(track)
   row.innerHTML='<button class="pickTrack"><b></b><span><strong></strong><small></small></span></button>'+
-   '<button class="trackOptions">'+icon('tuning')+'</button>'+
    '<button class="mute" title="Mute">M</button><button class="solo" title="Solo">S</button>'+
    '<span class="level" aria-hidden="true" title="Swipe across the row to adjust volume"></span>'+
    '<input type="range" min="0" max="100" step="1">'+
    '<span aria-hidden="true" class="overview">'+activity(track)+'</span>'
   const pick=row.querySelector('.pickTrack')
-  pick.querySelector('b').textContent=i+1
+  const badge=pick.querySelector('b')
+  badge.textContent=i+1
+  const rgb=row.style.getPropertyValue('--color').match(/[a-f0-9]{2}/gi)
+  if(rgb?.length===3){
+   const [r,g,b]=rgb.map(hex=>{
+    const v=parseInt(hex,16)/255
+    return v<=.04045?v/12.92:((v+.055)/1.055)**2.4
+   })
+   badge.style.color=.2126*r+.7152*g+.0722*b>.179?'black':'white'
+  }
   pick.querySelector('strong').textContent=name
   const sound=shortSound(track)
   pick.querySelector('small').textContent=' - '+sound
   pick.title=name+' - '+sound
-  const options=row.querySelector('.trackOptions')
-  options.setAttribute('aria-label','Tuning and sound for '+name)
-  options.onclick=()=>trackSettings(track)
+  pick.title+=' - Hold for track settings'
+  pick.setAttribute('aria-description','Hold or press Shift+F10 for track settings')
   pick.onclick=()=>{
    if(compactMix)mixerDetails(row.classList.contains('expanded')?-1:i)
    switchPart(i)
@@ -326,7 +363,7 @@ function renderMixer(){
    mix()
   }
   vol.onchange=saveControls
-  rowVolume(row,vol)
+  rowVolume(row,vol,track)
   const chart=row.querySelector('.overview')
   if(measures(song)>54)chart.style.gap='0'
   list.append(row)
@@ -385,15 +422,34 @@ const pitchName=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','
 function trackSettings(track){
  const kit=track.percussion
  // For old pitch-event tracks build an editable copy only when saving.
- const draft=editing&&track.events&&!kit?{...track}:track
+ const draft=track.events&&!kit?{...track}:track
  if(draft!==track)ensureTab(song,draft)
- dialog('Track settings','<form id="trackForm"><label for="trackLabel">Track name</label><input id="trackLabel" type="text" required maxlength="96">'+
+ dialog('Track settings','<form id="trackForm">'+
+  '<div class="trackIdentity"><label>Track name<input id="trackLabel" type="text" required maxlength="96"></label><label>Color<input type="color" id="trackColor"></label></div><div class="trackPalette"></div>'+
   (kit?'<label for="editKit">Drum kit</label><select id="editKit"><option value="standard">Standard</option><option value="metal">Metal</option></select>':'')+
   '<label for="tone">'+(kit?'Tone':'Sound')+'</label><select id="tone"></select>'+
   (kit?'<label for="kitPitch">Drum pitch</label><select id="kitPitch"></select>':
-   '<label class="barToggle" id="ampLabel"><input type="checkbox" id="ampOn"> Guitar amp &amp; cabinet</label>'+(editing?'<label for="capo">Capo fret</label><input id="capo" type="number" min="0" max="24" required><label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Changing tuning keeps the frets and changes the pitches.</p><div id="stringsEditor"></div>':'<p>Switch to Edit to change tuning or capo.</p>'))+
-  '<p id="err" role="alert"></p><button class="primary wide">Apply to track</button></form>'+
-  '<div class="row"><strong>Live EQ</strong><button id="resetBands">Flat</button></div><div class="trackBands"></div>',true)
+   '<label class="barToggle" id="ampLabel"><input type="checkbox" id="ampOn"> Guitar amp &amp; cabinet</label>'+
+   '<label for="trackShift">Transpose this track</label><select id="trackShift"></select><small>Playback only. Adds to the song transpose.</small>')+
+  (kit?'':'<details id="stringOptions"><summary>Strings, tuning and capo</summary><label for="capo">Capo fret</label><input id="capo" type="number" min="0" max="24" required><label for="tunePreset">Tuning</label><select id="tunePreset"></select><p>String 1 is at the top. Tuning changes pitches and keeps the written frets.</p><div id="stringsEditor"></div></details>')+
+  '<div class="row"><strong>Live EQ</strong><button type="button" id="resetBands">Flat</button></div><div class="trackBands"></div>'+
+  '<p id="err" role="alert"></p><button class="primary wide">Apply to track</button></form>',true)
+ $('#close').focus({preventScroll:true})
+ modal.scrollTop=0
+ $('#trackColor').value=track.trackColor||trackColors[tracks().indexOf(track)%trackColors.length]
+ const color=$('#trackColor')
+ trackColors.forEach((value,i)=>{
+  const button=document.createElement('button')
+  button.type='button'
+  button.style.setProperty('--swatch',value)
+  button.setAttribute('aria-label',['Indigo','Teal','Orange','Blue','Pink','Green','Violet','Cyan'][i])
+  button.onclick=()=>{color.value=value;color.oninput()}
+  $('.trackPalette').append(button)
+ })
+ color.oninput=()=>{
+  for(const [i,button] of [...$('.trackPalette').children].entries())button.setAttribute('aria-pressed',color.value===trackColors[i])
+ }
+ color.oninput()
  $('#trackLabel').value=trackName(track)
  buildEq($('.trackBands'),$('#resetBands'),()=>track)
  const tone=$('#tone')
@@ -414,7 +470,10 @@ function trackSettings(track){
    $('#ampLabel').hidden=p<24||p>31
   }
   tone.onchange()
-  if(editing){
+  for(let n=-12;n<=12;n++)$('#trackShift').add(new Option(n===0?'Original pitch':(n>0?'+':'')+n+' semitones',n))
+  $('#trackShift').value=track.trackShift||0
+  $('#stringOptions').open=editing
+  $('#capo').oninvalid=()=>$('#stringOptions').open=true
   $('#capo').value=draft.capo||0
   const original=draft.originalTuning||draft.tuning||tuning
   const presets={'Original':original}
@@ -447,7 +506,6 @@ function trackSettings(track){
    fields.push(select);label.append(select);$('#stringsEditor').append(label)
   })
   preset.onchange=()=>{if(preset.value!=='custom')fields.forEach((field,i)=>field.value=presets[preset.value][i])}
-  }
  }
  $('#trackForm').onsubmit=e=>{
   e.preventDefault()
@@ -457,8 +515,9 @@ function trackSettings(track){
    track.metal=$('#editKit').value==='metal'
    track.kitTone=tone.value;track.kitPitch=+$('#kitPitch').value
   }else{
-   if(editing){
    const next=fields.map(f=>+f.value),capo=+$('#capo').value
+   const retuned=next.join()!==(draft.tuning||tuning).join()||capo!==(draft.capo||0)
+   if(retuned){
    for(const bar of draft.bars)for(let s=0;s<next.length;s++){
     if(bar[s].some(f=>f!=null&&next[s]+capo+f>127)){
      $('#err').textContent='String '+(s+1)+' would play above MIDI note 127. Use a lower tuning.'
@@ -469,17 +528,18 @@ function trackSettings(track){
    track.originalTuning??=(track.tuning||tuning).slice()
    track.tuning=next;track.capo=capo
    }
+   track.trackShift=+$('#trackShift').value
    track.dry=!$('#ampOn').checked
    if(tone.value==='')delete track.tone
    else track.tone=+tone.value
   }
+  track.trackColor=$('#trackColor').value
   track[song.tracks?'name':'trackName']=name
   if(practice.viewer)instrumentSignature=''
   modal.close();saveControls()
-  if(editing)draw()
-  else{renderMixer();warmSounds();if(practice.viewer)queueInstrument()}
-  if(playback.open)showEq()
- }
+  draw()
+  if(practice.viewer)queueInstrument()
+  }
 }
 
 // In compact mode at most one instrument exposes its full set of controls.
@@ -514,7 +574,6 @@ function switchPart(i){
  if(inkMode)finishInk(false)
  song.selected=i
  if(inkMode)refreshInkTools()
- if(playback.open)showEq()
  draw(false,false,true);refreshMix();showCursor(cursor,true);saveControls()
 }
 function initTrackPicker(){

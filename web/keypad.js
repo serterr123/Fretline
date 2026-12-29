@@ -23,7 +23,7 @@ function notePages(track,b,s,c,slot,cur,fx,pm,upper){
  let timing='<div class="padOptions lengths" role="group" aria-label="Note length"><b>Length</b>'+lengths.map(n=>choice('len'+n,lengthLabel(n),n===(fx.len||0))).join('')+'</div>'
  let advanced=''
  if(slot.whole)advanced+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Grid</b>'+[2,3,4,8].map((n,i)=>choice('beat'+n,['8ths','Triplet','16ths','32nds'][i],slot.count===n)).join('')+'</div>'
- timing+=group([choice('dotted','Dotted',fx.dotted),choice('tie','Tie',fx.tied),choice('rest',selection&&restAt(track,b,slot.at)?'Clear rest':'Rest')])
+ const rhythm=group([choice('dotted','Dotted',fx.dotted),choice('tie','Tie',fx.tied),choice('rest',selection&&restAt(track,b,slot.at)?'Clear rest':'Rest')])
  advanced+=group([choice('fill','Fill rests'),choice('grace','Grace note',fx.grace)])
  const hands=group([
   ...['H','P','T'].map(k=>choice(k,techniques[k],fx.kind===k)),choice('palm','Palm mute',pm),
@@ -35,7 +35,7 @@ function notePages(track,b,s,c,slot,cur,fx,pm,upper){
   choice('vibrato','Light vibrato',fx.vibrato&&fx.vibrato!=='wide'),choice('wide','Hard vibrato',fx.vibrato==='wide'),
   choice('arm','Tremolo bar',fx.arm),choice('short','Staccato',fx.short),choice('dead','Dead note',fx.dead),
   '<button data-key="range" '+(cur==null?'disabled':'')+'>PM range</button>'])
- const pages={frets:['Frets',keys],rhythm:['Rhythm',timing+advanced],hands:['Techniques',hands],dynamics:['Dynamics',dynamics]}
+ const pages={frets:['Frets','<div>'+keys+timing+'</div><div>'+rhythm+advanced+'</div>'],hands:['Techniques',hands],dynamics:['Dynamics',dynamics]}
  pad.innerHTML='<div class="padTabs" role="tablist" aria-label="Note tools">'+Object.entries(pages).map(([id,[label]])=>
   '<button role="tab" id="padTab-'+id+'" aria-controls="panel-'+id+'" data-page="'+id+'">'+label+'</button>').join('')+'</div>'+
   Object.entries(pages).map(([id,[,contents]])=>'<div role="tabpanel" data-panel="'+id+'" id="panel-'+id+'" aria-labelledby="padTab-'+id+'">'+contents+'</div>').join('')

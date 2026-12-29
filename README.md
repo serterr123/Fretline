@@ -1,14 +1,14 @@
 # Fretline
 
-## Fretline 0.4.33 (build 58) - Gold pick
+## Fretline 0.4.34 (build 59) - Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.33/Fretline-0.4.33.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.33/Fretline-0.4.33.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.34/Fretline-0.4.34.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.34/Fretline-0.4.34.html)
 
 Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Settings > Import from purple pick** in the new app for transfer instructions.
 
 **Quick tour** - Tap the gold pick, then Settings and Quick tour. Try drawing and changing a fret in the guide without editing your song.
 
-**Editing** - Swipe the right gold handle inward and turn on Edit mode. Tap a string on the tab, then choose a fret number below. Switch to Rhythm, Techniques or Dynamics to adjust a note. Done restores the mixer. Switching to Annotation mode also exits Edit mode.
+**Editing** - Swipe the right gold handle inward and turn on Edit mode. Tap a string on the tab, then choose a fret number below. Pick the length under the fret numbers. Switch to Techniques or Dynamics to adjust a note. Done restores the mixer. Switching to Annotation mode also exits Edit mode.
 
 **Handwritten annotations** — Swipe the right gold handle inward or tap it, then turn on Annotation mode. The drawer closes and the drawing toolbar replaces the mixer. Draw with a pen or finger. Use two fingers to scroll or pinch to zoom. Done restores the mixer. Switch tracks there to annotate another instrument. Use Show annotations in the right drawer to hide or reveal the marks.
 
@@ -34,8 +34,8 @@ Edit the files in `web/`, rebuild and reload the page. Changes to `web/mixer.js`
 ### Sidebar and dynamics
 
 - **Display** in the pick menu lets you choose the starting sidebar tab, pin a tool above the tabs and hide playback controls after inactivity. Tap Controls to bring them back.
-- Open the sliders beside a track for its sound, name and live EQ. Choose Standard or Metal on a drum track. In Edit mode you can also change the tuning and capo of pitched tracks.
-- **Audio sync** in Audio plays a reference click. Move Visual delay until the flash matches the sound. This changes the playhead and viewer timing on this device. Test again when switching between Bluetooth and wired output.
+- Hold a mixer track or right-click it for its name, color, sound and live EQ. Choose Standard or Metal on a drum track. Pitched tracks have individual tuning, capo and playback transpose. Track transpose adds to the global transpose under Practice.
+- **Audio sync** in Settings plays a reference click. Move Visual delay until the flash matches the sound. This changes the playhead and viewer timing on this device. Test again when switching between Bluetooth and wired output.
 - **Loop** lets you choose the number of full passes per tempo increase and an optional beat countdown between passes.
 - **Display** includes fullscreen and left-handed instrument views. Drum pitches 35 and 36 use separate pedal indicators. The mapping is a display convention because MIDI pitch alone does not identify which foot played a note.
 
@@ -43,7 +43,7 @@ Drag the small grip in the instrument header to resize it, or tap to reset. Gold
 
 Turn on **Instrument viewer** under **Display** in the left sidebar. Select a track in the mixer to see its notes while you play or move through the tab. Guitar and bass show string and fret positions, drums show kit hits, bowed strings use a fingerboard and other pitched parts use piano keys. Mute the selected track to play along with the remaining parts. Close the viewer with the X to give the score more space. The setting is saved on this device.
 
-Pull the left handle for **Practice** (tempo, transpose, metronome and count-in), **Display** (viewer, follow and performance mode), **Audio** (track settings and sync) or **Loop**. Tap Current section to repeat a marked passage. Set a loop to reveal the trainer and pause options. Transpose shifts pitched playback by up to 12 semitones either way.
+Pull the left handle for **Practice** (tempo, transpose, metronome and count-in), **Display** (viewer, follow and performance mode) or **Loop**. Tap Current section to repeat a marked passage. Set a loop to reveal the trainer and pause options. Transpose shifts pitched playback by up to 12 semitones either way.
 
 In **Edit**, tap a fret and choose a dynamic from **ppp** through **fff**. For a new note, select the dynamic before entering the fret. **Original** restores the imported velocity and **Default** removes a manual override. Guitar Pro uses one dynamic per beat, so different velocities within a chord may be combined on export.
 
@@ -55,7 +55,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.33.
+The hosted preview below may run an older version. The download links above are for 0.4.34.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → App → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → App → Share app** to send the same public link without including your songs.
 
@@ -63,7 +63,7 @@ A fresh Android installation opens the six-step quick tour over the built-in Sun
 
 Fretline works offline on Android 8 or later with an up-to-date Android System WebView. Import uses the system file picker.
 
-**View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tap a fret or an empty string position in View to move there. Playing continues from the tapped spot. When paused, tap Play to start there. A soft yellow highlight follows the whole current measure. Choose **Edit** beside Tracks to enter notes, change techniques, add bars or undo. Tap **Done** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
+**View** is the default when you open, create or import a tab. Swipe vertically to read, pinch to zoom or tap a bar number to seek. Tap a fret or an empty string position in View to move there. Playing continues from the tapped spot. When paused, tap Play to start there. A soft yellow highlight follows the whole current measure. Choose **Edit mode** in the right drawer to enter notes, change techniques, add bars or undo. Tap **Done** to dismiss the keypad and cancel an unfinished PM range. Changes already applied stay saved. Drum grids keep their existing playback controls.
 
 Tap the pick logo and choose **Library** for songs and files, **Display** for zoom, display and mixer settings, or **Settings** for startup, updates and help. Press Play to hear the example. Choose New tab and give it a name. Start with a blank bar or paste six lines of standard guitar tab with high e at the top. Select **Edit** and tap a string to choose a fret from 0 to 24. Tap the erase icon to clear a fret. Notes in the same column play together. Add bar extends the tab. In View, tap a bar number to move there. In Edit, the same number opens shared bar settings.
 
@@ -98,7 +98,7 @@ The note editor stays open as you apply changes. **Note** contains fret, length,
 - Use the quick buttons below the selection to apply or remove palm muting, accent, staccato, vibrato, let ring or ghost notes together. A selected group can also be copied, moved, duplicated, deleted or looped.
 - Hold a bar and tap a second bar to select a passage. **Copy** and **Move** ask for a destination on the active track. For bars, select a destination with matching lengths. **Paste** reuses a copy.
 - In the hold menu, **Duplicate** and **Delete** change whole bars across all tracks after confirmation. Duplicating one note fills the next empty position if it is free. The arrows beside View and Edit give you **Undo** and **Redo**. A new edit clears Redo. History stays with the current editing session and clears when switching tracks or tabs. Keyboard shortcuts include Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z.
-- Choose the mixer settings beside a guitar track in Edit to turn **Guitar amp & cabinet** on or off. Guitar programs use EQ, with added drive on overdriven and distorted sounds and subtle modulation on clean electric guitar. These effects apply during playback.
+- Hold a guitar track in the mixer to turn **Guitar amp & cabinet** on or off. Guitar programs use EQ, with added drive on overdriven and distorted sounds and subtle modulation on clean electric guitar. These effects apply during playback.
 
 ## Landscape, metronome and count-in
 
@@ -131,7 +131,7 @@ Tap a colored section to jump. The bar counter below the title shows the current
 
 Tap the title or pencil for **Song structure**. Tap a row to jump, use its pencil to edit or drag the handle to move the music across every track. A section starts at the selected bar by default. Removing a label keeps the music. Deleting bars or shortening a section requires confirmation.
 
-- Choose **Edit** beside Tracks, then tap **+ Section** next to a bar number. Choose a preset such as Verse or Chorus or type your own heading. Save it to mark that bar across all instruments.
+- Choose **Edit mode** in the right drawer, then tap **+ Section** next to a bar number. Choose a preset such as Verse or Chorus or type your own heading. Save it to mark that bar across all instruments.
 - Tap a bold heading in Edit to rename, move or remove it. You can also tap the name under the title and use the pencil in the list. Undo reverses a section change.
 - New Guitar Pro and MIDI imports read section markers automatically. A marker applies at the start of its bar. The first nonempty marker in a bar wins. Section positions and jump times include meter changes, tempo changes and played repetitions.
 - To restore headings to a tab saved in an older version, choose **Song structure > Load labels from file** and pick the original score. Check the preview and tap **Add sections**. Fretline adds missing headings by written bar number and keeps all existing headings, frets, sounds and tracks. Use the same arrangement so the bars line up.
@@ -162,7 +162,7 @@ In **Edit**, tap a string. For a new note, choose any options first, then tap a 
 - Mark the **destination** note on the same string with **Hammer-on** (H) for a higher fret or **Pull-off** (P) for a lower fret. These soften the attack. **Tapping** (T) gives the note a bright, percussive attack. Choose one of these three at a time.
 - **Staccato** (•) cuts the note short. **Accent** (>) adds emphasis. Both can combine with palm muting and a playing technique.
 - **Length** sets how long the note rings, from a whole note to a 32nd. **Auto** uses the imported duration or the default sustain. A new note on the same string stops the previous one. Damping and the end of playback can also limit sustain.
-- **Advanced > Grid** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three, **16ths** for four or **32nds** for eight, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
+- **Frets > Grid** changes the selected track’s current quarter-note beat. Choose **8ths** for two slots, **Triplet** for three, **16ths** for four or **32nds** for eight, then enter the frets. A bracket labelled 3 identifies triplets. Switching grids rearranges existing notes within that beat. Clear excess columns first if moving to fewer slots. The control appears on full beats within a displayed bar segment.
 
 - **Tremolo** repeats one pitch. Slanted strokes above the fret indicate picking speed. **Trill** alternates between two frets. Choose **16th**, **32nd** or **64th** for 4, 8 or 16 notes per quarter note. On an existing fret, tap **Preview** to hear a quarter note at the current tempo without saving. Tap **Apply** to keep your choice. The duration controls how many strokes fit. Try a quarter note with a 32nd-note speed for eight attacks. Auto uses one beat for a new trill or tremolo and respects imported durations.
 - **Tremolo → Tremolo bar** opens a pitch graph with a dip, dive, scoop or lift. Arrows show the pitch movement above the fret. Manual edits apply to one note. Imported bar movements apply to the notes of the beat.
@@ -189,7 +189,7 @@ Drag the raised handle above **Tracks** up or down. A short pull changes one row
 
 - Press **Play** to hear the tracks together. Tap a track name to display its part without changing playback position. Every pitched part uses an editable fret grid, including older multitrack imports. Where the source has no playable fingering, the app estimates string positions and may add strings to fit the pitch range. Notes that cannot fit a 12-string grid remain in playback. Drums keep their beat grid.
 - **M** mutes one track. **S** (solo) plays only the selected track or tracks. Press the same button again to turn it off. Open **Mix** to reset all levels and clear mute and solo. Open it again to undo the last reset during this song session.
-- In the standard mixer each row shows the track name and sound on one line. In **Edit**, open **Tracks** and tap the small sliders button beside a name. Choose a General MIDI sound or restore **Original**. Choose a tuning preset or set each string, then **Apply to track**. String 1 is at the top. Retuning keeps the frets and changes the sounding pitches. Drums offer Standard, Bright and Warm with a pitch adjustment.
+- In the standard mixer each row shows the track name and sound on one line. Hold a track name to open its settings. Choose a General MIDI sound or restore **Original**. Choose a tuning preset or set each string, then **Apply to track**. String 1 is at the top. Retuning keeps the frets and changes the sounding pitches. Drums offer Standard, Bright and Warm with a pitch adjustment.
 - The colored strips show bars that have note starts. Use the timeline to seek. Scroll the panel for more tracks. Tap the handle to collapse or reopen it. Each song saves its mix on this device.
 
 **Guitar Pro** supports GP3, GP4, GP5, GPX (6) and GP (7 and 8). Fretline reads playable staves including percussion, and keeps string positions, tuning and capo where possible. Empty staves are omitted. Fretted dead notes appear as ×. For simple repeats, the sheet shows one editable copy of each bar and playback follows the repeat count. The time slider includes all passes. Jumping to a written bar selects its first pass. The import preview lists the repeated bars or warns when complex repeats play once. First and second endings can have different lengths and meters. Nested repeats, segno and coda jumps are unsupported.

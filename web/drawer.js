@@ -68,7 +68,6 @@ function practicePanel(dragging=false,right=false){
  $('#inkPanel').hidden=!right
  playback.setAttribute('aria-labelledby',right?'inkTitle':'playbackTitle')
  showRate();updatePractice();showPitch()
- showEq()
  $('#loopSection').hidden=!sectionStarts.length
  drawerPage(practice.drawerStart||'songTools')
  drawerProgress(0,true)
@@ -88,7 +87,7 @@ function closePlayback(){
  drawerTimer=setTimeout(()=>playback.close(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:175)
 }
 function drawerPage(id){
- if(id!=='soundTools')stopSyncTest()
+ stopSyncTest()
  for(const button of playback.querySelectorAll('[data-drawer]')){
   const selected=button.dataset.drawer===id
   button.setAttribute('aria-pressed',selected)
@@ -241,10 +240,6 @@ function initDrawer(){
  document.addEventListener('pointercancel',finish,true)
 }
 
-function showEq(){
- $('#currentSound').textContent=trackName(activeTrack())+' settings'
- paintBands($('#eqBands'),activeTrack())
-}
 function paintBands(bands,part){
  bands.querySelectorAll('input').forEach((el,i)=>{
   const db=part.eq?.[i]||0
@@ -267,25 +262,20 @@ function buildEq(bands,flat,target){
   label.querySelector('input').oninput=e=>{
    const part=target()
    ;(part.eq??=[0,0,0])[i]=+e.target.value
-   applyTrackEq(part,channels[tracks().indexOf(part)]);paintBands(bands,part);showEq()
+   applyTrackEq(part,channels[tracks().indexOf(part)]);paintBands(bands,part)
   }
   label.querySelector('input').onchange=saveControls
  }
  flat.onclick=()=>{
   const part=target()
   delete part.eq;applyTrackEq(part,channels[tracks().indexOf(part)])
-  paintBands(bands,part);showEq();saveControls()
+  paintBands(bands,part);saveControls()
  }
- if(bands.id!=='eqBands')paintBands(bands,target())
+ paintBands(bands,target())
 }
 function initDesk(){
- buildEq($('#eqBands'),$('#flatEq'),activeTrack)
- $('#currentSound').onclick=()=>trackSettings(activeTrack())
- $('#audioSetup').onclick=()=>{
-  practicePanel();drawerPage('soundTools')
-  $('#calibrate').open=true
-  $('#calibrate').scrollIntoView({block:'nearest'})
- }
+ menu.addEventListener('close',stopSyncTest)
+ for(const tab of [$('#songsTab'),$('#layoutTab')])tab.addEventListener('click',stopSyncTest)
  const delay=$('#delayMs')
  function setDelay(ms){
   practice.delay=ms;delay.value=ms;$('#delayValue').textContent=ms+' ms'
@@ -310,7 +300,7 @@ function initDesk(){
  }
  $('#calibrate').ontoggle=()=>{if(!$('#calibrate').open)stopSyncTest()}
  const pin=$('#drawerPin'),home=$('#drawerStart')
- const tools={tempo:$('.tempoPanel'),transpose:$('.transpose'),viewer:$('#viewerTools'),eq:$('#trackEq'),loop:$('#loopTools .practiceGroup')}
+ const tools={tempo:$('.tempoPanel'),transpose:$('.transpose'),viewer:$('#viewerTools'),loop:$('#loopTools .practiceGroup')}
  const markers={}
  for(const [name,node] of Object.entries(tools)){
   markers[name]=document.createComment(name);node.before(markers[name])
@@ -318,8 +308,9 @@ function initDesk(){
  function pinTool(value){
   for(const [name,node] of Object.entries(tools))markers[name].after(node)
   if(tools[value])$('#pinnedTool').append(tools[value])
-  $('#trackEq').hidden=value!=='eq'
  }
+ if(practice.drawerStart==='soundTools')practice.drawerStart='songTools'
+ if(practice.drawerPin==='eq')practice.drawerPin=''
  pin.value=practice.drawerPin||'';home.value=practice.drawerStart||'songTools'
  pinTool(pin.value)
  pin.onchange=()=>{pinTool(pin.value);practice.drawerPin=pin.value;storePractice()}

@@ -36,7 +36,7 @@ assert.ok(await p.evaluate(()=>activeTrack().palm[noteId(0,0,5)]))
 await fret(4);assert.ok(await visible('#panel-hands'))
 for(const [width,height] of [[320,568],[568,320],[360,800],[800,390]]){
  await p.setViewportSize({width,height});await wait()
- for(const id of ['frets','hands','rhythm','dynamics']){
+ for(const id of ['frets','hands','dynamics']){
   await page(id)
   const overflow=await p.evaluate(()=>[pad.scrollWidth-pad.clientWidth,pad.scrollHeight-pad.clientHeight])
   assert.ok(Math.max(...overflow)<2,[width,id,...overflow].join(' '))
@@ -57,6 +57,6 @@ assert.ok(await p.evaluate(()=>!inkMode&&editing&&padPage==='frets'))
 await toggle('editMode');assert.ok(await visible('.mixWrap'))
 await toggle('editMode');await p.tap('#viewMode');assert.ok(await visible('.mixWrap'))
 assert.deepEqual(errors,[])
-console.log('Dock, fret entry, history, four pages and exclusive modes passed')
+console.log('Dock, fret entry, history, three pages and exclusive modes passed')
 }finally{await b.close()}
 })()

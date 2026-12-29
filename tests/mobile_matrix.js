@@ -80,7 +80,7 @@ async function run(){
    await tap('closeMenu')
    await tap('edgeHandle')
    await p.waitForTimeout(310)
-   for(const name of ['song','sound','loop','practice']){
+   for(const name of ['song','loop','practice']){
     await p.tap('[data-drawer='+name+'Tools]')
     await inspect(name+w)
    }

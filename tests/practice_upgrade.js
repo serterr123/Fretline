@@ -23,20 +23,24 @@ async function run(){
    tracks()[0].bars[1][2][0]=17
    Object.assign(tracks()[1],{volume:42,solo:true,eq:[1,2,-3]})
    tracks()[2].mute=true
-   practice.drawerPin='eq'
+   practice.drawerPin='eq';practice.drawerStart='soundTools'
    storePractice();save();jump(13);rememberPosition()
   })
-  const snapshot=()=>p.evaluate(()=>JSON.stringify([song.name,song.favorite,song.selected,song.shelf,library.folders,tracks(),song.sections,practice.drawerPin,cursor]))
+  const snapshot=()=>p.evaluate(()=>JSON.stringify([song.name,song.favorite,song.selected,song.shelf,library.folders,tracks(),song.sections,cursor]))
   const expected=await snapshot()
   for(path of pages.slice(1)){
    await p.reload()
    await p.tap('#resumeTab')
    assert(await snapshot()===expected,'State changed during upgrade to '+path)
    await p.tap('#edgeHandle')
-   await p.waitForSelector('#pinnedTool #eqBands input')
+   if(await p.locator('#soundTools').count())await p.waitForSelector('#pinnedTool #eqBands input')
+   else{
+    assert(await p.isVisible('#songTools'))
+    assert(await p.evaluate(()=>practice.drawerPin===''&&practice.drawerStart==='songTools'))
+   }
    await p.tap('#done')
    await p.waitForFunction('!playback.open')
-   console.log('Library, notes, mixer, pinned EQ and cursor preserved in',path)
+   console.log('Library, notes, mixer, EQ and cursor preserved in',path)
   }
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

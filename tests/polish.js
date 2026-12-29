@@ -49,7 +49,7 @@ async function run(){
   assert(await p.evaluate(()=>!editing))
   await tap('structure');await p.locator('.partName').first().tap()
   assert(await p.evaluate(()=>!editing&&cursor===0))
-  await p.tap('.trackRow:first-child .trackOptions')
+  await p.click('.trackRow:first-child .pickTrack',{button:'right'})
   assert(await p.isHidden('#capo'))
   await p.fill('#trackLabel','Lead')
   await p.tap('#trackForm .primary')
@@ -61,10 +61,10 @@ async function run(){
   await p.tap('#inkHandle');await p.waitForTimeout(260);await p.tap('#editMode');await p.waitForFunction('!playback.open')
   await p.evaluate(()=>openPad(0,5,0))
   await p.tap('[data-key="7"]')
-  await p.tap('[data-page=rhythm]');await p.tap('[data-key=len4]')
+  await p.tap('[data-key=len4]')
   await p.tap('[data-page=hands]');await p.tap('[data-key=palm]')
   await p.tap('[data-page=dynamics]');await p.tap('[data-key=vel5]')
-  await p.tap('[data-page=rhythm]')
+  await p.tap('[data-page=frets]')
   assert(await p.evaluate(()=>{
    const t=activeTrack(),id=noteId(0,0,5)
    return !pad.hidden&&selection.s===5&&t.bars[0][5][0]===7&&t.palm[id]&&t.fx[id].velocity===85&&t.fx[id].len===4

@@ -11,15 +11,15 @@ function tourStops(){
     'Pinch to zoom. Tap a colored section to jump to it. Use the pencil to change the song structure.':
     'Scroll to read and pinch to zoom. Tap the song title to find sections.'],
   [mix,'Mix the band',editing||inkMode?'Tap Done to return to the mixer. Tap a track to read its part. Swipe across it to set volume. M mutes and S solos.':
-    'Tap a track to see its part. Swipe across it to set volume. M mutes and S solos. Drag this grip to resize the mixer or tap to collapse it.'],
-  ['#edgeHandle','Open the left drawer','Swipe right from the left gold handle or tap it. In Practice, slow the tempo, turn on the metronome or add a count-in. Transpose changes playback only.','Practice'],
-  ['#edgeHandle','Follow your instrument','Display shows the notes being played on the fretboard or drum kit. Turn on Follow playback to keep your place. In Audio, adjust track EQ or sync sound and picture.','Display Audio'],
+    'Tap a track to see its part. Swipe across it for volume. Hold its name for sound, EQ, color, tuning and track transpose. M mutes and S solos.'],
+  ['#edgeHandle','Open the left drawer','Swipe right from the left gold handle or tap it. In Practice, slow the tempo, turn on the metronome or add a count-in. Transpose shifts all pitched tracks.','Practice'],
+  ['#edgeHandle','Follow your instrument','Display shows notes on the fretboard or drum kit. Turn on Follow playback to keep your place. Find Audio sync in Settings.','Display'],
   ['#edgeHandle','Repeat a tricky part','In Loop, choose Current bar or Current section. For a custom loop, tap Pick A-B and select the start and end. Speed trainer raises the tempo as you repeat.','Loop'],
   ['#inkHandle','Open the right drawer','Swipe left from the right gold handle or tap it. Switch on one mode at a time. The drawer closes and your tools replace the mixer. Tap Done to bring it back.','modes'],
   ['#inkHandle','Write on the tab','Turn on Annotation mode. Pick a pen or highlighter and a color. Write with a finger or stylus. Try circling the 7 below.','ink'],
   ['#inkHandle','Keep or hide your marks','Use two fingers to scroll or zoom while writing. Erase a stroke or undo the last change. Marks save locally per track. Turn off Show annotations to hide them without erasing.','marks'],
   ['#inkHandle','Enter a fret','Turn on Edit mode. Tap a string at the beat you want, then pick a number in Frets. Use 12-24 for higher frets. Try changing the 7 below.','fret'],
-  ['#inkHandle','Shape the note','Set length and rests in Rhythm, add bends or let ring in Techniques, and adjust volume in Dynamics. The tab stays open as you move between notes. Undo and Redo revise edits.','pages'],
+  ['#inkHandle','Shape the note','Set length and rests right below the fret numbers, add bends or let ring in Techniques, and adjust volume in Dynamics. The tab stays open as you move between notes. Undo and Redo revise edits.','pages'],
   ['#logo','Open the gold pick','Import Guitar Pro or MIDI files in Library. Find zoom and dark mode in Display. To run this guide again, open Settings and tap Quick tour.']
  ]
 }
@@ -35,7 +35,7 @@ function tourExample(kind){
   box.innerHTML=kind==='modes'?strip([icon('note')+' Edit mode',icon('pen')+' Annotation mode'],[]):
    strip([icon('rubber')+' Erase',icon('undo')+' Undo','Done'],['Done'])
  }else if(kind==='pages'){
-  box.innerHTML=strip(['Frets','Rhythm','Techniques','Dynamics'],['Rhythm','Techniques','Dynamics'])
+  box.innerHTML=strip(['Frets','Techniques','Dynamics'],['Frets'])
  }else if(kind==='fret'){
   box.innerHTML=staff+'<div class="tourKeys">'+[5,6,7,8,9].map(n=>'<button aria-pressed="'+(n===7)+'">'+n+'</button>').join('')+'</div>'
   box.querySelector('strong').setAttribute('aria-live','polite')
@@ -60,7 +60,7 @@ function tourExample(kind){
   canvas.onpointermove=e=>{if(pointer===e.pointerId)line(e,false)}
   canvas.onlostpointercapture=e=>{if(pointer===e.pointerId)pointer=null}
   box.querySelector('button').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height)
- }else box.innerHTML=strip(['Practice','Display','Audio','Loop'],kind.split(' '))
+ }else box.innerHTML=strip(['Practice','Display','Loop'],kind.split(' '))
 }
 function placeTour(){
  if(!tour.open)return

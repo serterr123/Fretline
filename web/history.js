@@ -30,7 +30,7 @@ function restoreChange(from,to){
   // Arrangement operations do not change track order. Keep the current mix.
   tracks().forEach((part,i)=>{
    const source=current.tracks?.[i]||current
-   for(const field of ['volume','mute','solo','eq','tone','metal','kitTone','kitPitch','dry','tuning','originalTuning','capo','trackName']){
+   for(const field of ['volume','mute','solo','eq','tone','metal','kitTone','kitPitch','trackShift','trackColor','dry','tuning','originalTuning','capo','trackName']){
     if(source[field]===undefined)delete part[field]
     else part[field]=source[field]
    }

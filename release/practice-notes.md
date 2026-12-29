@@ -1,5 +1,5 @@
-Fretline Gold 0.4.33 (build 58)
+Fretline Gold 0.4.34 (build 59)
 
-- The updated Quick tour covers playback, the mixer and both gold handles, including all four left drawer tabs.
-- Try drawing and changing a fret inside the guide without changing your music.
-- Tap the gold pick, then Settings and Quick tour to replay it.
+- Hold a mixer track to change its name, color, sound, live EQ, playback transpose, tuning and capo. Right-click also works on PC.
+- The left drawer keeps global transpose in Practice. Audio sync is in Settings.
+- Frets now puts the smaller fret numbers and note lengths together, with dotted notes, ties, rests and grid controls on the same page.

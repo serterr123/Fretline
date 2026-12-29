@@ -39,14 +39,20 @@
  <button id="notationToggle" role="switch" aria-checked="true"><i data-i="note"></i>Rhythm notation<span></span></button>
   <button id="miniMix" role="switch" aria-checked="false"><i data-i="minus"></i>Compact mixer rows<span></span></button>
   <button id="hideControls" role="switch" aria-checked="false"><i data-i="play"></i>Auto-hide controls<span></span></button>
-  <div class="layoutChoice"><label for="drawerStart">Open sidebar on</label><select id="drawerStart"><option value="songTools">Practice</option><option value="practiceTools">Display</option><option value="soundTools">Audio</option><option value="loopTools">Loop</option></select></div>
-  <div class="layoutChoice"><label for="drawerPin">Pin above tabs</label><select id="drawerPin"><option value="">None</option><option value="tempo">Tempo</option><option value="transpose">Transpose</option><option value="viewer">Viewer</option><option value="eq">Track EQ</option><option value="loop">A-B loop</option></select></div>
+  <div class="layoutChoice"><label for="drawerStart">Open sidebar on</label><select id="drawerStart"><option value="songTools">Practice</option><option value="practiceTools">Display</option><option value="loopTools">Loop</option></select></div>
+  <div class="layoutChoice"><label for="drawerPin">Pin above tabs</label><select id="drawerPin"><option value="">None</option><option value="tempo">Tempo</option><option value="transpose">Transpose</option><option value="viewer">Viewer</option><option value="loop">A-B loop</option></select></div>
   <div class="orientationRow"><label for="orientation">Orientation</label><select hidden id="orientation" aria-label="Screen orientation"><option value="auto">Auto-rotate</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></div>
  </section>
  <section id="appPanel" role="tabpanel" aria-labelledby="appTab" hidden>
   <button id="touchFeedback" role="switch" aria-checked="true"><i data-i="tuning"></i>Touch vibration<span></span></button>
   <button id="launchHome" role="switch" aria-checked="true"><i data-i="home"></i>Start on Home<span></span></button>
- <div class="actions"><button id="audioSetup"><i data-i="tuning"></i>Audio sync</button></div>
+    <details id="calibrate">
+    <summary>Audio sync</summary>
+    <small>Match the flash to the click. Increase the delay if you hear the click after the flash.</small>
+    <label>Visual delay <output id="delayValue"></output></label>
+    <input id="delayMs" type="range" min="0" max="450" step="5" aria-label="Visual delay in milliseconds">
+    <div class="row"><button id="syncTest">Test sync</button><i id="syncFlash"></i><button id="syncReset">Reset</button></div>
+   </details>
  <div class="tourLinks">
   <button id="replayTour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 5 2l-2 2m0 2v2"/></svg>Quick tour</button>
   <button id="shareApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.5 10.5 7-4m-7 7 7 4"/></svg>Share app</button>
@@ -87,7 +93,6 @@
   <div id="drawerTabs" class="menuTabs" role="group" aria-label="Playback settings">
    <button data-drawer="songTools" aria-pressed="true">Practice</button>
    <button data-drawer="practiceTools" aria-pressed="false">Display</button>
-   <button data-drawer="soundTools" aria-pressed="false">Audio</button>
    <button data-drawer="loopTools" aria-pressed="false">Loop</button>
   </div>
   <section class="practice" id="songTools">
@@ -127,20 +132,6 @@
    </div>
    <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
    <button id="fullScreen" class="wide">Performance mode</button>
-  </section>
-  <section class="practice" id="soundTools" hidden>
-   <button id="currentSound" class="wide">Track settings</button>
-   <div id="trackEq">
-    <div class="row"><strong id="eqName"></strong><button id="flatEq">Flat</button></div>
-    <div id="eqBands"></div>
-   </div>
-   <details id="calibrate">
-    <summary>Audio sync</summary>
-    <small>Match the flash to the click. Increase the delay if you hear the click after the flash.</small>
-    <label>Visual delay <output id="delayValue"></output></label>
-    <input id="delayMs" type="range" min="0" max="450" step="5" aria-label="Visual delay in milliseconds">
-    <div class="row"><button id="syncTest">Test sync</button><i id="syncFlash"></i><button id="syncReset">Reset</button></div>
-   </details>
   </section>
   <section class="practice" id="loopTools" hidden>
    <div class="practiceGroup">

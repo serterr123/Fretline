@@ -188,7 +188,7 @@ function paintInstrument(track,notes){
  const noteName=n=>n.dead?'×':viewerPitch(playbackPitch(track,n.pitch))
  const labelFor=n=>kind==='drums'?hitLabel(n.pitch):noteName(n)
  const names=[...new Set(notes.map(labelFor))]
- const signature=[kind,title,track.capo,track.tuning,song.transpose,w,h,...notes.map(n=>[n.pitch,n.string,n.fret,n.dead,n.strength].join('/'))].join('|')
+ const signature=[kind,title,track.capo,track.tuning,track.trackShift,song.transpose,w,h,...notes.map(n=>[n.pitch,n.string,n.fret,n.dead,n.strength].join('/'))].join('|')
  // Retrigger identical consecutive strikes without repainting sustained notes.
  if(instrumentSignature===signature&&(!playing||reduceMotion.matches||notes.every(n=>viewerMotion?.seen.has(n))))return
  instrumentSignature=signature

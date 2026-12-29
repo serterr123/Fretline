@@ -60,7 +60,7 @@ async function run(){
   await view('drums')
   assert.equal(await p.innerText('#instrumentNotes'),'')
   assert.match(await p.getAttribute('#instrumentCanvas','aria-label'),/Kick/)
-  await p.tap('.trackRow:nth-child(3) .trackOptions')
+  await p.click('.trackRow:nth-child(3) .pickTrack',{button:'right'})
   await p.selectOption('#editKit','metal')
   await p.tap('#trackForm button.primary')
   await p.waitForFunction("document.querySelector('#instrumentName').textContent==='Metal kit'")

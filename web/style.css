@@ -137,7 +137,7 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
 #clearMix{height:37px;font-size:13px;color:var(--link);padding:0 7px}
 #clearMix[hidden]{display:none}
 #trackList{overflow:auto;max-height:144px;overscroll-behavior:contain}
-.trackRow{display:grid;grid-template-columns:minmax(185px,2fr) var(--options, ) 39px 39px minmax(75px,1fr) 3fr;gap:10px;align-items:center;border-top:1px solid var(--edge);padding:1px 9px 1px 5px}
+.trackRow{display:grid;grid-template-columns:minmax(185px,2fr) 39px 39px minmax(75px,1fr) 3fr;gap:10px;align-items:center;border-top:1px solid var(--edge);padding:1px 9px 1px 5px}
 .trackRow.selected{background:var(--chip);border-radius:9px;box-shadow:inset 3px 0 var(--color)}
 .pickTrack{justify-content:flex-start;padding:0 4px;gap:6px;text-align:left;height:33px}
 .pickTrack b{font-size:12px;line-height:24px;min-width:24px;border-radius:7px;background:var(--color);color:white;text-align:center}
@@ -168,7 +168,7 @@ body{padding-bottom:calc(var(--mixHeight,50px) + 22px)}
  #focusName{font-size:12px}
  #clearMix{font-size:12px}
  #trackList{max-height:102px}
- .trackRow{grid-template-columns:minmax(0,1fr) var(--options, ) 31px 31px 14% 15%;gap:3px;padding:0 3px}
+ .trackRow{grid-template-columns:minmax(0,1fr) 31px 31px 14% 15%;gap:3px;padding:0 3px}
  .pickTrack{height:33px;gap:4px;padding:0 1px}
  .pickTrack b{font-size:11px;line-height:20px;min-width:18px;border-radius:5px}
  .pickTrack strong{font-size:12px;line-height:15px}
@@ -357,17 +357,12 @@ body:not(.editing) .beat{display:none}
 .bar.sounding .grid{background:var(--measure);border-radius:4px}
 .bar.sounding .cell.here span{background:var(--accent);color:white}
 .cell .pitchMark{pointer-events:auto}
-.trackOptions{display:none;padding:0;height:32px;color:var(--link);border-radius:7px}
-.trackOptions svg{width:16px;height:16px}
-.trackRow{--options:30px}
-.trackOptions{display:flex}
 .trackTitle{color:var(--link);font-weight:750;overflow-wrap:anywhere}
 #stringsEditor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #stringsEditor label{margin:0;color:var(--soft);font-size:12px}
 #body #stringsEditor select{font-size:14px;color:var(--ink);padding:8px 2px;margin-top:3px}
 @media(max-width:390px){
  .editing .pickTrack b{display:none}
- .trackRow{--options:28px}
  .pickTrack span{letter-spacing:-.25px}
 }
 #detach[hidden]{display:none}
@@ -652,7 +647,7 @@ body:has(#selectionBar .quickRow){padding-bottom:calc(var(--mixHeight) + 175px)}
 #partPicker [aria-pressed=true]{color:var(--link);background:var(--chip)}
 #focusName.swipeable:before{content:'‹ ›';font-weight:750;margin-right:5px;color:var(--link)}
 .compactMix .trackRow:not(.expanded){grid-template-columns:1fr 35px 35px;gap:4px;padding-block:0;height:29px}
-.compactMix .trackRow:not(.expanded) :is(.overview,.trackOptions,input,.pickTrack small){display:none}
+.compactMix .trackRow:not(.expanded) :is(.overview,input,.pickTrack small){display:none}
 .compactMix .trackRow:not(.expanded) :is(.pickTrack,.mute,.solo){height:26px}
 .compactMix .trackRow:not(.expanded) .pickTrack b{line-height:19px}
 .compactMix .pickTrack:after{content:'⌄';color:var(--soft);font-size:13px;margin-left:auto}
@@ -990,7 +985,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .cell span{letter-spacing:-.02em}
 .barHead .number{font-weight:700}
 .line:not([data-decorated]) .cell span{line-height:clamp(14px,calc(var(--height) - 4px),24px)}
-#viewerTools>label,#viewerOptions label,#calibrate label,.layoutChoice,:is(#eqBands,.trackBands) label{display:flex;align-items:center;justify-content:space-between;margin:0;gap:6px;min-height:44px;font-size:14px;font-weight:650}
+#viewerTools>label,#viewerOptions label,#calibrate label,.layoutChoice,.trackBands label{display:flex;align-items:center;justify-content:space-between;margin:0;gap:6px;min-height:44px;font-size:14px;font-weight:650}
 #viewerTools>label{font-size:15px;min-height:50px;border-top:1px solid var(--edge)}
 #viewerOptions,#calibrate{padding:0 10px 8px;background:var(--page);border-radius:12px;margin-bottom:8px}
 #viewerOptions .wide,#flatEq,#syncTest,#syncReset{color:var(--link);background:var(--chip)}
@@ -998,9 +993,9 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .layoutChoice{padding:0 10px}
 #trainerOptions label:last-of-type{grid-column:span 2}
 #eqName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;margin-right:auto}
-:is(#eqBands,.trackBands) label{display:grid;grid-template-columns:52px 1fr 54px}
-:is(#eqBands,.trackBands) output{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
-:is(#eqBands,.trackBands) input,#delayMs{width:100%;min-width:0;margin:0}
+.trackBands label{display:grid;grid-template-columns:52px 1fr 54px}
+.trackBands output{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.trackBands input,#delayMs{width:100%;min-width:0;margin:0}
 #calibrate{margin-top:8px}
 #calibrate summary{cursor:pointer;padding:12px 0 6px;font-weight:650}
 #calibrate small{color:var(--soft);display:block;line-height:1.4}
@@ -1038,7 +1033,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 @media(orientation:landscape) and (max-height:500px){
  .edgeCard{max-height:calc(100dvh - 8px)}
  .drawerTransport{margin-bottom:4px}
- #viewerTools>label,#viewerOptions label,:is(#eqBands,.trackBands) label{min-height:36px}
+ #viewerTools>label,#viewerOptions label,.trackBands label{min-height:36px}
  .player .timeline{max-width:49vw}
  #instrumentView:not([hidden]){grid-template-columns:19% 81%}
  .instrumentInfo{gap:2px}
@@ -1133,7 +1128,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 #currentSound{background:var(--chip);color:var(--link);margin:8px 0;overflow-wrap:anywhere;height:auto;min-height:42px}
 #focusName.adjusting{background:var(--chip);color:var(--link)}
 #body .trackBands input[type=range]{padding:0;border:0;min-width:0}
-#trackForm .primary{margin-bottom:16px}
+
 
 #arrange [aria-current]{background:var(--chip);color:var(--link)}
 .partName strong,.partName small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1291,10 +1286,10 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .editHead svg{width:17px;flex:none}
 #editTarget{flex:1;text-align:center;color:var(--soft);font-size:12px}
 #viewMode{font-size:14px;padding:0 10px}
-#editDock #pad{position:static;inset:auto;z-index:auto;width:100%;height:201px;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;overflow:auto;overscroll-behavior:contain}
-#editDock #pad .padTabs{grid-template-columns:.8fr 1fr 1.28fr 1fr;position:sticky;top:0;z-index:1;margin:0 0 6px}
+#editDock #pad{position:static;inset:auto;z-index:auto;width:100%;height:280px;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;overflow:auto;overscroll-behavior:contain}
+#editDock #pad .padTabs{grid-template-columns:1fr 1.2fr 1fr;position:sticky;top:0;z-index:1;margin:0 0 6px}
 #editDock #pad [data-panel]:not([hidden]){min-height:0}
-#editDock #pad .keys button{height:47px;font-size:18px}
+#editDock #pad .keys button{height:35px;font-size:15px}
 #editDock #pad .keys .alt{font-size:13px}
 #editDock #pad .keys button:disabled{opacity:.72}
 #editDock #pad :is(.techniques,.padOptions){gap:4px;margin:0 0 4px}
@@ -1308,12 +1303,11 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 @media(min-width:540px) and (max-height:500px){
  #editDock{padding-bottom:3px}
  .editHead{height:35px}
- #editDock #pad{height:114px}
+ #editDock #pad{height:153px}
  #editDock #pad .padTabs{margin-bottom:4px}
  #editDock #pad .padTabs button{height:27px}
  #editDock #pad .keys,#editDock [data-panel=hands] .techniques,#editDock #pad .velocities{grid-template-columns:repeat(8,minmax(0,1fr))}
  #editDock #pad .keys button{height:35px}
- #editDock #pad [data-panel=rhythm]:not([hidden]){display:grid;grid-template-columns:1.65fr 1fr;column-gap:5px}
  #editDock #pad [data-panel=dynamics]:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px}
  #editDock #pad .velocities{grid-area:1/1/2/3;margin:0}
  #editDock #pad :is(.techniques,.padOptions) button{font-size:11px}
@@ -1341,3 +1335,43 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
  #tourCard .tourStaff{height:45px}
  #tourCard .tourKeys button{height:34px}
 }
+
+.trackIdentity{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:12px}
+#trackForm .trackIdentity input{display:block;width:100%;height:43px;min-width:0;margin-top:5px}
+#trackColor{padding:3px;border:1px solid var(--edge);background:var(--surface);border-radius:8px;cursor:pointer}
+#trackForm small{display:block;color:var(--soft);margin:5px 0 12px}
+#trackForm summary{font-weight:650;cursor:pointer;color:var(--link);padding:12px 0}
+#trackForm .primary{margin:6px 0 0}
+#trackForm .trackBands{border-bottom:1px solid var(--edge);padding-bottom:6px}
+#editDock #pad .keys{margin-bottom:4px;grid-template-columns:repeat(8,minmax(0,1fr))}
+#editDock #pad .keys [data-key=more]{grid-column:span 2}
+#editDock #pad .keys [data-key=erase] svg{width:17px}
+#editDock #pad .lengths button{background:var(--page);border:1px solid var(--edge);font-size:12px}
+#editDock #pad .lengths [aria-pressed=true]{background:var(--accent);color:white;border-color:transparent}
+@media(min-width:540px) and (max-height:500px){
+ #editDock #pad [data-panel=frets]:not([hidden]){display:grid;grid-template-columns:1.55fr 1fr;gap:8px}
+ #editDock #pad .keys .alt{font-size:10px}
+ #editDock #pad .padOptions:not(.lengths){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #editDock #pad .padOptions b{display:none}
+}
+
+.trackPalette{display:flex;justify-content:space-between;margin:4px 0}
+.trackPalette button{padding:0;flex:1;height:36px}
+.trackPalette button:before{content:'';background:var(--swatch);width:22px;height:22px;border-radius:50%}
+.trackPalette [aria-pressed=true]:before{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+
+#trackForm #err:empty{display:none}
+#stringOptions{border-block:1px solid var(--edge);margin:8px 0 10px}
+#stringOptions[open]{padding-bottom:10px}
+@media(min-width:540px) and (max-height:500px){
+ #editDock:has(.padTabs){position:relative}
+ #editDock:has(.padTabs) .editHead{position:absolute;left:8px;width:47%;z-index:2}
+ #editDock #pad .padTabs{margin-left:49%}
+ #editDock #editTarget{font-size:0}
+ #editDock #pad .padTabs button{font-size:12px}
+}
+#trackForm .trackBands label{min-height:38px}
+#trackForm .trackPalette{margin:0}
+#trackForm small{margin:4px 0}
+#trackForm #stringOptions{margin:6px 0}
+#trackForm summary{padding:10px 0}
