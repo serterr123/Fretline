@@ -1,5 +1,6 @@
-Fretline Gold 0.4.27 (build 52)
+Fretline Gold 0.4.28 (build 53)
 
-Repeat signs now sit directly on the tablature. The opening double barline and dots mark where to start. The mirrored closing sign shows where to return, with the play count just above it. Repeat playback is unchanged.
+- More tablature fits on screen during playback. Fret numbers keep their size, and strings with techniques get extra space where needed.
+- Editing keeps its existing spacing and touch targets.
 
-On Android, open the APK and choose Update. Keep Fretline Gold installed to preserve your tabs.
+Open the APK and choose Update to keep your saved tabs.

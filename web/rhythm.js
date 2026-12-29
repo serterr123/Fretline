@@ -129,11 +129,13 @@ function techniqueRoom(fx,fret){
 function pitchRows(track,first,count,weights){
  const style=' style="--measures:'+weights+';'
  if(track.events||!track.fx)return style+'"'
- const raised=new Set(),marked=new Set()
+ const raised=new Set(),marked=new Set(),belowTie=new Set()
  let decorated=false
  for(let b=first;b<first+count&&b<track.bars.length;b++){
   const bar=track.bars[b]
-  for(const {c} of printedSlots[b])for(let s=0;s<bar.length;s++){
+  for(const {c,arcs} of printedSlots[b])for(let s=0;s<bar.length;s++){
+   // A tie curves below the fret, into the gap above the next string.
+   if(arcs?.[s]&&s+1<bar.length)belowTie.add(s+1)
    const fx=track.fx[noteId(b,c,s)]
    if(!fx)continue
    if(fx.bend||fx.arm)raised.add(s)
@@ -142,8 +144,8 @@ function pitchRows(track,first,count,weights){
   }
  }
  const attrs=decorated?'" data-decorated':'"'
- if(!raised.size&&!marked.size)return style+attrs
- const extra=s=>(raised.has(s)?' + var(--rise)':'')+(marked.has(s)?' + var(--markGap,0px)':'')
+ if(!raised.size&&!marked.size&&!belowTie.size)return style+attrs
+ const extra=s=>(raised.has(s)?' + var(--rise)':'')+(marked.has(s)?' + var(--markGap,0px)':'')+(belowTie.has(s)?' + var(--tieGap,0px)':'')
  const heights=Array.from({length:rows()},(_,s)=>'calc(var(--height)'+extra(s)+')')
  return style+'--raised:'+raised.size+';--marked:'+marked.size+';--rowSizes:'+heights.join(' ')+';--firstRise:calc(0px'+extra(0)+')'+attrs
 }

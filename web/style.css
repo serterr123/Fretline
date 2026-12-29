@@ -1204,3 +1204,14 @@ body.noteOpen{padding-bottom:max(var(--mixHeight,50px),420px)}
 .compactDots:after{content:"";position:absolute;top:calc(50% - 8px);width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 12px currentColor}
 .compactDots.openRepeat:after{left:7px}
 .compactDots.closeRepeat:after{right:7px}
+
+/* Compact reading layout. Reserve extra space only on strings with marks. */
+@media (min-height:501px), (orientation:portrait){
+ body:not(.editing) .score:not(.eventScore) .line{--height:24px;--markGap:12px;--tieGap:5px;margin-bottom:10px}
+ body:not(.editing) .score:not(.eventScore) .barHead:not(:has(.shortfall)){height:22px}
+ body:not(.editing) .score .line[data-decorated] .cell span{line-height:calc(var(--height) - 4px);transform:none}
+ body:not(.editing) .score .line[data-decorated] .articulation{top:auto;bottom:calc(50% + 10px)}
+}
+@media (max-width:680px) and (orientation:portrait){
+ body:not(.editing) .score:not(.eventScore) .line{--height:22px;margin-bottom:4px}
+}
