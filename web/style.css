@@ -456,11 +456,11 @@ body:not(.editing) .beat{display:none}
 }
 
 /* The grip sits in the string-label margin, outside the fret controls. */
-.edgeHandle{position:fixed;top:calc(36% - 44px);left:0;width:22px;height:88px;padding:0;justify-content:flex-start;background:none;z-index:5;touch-action:pan-y;cursor:e-resize}
-.edgeHandle:before{content:'';width:11px;height:68px;border-radius:0 9px 9px 0;background:#ffca58;box-shadow:0 0 0 1px #593906,1px 2px 4px #19121a38}
-.edgeHandle:after{content:'';position:absolute;left:1px;width:5px;height:5px;border:solid #2b2030;border-width:2px 2px 0 0;transform:rotate(45deg)}
-.edgeHandle:active{transform:none}
-.edgeHandle:hover:before,.edgeHandle:focus-visible:before{background:#ffe5a0}
+#edgeHandle{position:fixed;top:calc(36% - 44px);left:0;width:22px;height:88px;padding:0;justify-content:flex-start;background:none;z-index:5;touch-action:pan-y;cursor:e-resize}
+#edgeHandle:before{content:'';width:11px;height:68px;border-radius:0 9px 9px 0;background:#ffca58;box-shadow:0 0 0 1px #593906,1px 2px 4px #19121a38}
+#edgeHandle:after{content:'';position:absolute;left:1px;width:5px;height:5px;border:solid #2b2030;border-width:2px 2px 0 0;transform:rotate(45deg)}
+#edgeHandle:active{transform:none}
+#edgeHandle:hover:before,#edgeHandle:focus-visible:before{background:#ffe5a0}
 #playback{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;border:0;border-radius:0;margin:0;box-shadow:none;background:transparent;overscroll-behavior:contain}
 #playback::before{content:'';position:absolute;inset:0;pointer-events:none;background:rgb(4 6 22 / .58);opacity:var(--open,0);transition:opacity .17s;will-change:opacity}
 #playback[open]{display:flex;align-items:center}
@@ -526,7 +526,7 @@ body:not(.editing) .beat{display:none}
 #mixResize:hover:after,#mixResize:focus-visible:after{background:var(--link)}
 #mixResize.grabbing:after{background:var(--link);width:72%;height:8px}
 #mixResize.grabbing:before{background:var(--chip);border-color:var(--link)}
-.edgeHandle[aria-expanded=true]{opacity:0}
+#edgeHandle[aria-expanded=true]{opacity:0}
 .incomplete .number{color:var(--surface);background:var(--danger)}
 .incomplete .grid:before,.incomplete .bar:last-child .grid:after{background:var(--danger)}
 .incomplete .string{background:color-mix(in srgb,var(--danger) 58%,var(--surface))}
@@ -1040,7 +1040,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
  #viewerReadout strong{display:block;color:var(--gold);font-size:clamp(16px,5vw,25px);margin-top:5px}
 }
 .instrumentOnly.fullSheet.withInstrument #floating{bottom:max(8px,env(safe-area-inset-bottom));z-index:8}
-.instrumentOnly .edgeHandle{z-index:8}
+.instrumentOnly #edgeHandle{z-index:8}
 .instrumentOnly #loopFlag:not([hidden]){bottom:68px;z-index:8}
 .quietPlayer:not(.fullSheet) .player,.quietPlayer.fullSheet #floating{opacity:0;pointer-events:none}
 .quietPlayer:not(.fullSheet) .player{transform:translateY(-100%)}
@@ -1182,22 +1182,4 @@ body.noteOpen{padding-bottom:max(var(--mixHeight,50px),420px)}
 @media(max-height:500px){
  #pad .keys button,#pad .lengths button,#pad .techniques button,#pad .padTabs button{height:31px}
  #pad .keys .alt{font-size:11px;white-space:nowrap}
-}
-
-/* Mirror the existing thumb grip. Both sides use one transform per frame. */
-#quickHandle{left:auto;right:0;cursor:w-resize;justify-content:flex-end}
-#quickHandle:before{border-radius:9px 0 0 9px}
-#quickHandle:after{left:auto;right:1px;transform:rotate(225deg)}
-#playback.quickMode{justify-content:flex-end}
-.quickMode .edgeCard{margin:0 7px 0 0;transform:translateX(calc((1 - var(--open,0)) * (100% + 24px)))}
-.quickMode .edgeCard:after{left:4px;right:auto}
-.quickMode .drawerTitle{box-shadow:inset -4px 0 var(--gold)}
-#quickZoom #zoomControl{margin:10px 0}
-#quickZoom #zoomControl button{height:38px}
-#quickLoop{margin-bottom:8px;color:var(--link);background:var(--chip);font-size:15px}
-#practiceTools>label:not([hidden]),#practiceTools #viewerTools>label{min-height:46px}
-#practiceTools #fullScreen{margin:4px 0 6px}
-@media(max-height:500px){
- #practiceTools>label:not([hidden]),#practiceTools #viewerTools>label{min-height:39px}
- #quickZoom #zoomControl{margin:4px 0}
 }

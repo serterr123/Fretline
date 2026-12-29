@@ -47,7 +47,7 @@ function updatePractice(){
  const volume=$('#clickVolume')
  volume.value=practice.volume
  volume.style.setProperty('--progress',practice.volume+'%')
- $('#quickClick').checked=$('#clickOn').checked=practice.click
+ $('#clickOn').checked=practice.click
  $('.volumeRow').hidden=!practice.click
  $('#followPlay').checked=practice.follow
  for(const button of playback.querySelectorAll('[data-bars]'))
@@ -61,35 +61,17 @@ function drawerProgress(progress,dragging=false){
  playback.classList.toggle('dragging',dragging)
  playback.style.setProperty('--open',Math.min(1,Math.max(0,progress)))
 }
-// Share the transport, modal and gesture handling. The right edge has no tabs.
-function quickLayout(right){
- playback.classList.toggle('quickMode',right)
- $('#playbackTitle').textContent=right?'Quick actions':'Playback'
- $('#done').setAttribute('aria-label',right?'Close quick actions':'Close playback controls')
- $('#practiceTools').hidden=!right
- $('#drawerTabs').hidden=$('#pinnedTool').hidden=right
- if(right){
-  $('#quickZoom').append($('#zoomControl'))
-  $('#quickDark').checked=document.documentElement.classList.contains('dark')
-  if(practice.drawerPin==='viewer')$('#practiceTools .followRow').before($('#viewerTools'))
-  $('#quickLoop').textContent=ab?'Clear loop':sectionStarts.length?'Loop current section':'Loop current bar'
- }else{
-  $('#layoutPanel').prepend($('#zoomControl'))
-  if(practice.drawerPin==='viewer')$('#pinnedTool').append($('#viewerTools'))
- }
-}
-function practicePanel(dragging=false,right=false){
+function practicePanel(dragging=false){
  if(playback.open||modal.open)return
  closePad()
  showRate();updatePractice();showPitch()
  showEq()
  $('#loopSection').hidden=!sectionStarts.length
- quickLayout(right)
- drawerPage(right?null:practice.drawerStart||'songTools')
+ drawerPage(practice.drawerStart||'songTools')
  drawerProgress(0,true)
  playback.showModal()
  $('.edgeCard').scrollTop=0
- $(right?'#quickHandle':'#edgeHandle').setAttribute('aria-expanded','true')
+ $('#edgeHandle').setAttribute('aria-expanded','true')
  syncTransport()
  if(!dragging){
   playback.offsetWidth
@@ -146,18 +128,10 @@ function initDrawer(){
    showPitch();saveControls()
    if(practice.viewer)instrumentAt(cursor)
   }
- const edge=$('#edgeHandle'),quick=$('#quickHandle'),card=$('.edgeCard')
- $('#quickDark').onchange=()=>$('#theme').click()
- $('#quickClick').onchange=()=>$('#clickOn').click()
- $('#quickLoop').onclick=()=>{
-  const running=playing
-  if(ab){clearLoop();closePlayback()}
-  else $(sectionStarts.length?'#loopSection':'#oneBar').click()
-  if(running)start(false)
- }
+ const edge=$('#edgeHandle'),card=$('.edgeCard')
  const threshold=34
  function tick(d,e){
-  if(d.ticked||(e.clientX-d.x)*d.direction*(d.opening?1:-1)<=threshold)return
+  if(d.ticked||(e.clientX-d.x)*(d.opening?1:-1)<=threshold)return
   d.ticked=true
   touchTick(e)
  }
@@ -198,8 +172,6 @@ function initDrawer(){
   stopSyncTest();wakeControls()
   clearTimeout(drawerTimer);drawerTimer=0;drawerDrag=null
   edge.setAttribute('aria-expanded','false')
-  quick.setAttribute('aria-expanded','false')
-  if(!playback.open&&playback.classList.contains('quickMode'))quickLayout(false)
   if(tempoDirty){
    tempoDirty=false;recentLayouts.clear();saveControls()
    // Only the tempo labels need refreshing. Keep the current scroll position.
@@ -212,30 +184,27 @@ function initDrawer(){
   }
  }
  let suppressClick=false
- for(const handle of [edge,quick]){
-  handle.onclick=e=>{if(!suppressClick||!e.detail){touchTick(e);practicePanel(false,handle===quick)}}
-  handle.onpointerdown=e=>begin(e,true)
- }
+ edge.onclick=e=>{if(!suppressClick){touchTick(e);practicePanel()}}
  playback.onclick=e=>{if(e.target===playback&&!suppressClick)closePlayback()}
  function begin(e,opening){
   if(e.button!==0||!e.isPrimary||drawerTimer)return
   suppressClick=false
   if(!opening&&e.target.closest('input,button,label,select,summary'))return
-  const right=opening?e.currentTarget===quick:playback.classList.contains('quickMode')
-  drawerDrag={direction:right?-1:1,id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false,frame:null}
+  drawerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false,frame:null}
  }
+ edge.onpointerdown=e=>begin(e,true)
  playback.onpointerdown=e=>begin(e,false)
  document.addEventListener('pointermove',e=>{
   const d=drawerDrag
   if(!d||d.id!==e.pointerId)return
-  const dx=(e.clientX-d.x)*d.direction,dy=e.clientY-d.y
+  const dx=e.clientX-d.x,dy=e.clientY-d.y
   if(!d.moving){
    if(Math.max(Math.abs(dx),Math.abs(dy))<6)return
    if(Math.abs(dy)>Math.abs(dx)||d.opening!==(dx>0)){
     drawerDrag=null;return
    }
    d.moving=true
-   if(d.opening)practicePanel(true,d.direction<0)
+   if(d.opening)practicePanel(true)
    d.width=card.offsetWidth
    playback.setPointerCapture(e.pointerId)
   }
@@ -254,7 +223,7 @@ function initDrawer(){
   suppressClick=true
   setTimeout(()=>suppressClick=false,250)
   if(d.frame!==null)cancelAnimationFrame(d.frame)
-  const moved=e.type==='pointerup'&&(e.clientX-d.x)*d.direction*(d.opening?1:-1)>threshold
+  const moved=e.type==='pointerup'&&(e.clientX-d.x)*(d.opening?1:-1)>threshold
   if(moved)tick(d,e)
   if(d.opening===moved)drawerProgress(1)
   else closePlayback()
@@ -342,7 +311,6 @@ function initDesk(){
   if(tools[value])$('#pinnedTool').append(tools[value])
   $('#trackEq').hidden=value!=='eq'
  }
- if(practice.drawerStart==='practiceTools')practice.drawerStart='songTools'
  pin.value=practice.drawerPin||'';home.value=practice.drawerStart||'songTools'
  pinTool(pin.value)
  pin.onchange=()=>{pinTool(pin.value);practice.drawerPin=pin.value;storePractice()}

@@ -1,6 +1,6 @@
-Fretline Gold 0.4.25 (build 50)
+Fretline Gold 0.4.26 (build 51)
 
-- Repeat starts and ends now use dotted double barlines. The closing sign shows how many times to play the passage.
-- Drag the right handle for Quick actions including zoom, loop, metronome and dark mode. Playback controls remain on the left.
+- Removed the right-side Quick actions handle. The left sidebar is back to the 0.4.23 layout, including the Display tab.
+- Kept the dotted repeat barlines and play counts from 0.4.25.
 
 On Android, open the APK and choose Update. Keep Fretline Gold installed to preserve your tabs.
