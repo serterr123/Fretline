@@ -39,7 +39,7 @@
  <button id="notationToggle" role="switch" aria-checked="true"><i data-i="note"></i>Rhythm notation<span></span></button>
   <button id="miniMix" role="switch" aria-checked="false"><i data-i="minus"></i>Compact mixer rows<span></span></button>
   <button id="hideControls" role="switch" aria-checked="false"><i data-i="play"></i>Auto-hide controls<span></span></button>
-  <div class="layoutChoice"><label for="drawerStart">Open sidebar on</label><select id="drawerStart"><option value="songTools">Practice</option><option value="practiceTools">Display</option><option value="soundTools">Audio</option><option value="loopTools">Loop</option></select></div>
+  <div class="layoutChoice"><label for="drawerStart">Left sidebar</label><select id="drawerStart"><option value="songTools">Practice</option><option value="soundTools">Audio</option><option value="loopTools">Loop</option></select></div>
   <div class="layoutChoice"><label for="drawerPin">Pin above tabs</label><select id="drawerPin"><option value="">None</option><option value="tempo">Tempo</option><option value="transpose">Transpose</option><option value="viewer">Viewer</option><option value="eq">Track EQ</option><option value="loop">A-B loop</option></select></div>
   <div class="orientationRow"><label for="orientation">Orientation</label><select hidden id="orientation" aria-label="Screen orientation"><option value="auto">Auto-rotate</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></div>
  </section>
@@ -64,7 +64,8 @@
  </div>
 </dialog>
 <input type="file" id="file" accept=".mid,.midi,.gp3,.gp4,.gp5,.gpx,.gp,.gp6,.gp7,.gp8,audio/midi,audio/x-midi" hidden>
-<button id="edgeHandle" aria-label="Playback controls" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
+<button id="quickHandle" class="edgeHandle" aria-label="Quick actions" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
+<button class="edgeHandle" id="edgeHandle" aria-label="Playback controls" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
 <dialog id="playback" aria-labelledby="playbackTitle">
  <div class="edgeCard">
   <div class="drawerTitle"><h2 id="playbackTitle">Playback</h2><button class="square" id="done" aria-label="Close playback controls"><i data-i="close"></i></button></div>
@@ -76,7 +77,6 @@
   <div id="pinnedTool" class="practice"></div>
   <div id="drawerTabs" class="menuTabs" role="group" aria-label="Playback settings">
    <button data-drawer="songTools" aria-pressed="true">Practice</button>
-   <button data-drawer="practiceTools" aria-pressed="false">Display</button>
    <button data-drawer="soundTools" aria-pressed="false">Audio</button>
    <button data-drawer="loopTools" aria-pressed="false">Loop</button>
   </div>
@@ -108,6 +108,9 @@
    </div>
   </section>
   <section class="practice" id="practiceTools" hidden>
+   <div id="quickZoom"></div>
+   <button id="quickLoop" class="wide"></button>
+   <label>Metronome<input id="quickClick" role="switch" type="checkbox"></label>
    <div id="viewerTools">
    <label class="clickRow">Instrument viewer<input id="showInstrument" role="switch" type="checkbox" aria-controls="instrumentView"></label>
    <div id="viewerOptions" hidden>
@@ -116,6 +119,7 @@
    </div>
    </div>
    <label class="followRow">Follow playback<input id="followPlay" role="switch" type="checkbox"></label>
+   <label>Dark mode<input id="quickDark" role="switch" type="checkbox"></label>
    <button id="fullScreen" class="wide">Performance mode</button>
   </section>
   <section class="practice" id="soundTools" hidden>

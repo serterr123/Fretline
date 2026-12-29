@@ -82,6 +82,13 @@ function bpmAt(position){
  const {ticks,rates}=timeline()
  return 60/((song.div||2)*rates[indexAt(ticks,position)])
 }
+// Draw repeat barlines without relying on music fonts in Android WebView.
+function repeatBarline(close,label){
+ return '<svg role="img" aria-label="'+label+'" width="12" height="16" viewBox="0 0 12 16" style="vertical-align:middle" fill="currentColor">'+
+  '<g'+(close?' transform="translate(12 0) scale(-1 1)"':'')+'>'+
+  '<path d="M0 0h3v16H0zM5 0h1.25v16H5z"/>'+
+  '<circle cx="9.5" cy="5" r="1.6"/><circle cx="9.5" cy="11" r="1.6"/></g></svg>'
+}
 function repeatBadge(block){
  const marks=[],bar=barOfBlock(block),at=blockStart(block)
  let ending=''
@@ -100,8 +107,8 @@ function repeatBadge(block){
   marks.push(values.join('→')+' BPM')
  }
  for(const [a,b,n] of song.repeats||[]){
-  if(block===firstBlock(a))marks.push('↻')
-  if(bar===b)marks.push('↶ '+(a+1)+' ×'+n)
+  if(block===firstBlock(a))marks.push(repeatBarline(false,'Repeat start'))
+  if(bar===b)marks.push(repeatBarline(true,'Repeat from bar '+(a+1))+' ×'+n)
  }
  return ending+(marks.length?'<span class="repeatBadge">'+marks.join(' · ')+'</span>':'')
 }

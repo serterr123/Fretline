@@ -1,8 +1,8 @@
 # Fretline
 
-## Fretline 0.4.23 (build 48) - Gold pick
+## Fretline 0.4.25 (build 50) - Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.23/Fretline-0.4.23.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.23/Fretline-0.4.23.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.25/Fretline-0.4.25.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.25/Fretline-0.4.25.html)
 
 Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Settings > Import from purple pick** in the new app for transfer instructions.
 
@@ -47,7 +47,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.23.
+The hosted preview below may run an older version. The download links above are for 0.4.25.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → App → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → App → Share app** to send the same public link without including your songs.
 
