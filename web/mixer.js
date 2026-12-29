@@ -511,7 +511,9 @@ function switchPart(i){
  const all=tracks()
  if(!all[i]||i===(song.selected||0))return
  stopPreview();closePad();clearSelection();clip=null
+ if(inkMode)finishInk(false)
  song.selected=i
+ if(inkMode)refreshInkTools()
  if(playback.open)showEq()
  draw(false,false,true);refreshMix();showCursor(cursor,true);saveControls()
 }

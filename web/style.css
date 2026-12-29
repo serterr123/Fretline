@@ -456,11 +456,11 @@ body:not(.editing) .beat{display:none}
 }
 
 /* The grip sits in the string-label margin, outside the fret controls. */
-#edgeHandle{position:fixed;top:calc(36% - 44px);left:0;width:22px;height:88px;padding:0;justify-content:flex-start;background:none;z-index:5;touch-action:pan-y;cursor:e-resize}
-#edgeHandle:before{content:'';width:11px;height:68px;border-radius:0 9px 9px 0;background:#ffca58;box-shadow:0 0 0 1px #593906,1px 2px 4px #19121a38}
-#edgeHandle:after{content:'';position:absolute;left:1px;width:5px;height:5px;border:solid #2b2030;border-width:2px 2px 0 0;transform:rotate(45deg)}
-#edgeHandle:active{transform:none}
-#edgeHandle:hover:before,#edgeHandle:focus-visible:before{background:#ffe5a0}
+.edgeHandle{position:fixed;top:calc(28% - 44px);left:0;width:22px;height:88px;padding:0;justify-content:flex-start;background:none;z-index:5;touch-action:none;cursor:e-resize}
+.edgeHandle:before{content:'';width:11px;height:68px;border-radius:0 9px 9px 0;background:#ffca58;box-shadow:0 0 0 1px #593906,1px 2px 4px #19121a38}
+.edgeHandle:after{content:'';position:absolute;left:1px;width:5px;height:5px;border:solid #2b2030;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.edgeHandle:active{transform:none}
+.edgeHandle:hover:before,.edgeHandle:focus-visible:before{background:#ffe5a0}
 #playback{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;border:0;border-radius:0;margin:0;box-shadow:none;background:transparent;overscroll-behavior:contain}
 #playback::before{content:'';position:absolute;inset:0;pointer-events:none;background:rgb(4 6 22 / .58);opacity:var(--open,0);transition:opacity .17s;will-change:opacity}
 #playback[open]{display:flex;align-items:center}
@@ -526,7 +526,7 @@ body:not(.editing) .beat{display:none}
 #mixResize:hover:after,#mixResize:focus-visible:after{background:var(--link)}
 #mixResize.grabbing:after{background:var(--link);width:72%;height:8px}
 #mixResize.grabbing:before{background:var(--chip);border-color:var(--link)}
-#edgeHandle[aria-expanded=true]{opacity:0}
+.edgeHandle[aria-expanded=true]{opacity:0}
 .incomplete .number{color:var(--surface);background:var(--danger)}
 .incomplete .grid:before,.incomplete .bar:last-child .grid:after{background:var(--danger)}
 .incomplete .string{background:color-mix(in srgb,var(--danger) 58%,var(--surface))}
@@ -1040,7 +1040,7 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
  #viewerReadout strong{display:block;color:var(--gold);font-size:clamp(16px,5vw,25px);margin-top:5px}
 }
 .instrumentOnly.fullSheet.withInstrument #floating{bottom:max(8px,env(safe-area-inset-bottom));z-index:8}
-.instrumentOnly #edgeHandle{z-index:8}
+.instrumentOnly .edgeHandle{z-index:8}
 .instrumentOnly #loopFlag:not([hidden]){bottom:68px;z-index:8}
 .quietPlayer:not(.fullSheet) .player,.quietPlayer.fullSheet #floating{opacity:0;pointer-events:none}
 .quietPlayer:not(.fullSheet) .player{transform:translateY(-100%)}
@@ -1242,3 +1242,53 @@ body.noteOpen{padding-bottom:max(var(--mixHeight,50px),420px)}
 #score .cell.hasSlur .articulation{top:auto;bottom:calc(50% + 23px)}
 #score .cell.hasSlur .pitchMark{bottom:calc(50% + 23px)}
 #score .cell.hasSlur:has(.articulation) .pitchMark{bottom:calc(50% + 36px)}
+
+/* Side handles and the annotation drawer share the playback gesture. */
+#inkHandle{left:auto;right:0;justify-content:flex-end;cursor:w-resize}
+#inkHandle:before{border-radius:9px 0 0 9px}
+#inkHandle:after{left:auto;right:1px;transform:rotate(225deg)}
+.instrumentOnly #inkHandle{display:none}
+#playback.inkSide{justify-content:flex-end}
+.inkSide .edgeCard{margin:0 7px 0 0;transform:translateX(calc((1 - var(--open,0)) * (100% + 24px)))}
+.inkSide .edgeCard:after{right:auto;left:4px}
+.inkSide .edgeCard>:not(#inkPanel){display:none!important}
+#inkPanel .drawerTitle{box-shadow:inset -4px 0 var(--gold)}
+.inkSwitch{display:flex;width:100%;height:48px;justify-content:flex-start;padding:0 10px;font-size:15px;gap:8px}
+.inkSwitch span{margin-left:auto;border-radius:20px;padding:3px;width:42px;background:#777e87}
+.inkSwitch span:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white;transition:transform .15s}
+.inkSwitch[aria-checked=true] span{background:var(--gold)}
+.inkSwitch[aria-checked=true] span:before{transform:translateX(18px);background:#292217}
+#inkSwitch[aria-checked=true]{background:var(--chip);color:var(--link)}
+#inkPanel p{color:var(--soft);font-size:14px;line-height:1.45;margin:6px 10px 12px}
+#inkVisible{border-top:1px solid var(--edge);border-radius:0;font-size:14px}
+.inking #mixer .mixWrap,.inking .help,.hideInk .inkLayer{display:none!important}
+.inking #mixer{padding-top:0}
+#inkTools:not([hidden]){display:flex;align-items:center;justify-content:center;gap:clamp(1px,1vw,10px);padding:7px 4px;max-width:560px;margin:auto}
+#inkTools button{height:42px;flex:0 1 44px;min-width:0;padding:0;border-radius:10px}
+#inkTools #inkDone{flex:0 0 auto;padding:0 12px;margin-left:3px}
+#inkTools button[data-ink][aria-pressed=true]{background:var(--chip);color:var(--link);box-shadow:inset 0 0 0 1.5px var(--gold)}
+#inkTools button[data-color]{flex-basis:34px}
+#inkTools [data-color]:before{content:'';width:20px;height:20px;border-radius:50%;background:var(--stroke)}
+#inkTools [data-color][aria-pressed=true]:before{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+[data-color=blue],.inkLayer .blue{--stroke:#1855e8}
+[data-color=red],.inkLayer .red{--stroke:#e72d39}
+[data-color=gold],.inkLayer .gold{--stroke:#f2b408}
+.dark :is([data-color=blue],.inkLayer .blue){--stroke:#76baff}
+.dark :is([data-color=red],.inkLayer .red){--stroke:#ff7880}
+#score .measure{position:relative}
+.measure>.inkLayer{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
+.inkLayer path{fill:none;stroke:var(--stroke);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.inkLayer .highlight{opacity:.35;stroke-width:14}
+.inking #score,.inking #score :is(.line,.measure,.cell,button){touch-action:none;user-select:none;cursor:crosshair}
+@media(max-height:500px){
+ .edgeHandle{top:calc(max(28%,85px) - 44px)}
+ #inkTools:not([hidden]){padding-block:3px}
+ #inkTools button{height:35px}
+}
+
+/* Capture strokes over stems and triplets, below the string grid. */
+.inking .line.hasRhythm .measure:after{content:'';position:absolute;inset:100% 0 auto;height:18px}
+.inking .line.hasTuplet .measure:after{height:29px}
+.inking.noRhythm .line.hasRhythm .measure:after{height:5px}
+.inking .line .strings{z-index:5}
+.inking #inkHandle:before{background:#ffdf92}

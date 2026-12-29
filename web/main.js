@@ -1,6 +1,8 @@
 'use strict'
 const $=q=>document.querySelector(q)
 const paths={
+ marker:'M16 3 21 8 11 18 6 13Z M7 14 4 17 7 20 10 17 M3 22H21',
+ rubber:'M3 14 14 3 21 10 11 20H9Z M7 10 15 18 M11 20H21',
  home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
  moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',
  folder:'M3 19V5h7l2 3h9v11H3Z',
@@ -77,6 +79,7 @@ function modeControls(){
   editing?'Hold a fret and choose Note. Tap more frets or drag your selection.':'Tap to seek. Double-tap to play. Hold and drag across bars to loop.'
 }
 function setEditing(on){
+ if(on&&inkMode)setInk(false)
  if(editing===on)return
  if(!on)stopPreview()
  clip=null
@@ -640,6 +643,7 @@ function dialog(title,content,keepPlaying=false){
 }
 modal.addEventListener('click',e=>{if(!importSaving&&e.target===modal){const a=modal.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)modal.close()}})
 function selectSong(i,alreadySaved=false){
+ if(inkMode)setInk(false)
  rememberPosition();clearSelection();clip=null;clearLoop()
  closePad();editing=false
  edited=false;library.active=i;song=library.songs[i];historyStack=[];redoStack=[];previousMix=null;cursor=0;elapsedStep=0
@@ -730,6 +734,7 @@ $('#library').onclick=()=>{
 }
 document.addEventListener('keydown',e=>{
  if(!song||home.open||tour.open||playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
+ if(inkMode&&e.key==='Escape'){setInk(false);return}
  if(e.key==='Escape'){closePad();cancelRange();return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(!editing)return
@@ -759,6 +764,7 @@ function startEditor(){
  initReading()
  initDrawer()
  initInstrument()
+ initInk()
  initZoom()
  initRehearsal()
  initSelection()

@@ -61,9 +61,12 @@ function drawerProgress(progress,dragging=false){
  playback.classList.toggle('dragging',dragging)
  playback.style.setProperty('--open',Math.min(1,Math.max(0,progress)))
 }
-function practicePanel(dragging=false){
+function practicePanel(dragging=false,right=false){
  if(playback.open||modal.open)return
  closePad()
+ playback.classList.toggle('inkSide',right)
+ $('#inkPanel').hidden=!right
+ playback.setAttribute('aria-labelledby',right?'inkTitle':'playbackTitle')
  showRate();updatePractice();showPitch()
  showEq()
  $('#loopSection').hidden=!sectionStarts.length
@@ -71,7 +74,7 @@ function practicePanel(dragging=false){
  drawerProgress(0,true)
  playback.showModal()
  $('.edgeCard').scrollTop=0
- $('#edgeHandle').setAttribute('aria-expanded','true')
+ $(right?'#inkHandle':'#edgeHandle').setAttribute('aria-expanded','true')
  syncTransport()
  if(!dragging){
   playback.offsetWidth
@@ -131,7 +134,7 @@ function initDrawer(){
  const edge=$('#edgeHandle'),card=$('.edgeCard')
  const threshold=34
  function tick(d,e){
-  if(d.ticked||(e.clientX-d.x)*(d.opening?1:-1)<=threshold)return
+  if(d.ticked||(e.clientX-d.x)*d.direction*(d.opening?1:-1)<=threshold)return
   d.ticked=true
   touchTick(e)
  }
@@ -172,6 +175,7 @@ function initDrawer(){
   stopSyncTest();wakeControls()
   clearTimeout(drawerTimer);drawerTimer=0;drawerDrag=null
   edge.setAttribute('aria-expanded','false')
+  $('#inkHandle').setAttribute('aria-expanded','false')
   if(tempoDirty){
    tempoDirty=false;recentLayouts.clear();saveControls()
    // Only the tempo labels need refreshing. Keep the current scroll position.
@@ -184,27 +188,32 @@ function initDrawer(){
   }
  }
  let suppressClick=false
- edge.onclick=e=>{if(!suppressClick){touchTick(e);practicePanel()}}
+ for(const handle of [edge,$('#inkHandle')]){
+  handle.onclick=e=>{if(!suppressClick||!e.detail){touchTick(e);practicePanel(false,handle!==edge)}}
+  handle.onpointerdown=e=>begin(e,true)
+  // Prevent a fast edge swipe from consuming the next tap as a fling stop.
+  handle.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+ }
  playback.onclick=e=>{if(e.target===playback&&!suppressClick)closePlayback()}
  function begin(e,opening){
   if(e.button!==0||!e.isPrimary||drawerTimer)return
   suppressClick=false
   if(!opening&&e.target.closest('input,button,label,select,summary'))return
-  drawerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false,frame:null}
+  const right=opening?e.currentTarget!==edge:playback.classList.contains('inkSide')
+  drawerDrag={direction:right?-1:1,id:e.pointerId,x:e.clientX,y:e.clientY,opening,moving:false,frame:null}
  }
- edge.onpointerdown=e=>begin(e,true)
  playback.onpointerdown=e=>begin(e,false)
  document.addEventListener('pointermove',e=>{
   const d=drawerDrag
   if(!d||d.id!==e.pointerId)return
-  const dx=e.clientX-d.x,dy=e.clientY-d.y
+  const dx=(e.clientX-d.x)*d.direction,dy=e.clientY-d.y
   if(!d.moving){
    if(Math.max(Math.abs(dx),Math.abs(dy))<6)return
    if(Math.abs(dy)>Math.abs(dx)||d.opening!==(dx>0)){
     drawerDrag=null;return
    }
    d.moving=true
-   if(d.opening)practicePanel(true)
+   if(d.opening)practicePanel(true,d.direction<0)
    d.width=card.offsetWidth
    playback.setPointerCapture(e.pointerId)
   }
@@ -223,7 +232,7 @@ function initDrawer(){
   suppressClick=true
   setTimeout(()=>suppressClick=false,250)
   if(d.frame!==null)cancelAnimationFrame(d.frame)
-  const moved=e.type==='pointerup'&&(e.clientX-d.x)*(d.opening?1:-1)>threshold
+  const moved=e.type==='pointerup'&&(e.clientX-d.x)*d.direction*(d.opening?1:-1)>threshold
   if(moved)tick(d,e)
   if(d.opening===moved)drawerProgress(1)
   else closePlayback()

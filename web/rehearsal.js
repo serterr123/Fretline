@@ -95,6 +95,7 @@ function instrumentOnly(on){
  instrumentSignature='';queueInstrument()
 }
 function setFull(on){
+ if(on&&inkMode)setInk(false)
  if(!on&&document.body.classList.contains('instrumentOnly')){
   document.body.classList.remove('instrumentOnly')
   $('#bigViewer').textContent='Fullscreen instrument'

@@ -28,6 +28,7 @@ function fillLine(line,refresh=false){
    grid.cellsHTML=cells
   }
  }
+ paintInkLine(line)
  line.ready=true
  if(currentBar&&line.contains(currentBar))paintCursor(currentBar.firstElementChild,cursorMark.slotRef)
  if(picked?.note)paintSelection()
@@ -40,6 +41,7 @@ function releaseLine(line){
   grid.replaceChildren()
   grid.cellsHTML=null;grid.layoutBlock=null;grid.style.gridTemplateColumns=''
  }
+ line.querySelectorAll('.inkLayer').forEach(el=>el.remove())
  line.ready=false
 }
 const lineObserver=new IntersectionObserver(entries=>{
@@ -176,7 +178,7 @@ function initReading(){
   touch=e.touches.length===1?e.touches[0]:null
  },{passive:true})
  score.addEventListener('touchmove',e=>{
-  if(!touch||e.touches.length!==1)return
+  if(inkMode||!touch||e.touches.length!==1)return
   const p=e.touches[0]
   if(Math.abs(p.clientY-touch.clientY)>12)browseSheet()
  },{passive:true})

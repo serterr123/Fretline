@@ -64,9 +64,16 @@
  </div>
 </dialog>
 <input type="file" id="file" accept=".mid,.midi,.gp3,.gp4,.gp5,.gpx,.gp,.gp6,.gp7,.gp8,audio/midi,audio/x-midi" hidden>
-<button id="edgeHandle" aria-label="Playback controls" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
+<button class="edgeHandle" id="inkHandle" aria-label="Annotations" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
+<button class="edgeHandle" id="edgeHandle" aria-label="Playback controls" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
 <dialog id="playback" aria-labelledby="playbackTitle">
  <div class="edgeCard">
+  <section id="inkPanel" hidden>
+   <div class="drawerTitle"><h2 id="inkTitle">Annotations</h2><button class="square" id="inkClose" aria-label="Close annotations"><i data-i="close"></i></button></div>
+   <button id="inkSwitch" class="inkSwitch" role="switch" aria-checked="false"><i data-i="pen"></i>Annotation mode<span></span></button>
+   <p>Write on the current track. Use two fingers to scroll or zoom.</p>
+   <button id="inkVisible" class="inkSwitch" role="switch" aria-checked="true">Show annotations<span></span></button>
+  </section>
   <div class="drawerTitle"><h2 id="playbackTitle">Playback</h2><button class="square" id="done" aria-label="Close playback controls"><i data-i="close"></i></button></div>
   <div class="drawerTransport">
    <button id="sidePlay" class="primary" aria-label="Play"></button>
@@ -174,6 +181,16 @@
  <div class="help"><i data-i="cursor"></i><span id="hint">Scroll to read. Choose Edit to change notes.</span></div>
 </main>
 <aside id="mixer" aria-label="Instrument mixer">
+ <div id="inkTools" role="toolbar" aria-label="Drawing tools" hidden>
+  <button data-ink="pen" aria-label="Pen" title="Pen"><i data-i="pen"></i></button>
+  <button data-ink="marker" aria-label="Highlighter" title="Highlighter"><i data-i="marker"></i></button>
+  <button data-ink="eraser" aria-label="Erase stroke" title="Erase stroke"><i data-i="rubber"></i></button>
+  <button id="inkUndo" aria-label="Undo annotation" title="Undo annotation" disabled><i data-i="undo"></i></button>
+  <button data-color="blue" aria-label="Blue" title="Blue"></button>
+  <button data-color="red" aria-label="Red" title="Red"></button>
+  <button data-color="gold" aria-label="Gold" title="Gold"></button>
+  <button id="inkDone" class="primary">Done</button>
+ </div>
  <div class="mixWrap">
   <div class="mixHead">
    <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" title="Drag to resize or tap to toggle tracks" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>

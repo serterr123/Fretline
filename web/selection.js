@@ -161,7 +161,7 @@ function pasteAt(p){
 // Store positions relative to a written bar, so metadata moves with the frets.
 function packBar(track,i){
  const start=sectionStep(i),width=sectionStep(i+1)-start,n=track.tuning?.length||6
- const data={width,blocks:[],rests:track.rests?.[i],timed:{}}
+ const data={width,blocks:[],annotations:track.annotations?.[i],rests:track.rests?.[i],timed:{}}
  for(const key of ['events','extra','grids'])if(track[key]){
   const values=[]
   for(let j=0;j<width;j++)if(track[key][start+j])values.push([j,track[key][start+j]])
@@ -177,11 +177,13 @@ function packBar(track,i){
  return structuredClone(data)
 }
 function unpackBars(next,track,bars){
+ inkHistory.delete(track)
  const n=track.tuning?.length||6,layout=next.layout
- for(const key of [...metaKeys,'rests','events','extra','grids'])if(track[key])track[key]={}
+ for(const key of [...metaKeys,'annotations','rests','events','extra','grids'])if(track[key])track[key]={}
  if(track.bars)track.bars=[]
  bars.forEach((data,i)=>{
   const start=layout?layout.starts[i]:sectionStep(i)
+  if(data?.annotations)(track.annotations??={})[i]=data.annotations
   if(data?.rests)(track.rests??={})[i]=data.rests
   for(const [key,items] of Object.entries(data?.timed||{}))
    for(const [j,value] of items)(track[key]??={})[start+j]=value

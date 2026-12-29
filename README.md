@@ -1,10 +1,14 @@
 # Fretline
 
-## Fretline 0.4.30 (build 55) - Gold pick
+## Fretline 0.4.31 (build 56) - Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.30/Fretline-0.4.30.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.30/Fretline-0.4.30.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.31/Fretline-0.4.31.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.31/Fretline-0.4.31.html)
 
 Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Settings > Import from purple pick** in the new app for transfer instructions.
+
+**Handwritten annotations** — Swipe the right gold handle inward or tap it, then turn on Annotation mode. The drawer closes and the drawing toolbar replaces the mixer. Draw with a pen or finger. Use two fingers to scroll or pinch to zoom. Done restores the mixer. Switch tracks there to annotate another instrument. Use Show annotations in the right drawer to hide or reveal the marks.
+
+Ink saves locally per track and measure. The marks resize as the score reflows. MIDI and Guitar Pro exports contain the music only.
 
 **Large libraries** move automatically to IndexedDB on this device. When importing a large tab, wait for the sheet to open before closing Fretline. The previous library stays in place until the first database save succeeds. If you saw the storage error in an earlier version, open the original file again after updating. Keep backups of important edits and avoid opening an older player against a migrated library.
 
@@ -47,7 +51,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.30.
+The hosted preview below may run an older version. The download links above are for 0.4.31.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → App → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → App → Share app** to send the same public link without including your songs.
 

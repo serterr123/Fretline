@@ -1,5 +1,7 @@
-Fretline Gold 0.4.30 (build 55)
+Fretline Gold 0.4.31 (build 56)
 
-Let ring now appears above the tablature. A dashed line spans consecutive marked notes, with a fresh label on each new row. Individual strings keep their own settings for editing, playback and export.
+- Both gold handles sit higher. Swipe in from the right and switch on Annotation mode to replace the mixer with drawing tools.
+- Write with a finger or stylus, highlight, erase strokes and undo. Use two fingers to scroll or zoom. Tap Done to bring back the mixer.
+- Annotations save locally with each track and measure. Hide or show them from the right drawer. They stay out of MIDI and Guitar Pro exports.
 
-On Android, open the APK and choose Update to keep your saved tabs.
+Open the APK and choose Update to keep your saved tabs.

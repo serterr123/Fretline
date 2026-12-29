@@ -45,6 +45,7 @@ function resumeTab(play){
  if(play)start()
 }
 function showHome(fromSheet){
+ if(inkMode)setInk(false)
  stop();closePad();clearSelection();cancelRange()
  homeFromSheet=fromSheet
  $('#homeFind').value=''

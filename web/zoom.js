@@ -41,7 +41,7 @@ function initZoom(){
  $('#zoomValue').onclick=()=>setSheetZoom(100)
  const distance=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
  score.addEventListener('touchstart',e=>{
-  if(e.touches.length!==2)return
+  if(e.touches.length!==2||inkGesture?.pen)return
   e.preventDefault()
   const [a,b]=e.touches
   const anchor=document.elementFromPoint((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)?.closest('.bar')||center()?.closest('.bar')
@@ -49,12 +49,18 @@ function initZoom(){
   const x=((a.clientX+b.clientX)/2-box.left)*100/sheetZoom
   const y=((a.clientY+b.clientY)/2-box.top)*100/sheetZoom
   score.style.transformOrigin=x+'px '+y+'px'
-  pinch={percent:sheetZoom,distance:Math.max(1,distance(e.touches)),zoom:sheetZoom,bar:anchor?.dataset.bar}
+  pinch={line:anchor?.closest(".line"),cx:(a.clientX+b.clientX)/2,cy:(a.clientY+b.clientY)/2,percent:sheetZoom,distance:Math.max(1,distance(e.touches)),zoom:sheetZoom,bar:anchor?.dataset.bar}
   closePad()
  },{passive:false})
  score.addEventListener('touchmove',e=>{
   if(!pinch||e.touches.length!==2)return
   e.preventDefault()
+  if(inkMode){
+   const [a,b]=e.touches,x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2
+   if(pinch.line)pinch.line.scrollLeft+=(pinch.cx-x)*100/sheetZoom
+   window.scrollBy(0,pinch.cy-y)
+   pinch.cx=x;pinch.cy=y
+  }
   // The compositor previews the gesture. Reflow and persist just once
   // on release, even if the fingers cross many zoom increments.
   pinch.percent=Math.max(40,Math.min(150,Math.round(pinch.zoom*distance(e.touches)/pinch.distance/5)*5))
