@@ -30,7 +30,15 @@ with sync_playwright() as pw:
  page.tap('#importTab')
  page.reload()
  assert page.evaluate('measures(song)===3 && playLength()*step()===10 && length()*step()===6')
- assert page.locator('.repeatBadge').count()==2
+ assert page.locator('.barHead .repeatLine').count()==0
+ assert page.locator('.staff .repeatLine.openRepeat').count()==1
+ assert page.locator('.staff .repeatLine.closeRepeat').all_text_contents()==['\u00d72']
+ assert page.locator('.staff .repeatDot').count()==4
+ assert page.evaluate('''()=>[...document.querySelectorAll('.repeatLine')].every(mark=>{
+  const strings=mark.closest('.grid').querySelectorAll('.string'),r=mark.getBoundingClientRect()
+  return Math.abs(strings[0].getBoundingClientRect().top-r.top)<1 &&
+   Math.abs(strings[strings.length-1].getBoundingClientRect().bottom-r.bottom)<1
+ })''')
  assert page.locator('.articulation').all_text_contents()==['↗7']
  assert page.locator('.pitchMark strong').inner_text()=='full'
  assert page.evaluate('''()=>{

@@ -1183,3 +1183,24 @@ body.noteOpen{padding-bottom:max(var(--mixHeight,50px),420px)}
  #pad .keys button,#pad .lengths button,#pad .techniques button,#pad .padTabs button{height:31px}
  #pad .keys .alt{font-size:11px;white-space:nowrap}
 }
+
+/* Keep note hit areas, the playhead and the palm-mute lane on the same axis. */
+.startsRepeat :is(.staff,.pmLane){margin-left:16px}
+.endsRepeat :is(.staff,.pmLane){margin-right:22px}
+.startsRepeat .bar:first-child .grid:before,
+.endsRepeat .bar:last-child .grid:after,
+.endsRepeat + .measure .bar:first-child .grid:before{display:none}
+.startsRepeat .bar:first-child .string{left:-16px}
+.endsRepeat .bar:last-child .string{right:-22px}
+.repeatLine,.repeatDot{position:absolute;pointer-events:none;color:var(--ink);z-index:2}
+.repeatLine{top:calc(var(--firstRise,0px) + var(--height)/2);bottom:calc(var(--height)/2 - 1px);width:9px;box-sizing:border-box}
+.repeatLine.openRepeat{left:-16px;border-left:4px solid;border-right:1.5px solid}
+.repeatLine.closeRepeat{right:-22px;border-right:4px solid;border-left:1.5px solid}
+.repeatLine b{position:absolute;right:-4px;bottom:calc(100% + 1px);font:700 11px/12px DM,system-ui,sans-serif;white-space:nowrap}
+.repeatDot{width:5px;height:5px;background:currentColor;border-radius:50%;top:calc(50% - var(--height)/2);transform:translateY(-50%)}
+.repeatDot.openRepeat{left:-5px}
+.repeatDot.closeRepeat{right:-11px}
+.eventScore .repeatLine,.repeatLine.compactDots{top:0;bottom:0}
+.compactDots:after{content:"";position:absolute;top:calc(50% - 8px);width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 12px currentColor}
+.compactDots.openRepeat:after{left:7px}
+.compactDots.closeRepeat:after{right:7px}

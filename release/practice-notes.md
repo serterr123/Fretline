@@ -1,6 +1,5 @@
-Fretline Gold 0.4.26 (build 51)
+Fretline Gold 0.4.27 (build 52)
 
-- Removed the right-side Quick actions handle. The left sidebar is back to the 0.4.23 layout, including the Display tab.
-- Kept the dotted repeat barlines and play counts from 0.4.25.
+Repeat signs now sit directly on the tablature. The opening double barline and dots mark where to start. The mirrored closing sign shows where to return, with the play count just above it. Repeat playback is unchanged.
 
 On Android, open the APK and choose Update. Keep Fretline Gold installed to preserve your tabs.

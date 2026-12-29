@@ -162,9 +162,14 @@ function measureLayout(track,index){
    left+=slot.width
   }
  }
+ const start=song.repeats?.some(r=>r[0]===index)
+ const finish=song.repeats?.find(r=>r[1]===index)
+ if(start)blocks[0].repeatStart=true
+ if(finish)blocks.at(-1).repeatEnd=finish
+ const edgeSpace=(start?16:0)+(finish?22:0)
  const min=Math.max(editing?185:112,weight*(editing?23:11))
  const ideal=editing?Math.max(220,min):Math.max(134,min,55+weight*10)
- return {first,end,blocks,min,ideal,weight:Math.max(7,weight)}
+ return {first,end,blocks,min:min+edgeSpace,ideal:ideal+edgeSpace,weight:Math.max(7,weight)}
 }
 function drawBlock(track,{b,bar,group:slots}){
  const w=gridWidth(b)
@@ -177,9 +182,10 @@ function drawBlock(track,{b,bar,group:slots}){
  let html='<div class="bar '+(b===blockCount(song)-1?'end':'')+'" data-bar="'+b+'"><div class="grid" style="--cols:'+slots.length+(hits?';--hits:'+hits:'')+'">'
  return html+'</div></div>'
 }
-function drawCells(track,{b,bar,group:slots}){
+function drawCells(track,block){
+ const {b,bar,group:slots}=block
  const w=gridWidth(b)
- let html=''
+ let html=repeatMarks(block,bar?.length||0)
  if(bar)for(let s=0;s<rows();s++)html+='<div class="string" style="--s:'+s+'"></div>'
  for(const slot of slots)if(slot.j===0&&(slot.at>0||b!==firstBlock(barOfBlock(b))))
   html+='<div class="beat" style="left:'+slot.left*100/w+'%"></div>'
@@ -198,10 +204,11 @@ function lineFrame(track,line,i){
  let html='<div class="line'+(track.events?'':line.some(m=>m.blocks.some(k=>k.group.some(x=>x.count===3)))?' hasRhythm hasTuplet':' hasRhythm')+'" data-start="'+line[0].first+'"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
  for(const m of line){
   const number=i+1
+  const edges=(m.blocks[0].repeatStart?' startsRepeat':'')+(m.blocks.at(-1).repeatEnd?' endsRepeat':'')
   const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
   const duplicate=editing&&!track.events?'<button class="duplicateBar" aria-label="Duplicate bar '+number+' on all tracks" title="Duplicate bar on all tracks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2M11 14.5h7m-3.5-3.5v7"/></svg></button>':''
   const warning=m.warning?'<span class="shortfall">'+m.warning+'</span>':''
-  html+='<div class="measure'+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+duplicate+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
+  html+='<div class="measure'+edges+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+duplicate+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
   for(const block of m.blocks)html+=drawBlock(track,block)
   html+='</div></div>'
   i++

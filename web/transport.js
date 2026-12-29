@@ -82,12 +82,20 @@ function bpmAt(position){
  const {ticks,rates}=timeline()
  return 60/((song.div||2)*rates[indexAt(ticks,position)])
 }
-// Draw repeat barlines without relying on music fonts in Android WebView.
-function repeatBarline(close,label){
- return '<svg role="img" aria-label="'+label+'" width="12" height="16" viewBox="0 0 12 16" style="vertical-align:middle" fill="currentColor">'+
-  '<g'+(close?' transform="translate(12 0) scale(-1 1)"':'')+'>'+
-  '<path d="M0 0h3v16H0zM5 0h1.25v16H5z"/>'+
-  '<circle cx="9.5" cy="5" r="1.6"/><circle cx="9.5" cy="11" r="1.6"/></g></svg>'
+// Repeat marks belong to the outer blocks of the written measure.
+function repeatMarks({repeatStart,repeatEnd},strings){
+ if(!repeatStart&&!repeatEnd)return ''
+ const mid=Math.floor(strings/2)
+ function mark(close){
+  const label=close?'Repeat from bar '+(repeatEnd[0]+1)+', '+repeatEnd[2]+' plays':'Repeat start'
+  const side=close?'closeRepeat':'openRepeat'
+  const count=close?'<b aria-hidden="true">&times;'+repeatEnd[2]+'</b>':''
+  // Each dot uses the actual gap between strings, even with extra space for bends.
+  const gaps=strings>=3?[mid-(strings%2===0?1:0),mid+1]:[]
+  const dots=gaps.map(i=>'<i aria-hidden="true" class="repeatDot '+side+'" style="grid-row:'+(i+1)+' / span 1"></i>').join('')
+  return '<span role="img" aria-label="'+label+'" class="repeatLine '+side+(gaps.length?'':' compactDots')+'">'+count+'</span>'+dots
+ }
+ return (repeatStart?mark(false):'')+(repeatEnd?mark(true):'')
 }
 function repeatBadge(block){
  const marks=[],bar=barOfBlock(block),at=blockStart(block)
@@ -105,10 +113,6 @@ function repeatBadge(block){
   const values=tempos.map(([,bpm])=>Math.round(bpm*tempoScale()))
   if(!block)values.unshift(song.bpm)
   marks.push(values.join('→')+' BPM')
- }
- for(const [a,b,n] of song.repeats||[]){
-  if(block===firstBlock(a))marks.push(repeatBarline(false,'Repeat start'))
-  if(bar===b)marks.push(repeatBarline(true,'Repeat from bar '+(a+1))+' ×'+n)
  }
  return ending+(marks.length?'<span class="repeatBadge">'+marks.join(' · ')+'</span>':'')
 }
