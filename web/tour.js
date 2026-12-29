@@ -10,9 +10,8 @@ function tourStops(){
     'Tap a colored section to jump there. Use the pencil to edit song structure. Pinch to zoom.':
     'Tap the title to find sections. Scroll to read, pinch to zoom, or tap a note in View to move playback.'],
   ['#edgeHandle','Practice at your pace','Swipe in from the left. Practice groups tempo, pitch, metronome and count-in. Loop repeats a section. Display shows your instrument.'],
-  ['#inkHandle','Write on the tab','Swipe in from the right and turn on Annotation mode. Draw with a finger or pen. Use two fingers to move around. Done brings back the mixer.'],
+  ['#inkHandle','Edit or annotate','Swipe in from the right. Choose Edit mode for the fret keypad or Annotation mode for handwriting. Done restores the mixer.'],
   ['#mixResize','Mix the band','Swipe a track left or right to adjust volume. M mutes and S solos. Drag the top handle to resize, or tap it to hide tracks.'],
-  ['#tabMode','Change a note','Tap Edit and choose a fret. Listen as you change the note, dynamics or techniques, even on a muted track. Tap Done to return.'],
   ['#logo','Make it yours','Tap the pick and choose Library to import a Guitar Pro or MIDI file. Display has zoom and dark mode. Replay this tour in Settings.']
  ]
 }

@@ -69,23 +69,33 @@ let editing=false
 function modeControls(){
  const events=!!activeTrack().events
  document.body.classList.toggle('editing',editing)
- $('#viewMode').setAttribute('aria-pressed',!editing)
- $('#editMode').setAttribute('aria-pressed',editing)
+ $('#editMode').setAttribute('aria-checked',editing)
+ $('#editDock').hidden=!editing
+ $('#mixer').setAttribute('aria-label',editing?'Tab editor':inkMode?'Drawing tools':'Instrument mixer')
+ if(editing){
+  $('#editTrack strong').textContent=trackName(activeTrack())
+  $('#editTrack').disabled=tracks().length<2
+  if(!selection)idlePad()
+ }else pad.hidden=true
+ mixHeight()
  $('.below').hidden=events||!editing
  $('#add').disabled=events||!editing
  $('#undo').disabled=!editing||!historyStack.length
  $('#redo').disabled=!editing||!redoStack.length
  $('#hint').textContent=events?'Tap a beat to start there. Switch to a tab track to edit frets.':
-  editing?'Hold a fret and choose Note. Tap more frets or drag your selection.':'Tap to seek. Double-tap to play. Hold and drag across bars to loop.'
+  editing?'Tap a string and use the controls below. Hold and drag to select notes.':'Tap to seek. Double-tap to play. Hold and drag across bars to loop.'
 }
 function setEditing(on){
  if(on&&inkMode)setInk(false)
+ if(on&&fullSheet)setFull(false)
+ if(on&&chooseAB)clearLoop()
  if(editing===on)return
  if(!on)stopPreview()
  clip=null
  closePad();cancelRange();clearSelection()
  const anchor=visibleBar()?.dataset.bar
  editing=on
+ if(on)padPage='frets'
  draw(false)
  if(anchor&&scrollY){
   const el=score.querySelector('[data-bar="'+anchor+'"]').closest('.measure')
@@ -93,7 +103,14 @@ function setEditing(on){
  }
 }
 $('#viewMode').onclick=()=>setEditing(false)
-$('#editMode').onclick=()=>setEditing(true)
+$('#editMode').onclick=e=>{
+ touchTick(e)
+ if(!editing&&playing)stop()
+ setEditing(!editing)
+ closePlayback()
+}
+$('#editTrack').onclick=()=>$('#focusName').click()
+$('#editSettings').onclick=()=>trackSettings(activeTrack())
 function headline(){
  const track=activeTrack()
  $('#tuning').textContent=track.events?track.instrument:tuningName(track)
@@ -289,10 +306,11 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
  if(rangeStart!==null)markRangeStart()
  if(refreshMixer)warmSounds()
 }
-function closePad(){
+function closePad(refresh=true){
  if(selection)stopPreview()
- pad.hidden=true;selection=null;padScroll=null
- document.body.classList.remove('noteOpen')
+ selection=null
+ if(editing&&refresh)idlePad()
+ else pad.hidden=true
  score.querySelector('.chosen')?.classList.remove('chosen')
 }
 function place(fret){
@@ -350,7 +368,7 @@ function place(fret){
 }
 function openPad(b,s,c,upper=false,draft=null,keepPage=false){
  if(!editing)return
- if(!keepPage){stop();closePad();$('#notice').textContent=''}
+ if(!keepPage){stop();closePad(false);$('#notice').textContent=''}
  const track=activeTrack(),id=noteId(b,c,s)
  fillLine(barNodes[b].closest('.line'))
  const slot=printedSlots[b].find(x=>x.c===c)
@@ -369,13 +387,12 @@ function openPad(b,s,c,upper=false,draft=null,keepPage=false){
  const cell=barNodes[b].querySelector('[data-string="'+s+'"][data-col="'+c+'"]')
  cell.classList.add('chosen')
  if(!draft){
-  if(!keepPage)padPage='frets'
   if(cur!=null)previewEdit(selection)
  }
  notePages(track,b,s,c,proposed?{...slot,count:proposed}:slot,cur,fx,pm,upper)
  pad.hidden=false
  pad.dataset.upper=upper?'yes':'no'
- document.body.classList.add('noteOpen')
+ $('#editTarget').textContent='Bar '+(barOfBlock(b)+1)+' \u00b7 '+stringNames(track)[s]
  keepPadVisible()
 }
 score.onclick=e=>{
@@ -405,7 +422,8 @@ score.onclick=e=>{
  if(cell&&!editing){jump(blockStart(b)+Number(cell.dataset.at));return}
  if(cell&&editing){
   const s=+cell.dataset.string,c=+cell.dataset.col
-  openPad(b,s,c,activeTrack().bars[b]?.[s][c]>12)
+  const fret=activeTrack().bars[b]?.[s][c]
+  openPad(b,s,c,fret==null?pad.dataset.upper==='yes':fret>12)
  }
 }
 new ResizeObserver(keepPadVisible).observe(pad)
@@ -413,6 +431,7 @@ pad.onclick=e=>{
  const page=e.target.closest('[data-page]')?.dataset.page
  if(page){choosePage(page);return}
  const k=e.target.closest('button')?.dataset.key
+ if(k==='more'&&!selection){idlePad(pad.dataset.upper!=='yes');return}
  if(!k||!selection)return
  const {s,b,c,fx}=selection,cur=activeTrack().bars[b]?.[s][c]
  // The remembered length applies to new attacks. A rest or a tie
@@ -462,11 +481,6 @@ pad.onclick=e=>{
  else place(k==='erase'?null:+k)
 }
 $('#cancelRange').onclick=cancelRange
-document.addEventListener('pointerdown',e=>{if(!pad.hidden&&!pad.contains(e.target))closePad()})
-window.addEventListener('scroll',()=>{
- if(!pad.hidden&&scrollY!==padScroll)closePad()
- padScroll=null
-},{passive:true})
 $('#undo').onclick=()=>restoreChange(historyStack,redoStack)
 $('#redo').onclick=()=>restoreChange(redoStack,historyStack)
 $('#add').onclick=addMeasure
@@ -735,7 +749,7 @@ $('#library').onclick=()=>{
 document.addEventListener('keydown',e=>{
  if(!song||home.open||tour.open||playback.open||modal.open||menu.open||e.target.tagName==='INPUT')return
  if(inkMode&&e.key==='Escape'){setInk(false);return}
- if(e.key==='Escape'){closePad();cancelRange();return}
+ if(e.key==='Escape'){if(editing&&!selection&&rangeStart===null)setEditing(false);else{closePad();cancelRange()}return}
  if(e.key===' '&&!e.repeat&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('#play').click();return}
  if(!editing)return
  if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){

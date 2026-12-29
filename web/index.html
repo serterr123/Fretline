@@ -64,12 +64,14 @@
  </div>
 </dialog>
 <input type="file" id="file" accept=".mid,.midi,.gp3,.gp4,.gp5,.gpx,.gp,.gp6,.gp7,.gp8,audio/midi,audio/x-midi" hidden>
-<button class="edgeHandle" id="inkHandle" aria-label="Annotations" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
+<button class="edgeHandle" id="inkHandle" aria-label="Edit and annotate" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
 <button class="edgeHandle" id="edgeHandle" aria-label="Playback controls" aria-haspopup="dialog" aria-controls="playback" aria-expanded="false"></button>
 <dialog id="playback" aria-labelledby="playbackTitle">
  <div class="edgeCard">
   <section id="inkPanel" hidden>
-   <div class="drawerTitle"><h2 id="inkTitle">Annotations</h2><button class="square" id="inkClose" aria-label="Close annotations"><i data-i="close"></i></button></div>
+   <div class="drawerTitle"><h2 id="inkTitle">Edit and annotate</h2><button class="square" id="inkClose" aria-label="Close editing tools"><i data-i="close"></i></button></div>
+   <button id="editMode" class="inkSwitch" role="switch" aria-checked="false" aria-controls="editDock"><i data-i="note"></i>Edit mode<span></span></button>
+   <p>Tap the tab to enter frets or change techniques.</p>
    <button id="inkSwitch" class="inkSwitch" role="switch" aria-checked="false"><i data-i="pen"></i>Annotation mode<span></span></button>
    <p>Write on the current track. Use two fingers to scroll or zoom.</p>
    <button id="inkVisible" class="inkSwitch" role="switch" aria-checked="true">Show annotations<span></span></button>
@@ -191,6 +193,16 @@
   <button data-color="gold" aria-label="Gold" title="Gold"></button>
   <button id="inkDone" class="primary">Done</button>
  </div>
+ <section id="editDock" aria-label="Tab editor" hidden>
+  <div class="editHead">
+   <button id="editTrack" title="Choose track"><strong></strong><i data-i="down"></i></button>
+   <button id="editSettings" aria-label="Track settings" title="Track settings"><i data-i="tuning"></i></button>
+   <span id="editTarget" aria-live="polite"></span>
+   <div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div>
+   <button id="viewMode" class="primary" aria-controls="score">Done</button>
+  </div>
+  <div id="pad" role="region" aria-label="Edit note" hidden></div>
+ </section>
  <div class="mixWrap">
   <div class="mixHead">
    <div id="mixResize" role="slider" tabindex="0" aria-label="Mixer height" title="Drag to resize or tap to toggle tracks" aria-orientation="vertical" aria-valuemin="0" aria-controls="trackList"></div>
@@ -198,12 +210,8 @@
    <button id="focusName"  aria-haspopup="dialog"></button>
    <button id="quickMute" aria-pressed="false">M</button>
    <button id="quickSolo" aria-pressed="false">S</button>
-   <div class="historyTools"><button id="undo" aria-label="Undo" title="Undo last change"><i data-i="undo"></i></button><button id="redo" aria-label="Redo" title="Redo last change"><i data-i="undo"></i></button></div>
    <button id="clearMix" aria-label="Mix options" title="Mix options">Mix ⋯</button>
-   <div id="tabMode" role="group" aria-label="Tab mode">
-    <button id="viewMode" aria-pressed="true" aria-controls="score">Done</button>
-    <button id="editMode" aria-pressed="false" aria-controls="score">Edit</button>
-   </div>
+
   </div>
   <div id="trackList" hidden></div>
   <section id="instrumentView" aria-label="Instrument viewer" hidden>
@@ -215,7 +223,6 @@
  </div>
 </aside>
 <dialog id="modal"><div id="body"></div></dialog>
-<div id="pad" role="region" aria-label="Edit note" hidden></div>
 <div role="status" id="notice"></div>
 <script type="application/json" id="gmInfo">/*GM_INFO*/</script>
 <!--GM_BANK-->

@@ -369,7 +369,6 @@ function pitchPanel(type){
   (active?'<button data-key="removePitch">Remove</button>':'')+'<button class="primary" data-key="applyPitch">Apply</button></div></div>'
  if(type!=='slide')drawBend()
  // A custom curve can add a row to the panel.
- if(pad.getBoundingClientRect().bottom>innerHeight-6)pad.style.top=Math.max(5,innerHeight-6-pad.offsetHeight)+'px'
  pad.scrollTop=0
 }
 const pitchChoice=name=>pad.querySelector('.'+name+' [aria-pressed=true]').dataset.key

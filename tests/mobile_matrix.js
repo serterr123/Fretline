@@ -57,7 +57,7 @@ async function run(){
    await p.waitForTimeout(220)
    await p.evaluate(()=>{window.scrollTo(0,0);setTheme(innerWidth===393||innerWidth===915)})
    await inspect('score'+w)
-   await tap('editMode')
+   await tap('inkHandle');await p.waitForTimeout(260);await tap('editMode');await p.waitForFunction('!playback.open')
    await inspect('edit'+w)
    await p.evaluate(()=>{window.scrollTo(0,0);openPad(0,5,0)})
    await inspect('note'+w)

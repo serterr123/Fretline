@@ -18,7 +18,7 @@ async function run(){
   const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:'build/'+n+'.png'})}
   await tap('resumeTab')
 
-  await tap('editMode')
+  await p.tap('#inkHandle');await p.waitForTimeout(260);await p.tap('#editMode');await p.waitForFunction('!playback.open')
   await p.evaluate(async()=>{
    await loadPreset(programOf(activeTrack()))
    activeTrack().mute=true
