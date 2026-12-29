@@ -39,7 +39,7 @@ with sync_playwright() as pw:
   return Math.abs(strings[0].getBoundingClientRect().top-r.top)<1 &&
    Math.abs(strings[strings.length-1].getBoundingClientRect().bottom-r.bottom)<1
  })''')
- assert page.locator('.articulation').all_text_contents()==['↗7']
+ assert page.locator('.slideLink').count()==1
  assert page.locator('.pitchMark strong').inner_text()=='full'
  assert page.evaluate('''()=>{
   const values=[]

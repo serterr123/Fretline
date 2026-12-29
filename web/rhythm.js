@@ -114,38 +114,45 @@ function fxLabel(fx,fret){
 function techniqueRoom(fx,fret){
  // Estimate the space used by the single shared articulation line.
  let marks=fx.vibrato?25:0
- if(fx.velocity)marks+=18
+ if(fx.velocity)marks+=24
  if(fx.repeat)marks+=fx.repeat==='trill'?21:15
  else if(fx.kind)marks+=9
  if(fx.harmonic)marks+=23
  if(fx.slideIn)marks+=14
  if(fx.toNext||fx.slide!=null)marks+=fx.toNext?25:12
  if(fx.bend&&fx.arm)marks+=15
- if(fx.short||fx.ring||fx.accent)marks+=12
+ if(fx.ring)marks+=42
+ if(fx.short)marks+=6
+ if(fx.accent)marks+=9
  const wide=fx.ghost||fret>=10
  const space=(wide?29:19)+(fx.grace?25:0)+(fx.slideIn||fx.toNext||fx.slide!=null?17:0)
- return Math.max(space,marks+5,fx.bend||fx.arm?34:0)
+ return Math.max(space,marks+6,fx.bend||fx.arm?36:0,fx.kind?30:0)
 }
 function pitchRows(track,first,count,weights){
  const style=' style="--measures:'+weights+';'
  if(track.events||!track.fx)return style+'"'
- const raised=new Set(),marked=new Set(),belowTie=new Set()
+ const raised=new Set(),marked=new Set(),belowTie=new Set(),stacked=new Set()
  let decorated=false
  for(let b=first;b<first+count&&b<track.bars.length;b++){
   const bar=track.bars[b]
-  for(const {c,arcs} of printedSlots[b])for(let s=0;s<bar.length;s++){
+  for(const {c,arcs,connections} of printedSlots[b])for(let s=0;s<bar.length;s++){
    // A tie curves below the fret, into the gap above the next string.
    if(arcs?.[s]&&s+1<bar.length)belowTie.add(s+1)
    const fx=track.fx[noteId(b,c,s)]
+   if(connections?.[s]?.slur){
+    decorated=true
+    marked.add(s)
+    if(fx&&(fx.velocity||fx.harmonic||fx.repeat||fx.vibrato||fx.ring||fx.short||fx.accent||fx.kind==='T'||fx.bend||fx.arm))stacked.add(s)
+   }
    if(!fx)continue
    if(fx.bend||fx.arm)raised.add(s)
-   if(fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
+   if(fx.velocity||fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
       fx.vibrato||fx.ring||fx.short||fx.accent){decorated=true;marked.add(s)}
   }
  }
  const attrs=decorated?'" data-decorated':'"'
  if(!raised.size&&!marked.size&&!belowTie.size)return style+attrs
- const extra=s=>(raised.has(s)?' + var(--rise)':'')+(marked.has(s)?' + var(--markGap,0px)':'')+(belowTie.has(s)?' + var(--tieGap,0px)':'')
+ const extra=s=>(raised.has(s)?' + var(--rise)':'')+(marked.has(s)?' + var(--markGap,0px)':'')+(belowTie.has(s)?' + var(--tieGap,0px)':'')+(stacked.has(s)?' + 13px':'')
  const heights=Array.from({length:rows()},(_,s)=>'calc(var(--height)'+extra(s)+')')
  return style+'--raised:'+raised.size+';--marked:'+marked.size+';--rowSizes:'+heights.join(' ')+';--firstRise:calc(0px'+extra(0)+')'+attrs
 }
@@ -181,7 +188,7 @@ function pitchMark(curve,row,slots,j){
   tip(b,levels[i],to<from)
  }
  const amount=Math.max(high,-low)
- const label=amount===200?'full':bendHeights[amount]||+(amount/200).toFixed(2)
+ const label=(low<0&&-low>high?'&minus;':'')+(amount===200?'full':bendHeights[amount]||+(amount/200).toFixed(2))
  const peak=levels.indexOf(high>=-low?high:low)
  // Stretch into empty columns only. Dense or final notes keep the whole
  // symbol directly above their own number, clear of the next fret and bar.
@@ -205,18 +212,60 @@ function tremoloMark(rate){
  return '<svg class="strokes" viewBox="0 0 14 12">'+Array.from({length:lines},(_,i)=>
   '<path d="M2 '+(12-lines*1.25+i*2.5)+'l10 -4"/>').join('')+'</svg>'
 }
-function noteMark(fx,fret,row,slots,j){
+// Connect consecutive notes on each string within the same printed grid.
+// Outside that grid the standalone technique label stays with the fret.
+function prepareLegato(track,{bar,b,group}){
+ if(!bar||!track.fx)return
+ for(let s=0;s<bar.length;s++){
+  let prior
+  for(const slot of group){
+   const fret=bar[s][slot.c]
+   if(fret==null)continue
+   const fx=track.fx[noteId(b,slot.c,s)]
+   if(prior){
+    const from=prior.slot,slide=prior.fx?.toNext&&prior.fret!==fret
+    const hp=fx?.kind==='H'||fx?.kind==='P'
+    const gap=slot.left+slot.width/2-from.left-from.width/2
+    const link=q=>((q.connections??={})[s]??={})
+    if(slide)link(from).next={width:100*gap/from.width+'%',fret}
+    if(hp)link(slot).previous={width:100*gap/slot.width+'%'}
+    if(hp||slide&&prior.fx.legato){
+     link(from).slur=true
+     link(slot).slur=true
+     if(slide&&!hp)link(from).slideSlur=true
+    }
+   }
+   prior={slot,fx,fret}
+  }
+ }
+}
+function noteMark(fx,fret,row,slots,j,connection){
  if(!fx)return ''
- const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?tremoloMark(fx.rate):fx.kind||''
+ const {previous,next,slideSlur}=connection||{}
  const pitch=fx.bend||fx.arm
- const into=fx.slideIn?(fx.slideIn<0?'↗·':'↘·'):''
- const out=fx.slide==null?(fx.toNext?'↝':''):(fx.slide===0?'→':fx.slide<0?'↘':'↗')+(fx.toNext?fret+fx.slide:'')
- const text=(fx.harmonic?harmonicShort[fx.harmonic.type]:'')+label+(fx.bend&&fx.arm?'TB':'')+into+out+vibratoMark(fx.vibrato)+(fx.ring?'⌒':'')+(fx.short?'•':'')+(fx.accent?'>':'')
+ let links=''
+ function slur(width,side,letter){
+  return '<i class="legato '+side+'" aria-hidden="true" style="width:'+width+'">'+
+   '<svg viewBox="0 0 100 12" preserveAspectRatio="none"><path d="M0 12 Q50 -7 100 12 Q50 -2 0 12"/></svg>'+
+   (letter?'<b>'+letter+'</b>':'')+'</i>'
+ }
+ if(previous)links+=slur(previous.width,'incoming',fx.kind)
+ if(next&&fx.slide){
+  const start=fret>=10?14:10,end=next.fret>=10?14:10
+  links+='<svg aria-hidden="true" class="slideLink" style="left:calc(50% + '+start+'px);width:max(5px,calc('+next.width+' - '+(start+end)+'px))" viewBox="0 0 100 12" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="'+(fx.slide>0?'M1 11L99 1':'M1 1L99 11')+'"/></svg>'
+  if(slideSlur)links+=slur(next.width,'outgoing','')
+ }
+ const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?tremoloMark(fx.rate):previous?'':fx.kind||''
+ const fallback=fx.toNext&&!next?(fx.slide==null?'&#8605;':(fx.slide===0?'&rarr;':fx.slide<0?'&#8600;':'&#8599;')+(fret+fx.slide)):''
+ const parts=[fx.harmonic&&harmonicShort[fx.harmonic.type],label,fx.bend&&fx.arm&&'TB',fallback,
+  vibratoMark(fx.vibrato),fx.ring&&'<b class="ringText">let ring</b>',fx.short&&'&bull;',fx.accent&&'&gt;']
  const dynamic=fx.velocity?dynamicNames[(fx.velocity-25)/12]:''
- const mark=text||dynamic?'<i class="articulation" aria-hidden="true">'+text+(dynamic?'<em>'+dynamic+'</em>':'')+'</i>':''
- const slash=(from,up)=>'<i aria-hidden="true" class="glide '+(from?'from':'to')+(up?' up':' down')+'"></i>'
+ if(dynamic)parts.push('<em>'+dynamic+'</em>')
+ const text=parts.filter(Boolean).join('')
+ const mark=text?'<i class="articulation" aria-hidden="true">'+text+'</i>':''
+ const slash=(from,up)=>'<i aria-hidden="true" style="--inset:'+(fret>=10?14:9)+'px" class="glide '+(from?'from':'to')+(up?' up':' down')+'"></i>'
  const grace=fx.grace?'<i class="grace" aria-hidden="true">'+fx.grace.fret+'</i>':''
- return grace+mark+(pitch?pitchMark(pitch,row,slots,j):'')+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide?slash(false,fx.slide>0):'')
+ return grace+mark+links+(pitch?pitchMark(pitch,row,slots,j):'')+(fx.slideIn?slash(true,fx.slideIn<0):'')+(fx.slide&&!fx.toNext?slash(false,fx.slide>0):'')
 }
 const trillRates={16:'16th',32:'32nd',64:'64th'}
 function repeatPanel(type){

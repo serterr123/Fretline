@@ -162,6 +162,7 @@ function measureLayout(track,index){
    left+=slot.width
   }
  }
+ for(const block of blocks)prepareLegato(track,block)
  const start=song.repeats?.some(r=>r[0]===index)
  const finish=song.repeats?.find(r=>r[1]===index)
  if(start)blocks[0].repeatStart=true
@@ -194,7 +195,7 @@ function drawCells(track,block){
   const id=noteId(b,c,s),f=row[c],fx=resolveSlide(track,b,c,s,f,track.fx?.[id])
   const muted=f!=null&&track.palm?.[id],held=slots[j].continuations?.[s]
   const label='Bar '+(barOfBlock(b)+1)+', step '+(blockStart(b)-sectionStep(barOfBlock(b))+j+1)+', string '+(s+1)+', '+(f==null?held==null?'empty':'tied fret '+held:'fret '+f)+(muted?', palm muted':'')+(fx?', '+fxLabel(fx,f):'')
-  html+='<button class="cell'+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'"'+(f==null?'':' style="--cols:'+w/width+'"')+'>'+(f==null?held==null?'':'<span class="continued">'+held+'</span>':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j))+(slots[j].arcs?.[s]||'')+'</button>'
+  html+='<button class="cell'+(slots[j].connections?.[s]?.slur?' hasSlur':'')+(muted?' palmNote':'')+'" data-col="'+c+'" data-at="'+at+'" data-string="'+s+'" aria-label="'+label+'"'+(f==null?'':' style="--cols:'+w/width+'"')+'>'+(f==null?held==null?'':'<span class="continued">'+held+'</span>':'<span>'+(fx?.dead?'×':fx?.ghost?'('+f+')':f)+'</span>'+noteMark(fx,f,row,slots,j,slots[j].connections?.[s]))+(slots[j].arcs?.[s]||'')+'</button>'
  }))
  return html+restSymbols(track,b,slots)+rhythmMarks(track,b,slots,bar)
 }

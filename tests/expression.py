@@ -47,7 +47,10 @@ with sync_playwright() as pw:
    applyExpression({detune:{setValueCurveAtTime:p=>pts=p}},0,.19,fx)
    return [pts[0],Math.round(pts[pts.length>>1]),pts.at(-1),Math.round(Math.max(...pts))]
   }""",[c,b])
- assert page.locator('.articulation').all_text_contents()==['↗7','↗·','↘','','']
+ assert page.locator('.slideLink').count()==1
+ assert page.locator('.legato.outgoing').count()==1
+ assert page.locator('.glide.from').count()==page.locator('.glide.to').count()==1
+ assert page.locator('.wave').count()==2
  assert cell(0,1).locator('.wideWave').count()==1
  assert cell(2,1).locator('.wave:not(.wideWave)').count()==1
  assert cell(4,1).locator('.pitchMark strong').inner_text()=='full'

@@ -29,7 +29,12 @@ with sync_playwright() as pw:
  page.tap('#importTab')
  page.wait_for_function('presets.get(30)?.buffer')
  print('Imported',page.evaluate('[song.div,activeTrack().grids,activeTrack().fx]'),flush=True)
- assert page.locator('.articulation').all_text_contents()==['H','P•','T','>']
+ assert page.locator('.legato.incoming b').all_text_contents()==['H','P']
+ assert page.locator('.articulation').all_text_contents()==['\u2022','T','>']
+ assert page.evaluate('''()=>Array.from(document.querySelectorAll('.legato')).every(mark=>{
+  const r=mark.getBoundingClientRect(),to=mark.closest('.cell').getBoundingClientRect()
+  return Math.abs(r.right-to.left-to.width/2)<1 && r.bottom<=to.top+to.height/2-8
+ })''')
  assert page.locator('.triplet').count()==1
  assert page.evaluate('''Array.from(document.querySelectorAll('.articulation')).every(i=>i.getBoundingClientRect().bottom<=i.previousElementSibling.getBoundingClientRect().top)''')
  page.screenshot(path=str(folder/'techniques.png'))
