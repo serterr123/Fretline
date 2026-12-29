@@ -22,6 +22,47 @@ function palmLane(track,measure){
   return '<span class="pmRun'+(first===last?' single':'')+'" style="'+style+'"><b>PM</b></span>'
  }).join('')+'</div>'
 }
+// A chord contributes one visual mark even if only one string rings.
+// Empty subdivisions sustain the run. Written rests and unmarked attacks end it.
+function ringRuns(slots){
+ if(!slots.some(q=>q.ring))return []
+ const runs=[]
+ let run,open=true
+ for(const q of slots){
+  if(!q.ink&&!q.writtenRest)continue
+  if(!q.ring){run=null;open=false;continue}
+  if(!run){
+   run={first:q,last:q,open}
+   runs.push(run)
+   q.room=Math.max(q.room,46)
+   open=false
+  }else run.last=q
+ }
+ if(run)run.through=true
+ return runs
+}
+// Keep spans local to a rendered line so a wrapped passage gets a fresh label.
+function ringLanes(line){
+ if(!line.some(m=>m.rings.length))return
+ const joins=i=>line[i-1]?.rings.at(-1)?.through&&line[i]?.rings[0]?.open&&
+  !line[i-1].blocks.at(-1).repeatEnd&&!line[i].blocks[0].repeatStart
+ return line.map((m,i)=>{
+  const total=m.blocks.reduce((sum,k)=>sum+k.weight,0)
+  let x=0
+  for(const block of m.blocks)for(const slot of block.group){
+   if(slot.ring)slot.ringMid=100*(x+slot.weight/2)/total
+   x+=slot.weight
+  }
+  return '<div class="ringLane" aria-hidden="true">'+m.rings.map(run=>{
+   const from=run.open&&joins(i),to=run.through&&joins(i+1)
+   const left=from?'0':'calc('+run.first.ringMid+'% - 21px)'
+   const single=!from&&!to&&run.first===run.last
+   const right=single?'auto':to?'0':(100-run.last.ringMid)+'%'
+   return '<div class="ringRun'+(single?' single':'')+(to?' continues':'')+'" style="left:'+left+';right:'+right+'">'+
+    (from?'':'<i>let ring</i>')+(single?'':'<b></b>')+'</div>'
+  }).join('')+'</div>'
+ })
+}
 function setPalm(track,id,on){
  if(on)(track.palm??={})[id]=true
  else if(track.palm)delete track.palm[id]

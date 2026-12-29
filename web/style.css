@@ -1185,8 +1185,8 @@ body.noteOpen{padding-bottom:max(var(--mixHeight,50px),420px)}
 }
 
 /* Keep note hit areas, the playhead and the palm-mute lane on the same axis. */
-.startsRepeat :is(.staff,.pmLane){margin-left:16px}
-.endsRepeat :is(.staff,.pmLane){margin-right:22px}
+.startsRepeat :is(.staff,.pmLane,.ringLane){margin-left:16px}
+.endsRepeat :is(.staff,.pmLane,.ringLane){margin-right:22px}
 .startsRepeat .bar:first-child .grid:before,
 .endsRepeat .bar:last-child .grid:after,
 .endsRepeat + .measure .bar:first-child .grid:before{display:none}
@@ -1231,7 +1231,11 @@ body.noteOpen{padding-bottom:max(var(--mixHeight,50px),420px)}
 .cell .articulation:has(.wave){padding-inline:1px}
 .cell .articulation .wave{width:22px}
 .cell .articulation .wideWave{stroke-width:2.4}
-.articulation .ringText{font:italic 600 11px/12px DM,sans-serif;letter-spacing:-.3px}
+.ringLane{position:relative;height:18px;pointer-events:none;color:var(--link)}
+.ringRun{position:absolute;display:flex;align-items:center;gap:4px;height:18px}
+.ringRun i{width:auto;height:auto;white-space:nowrap;display:block;font:italic 600 12px/16px DM,sans-serif}
+.ringRun b{position:relative;flex:1;border-top:1.5px dashed currentColor}
+.ringRun:not(.continues) b:after{content:'';position:absolute;right:0;top:-4px;height:7px;border-right:1.5px solid}
 .cell .articulation em{font:bold italic 14px/12px Georgia,serif}
 .pmRun b{letter-spacing:0}
 

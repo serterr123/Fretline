@@ -121,7 +121,6 @@ function techniqueRoom(fx,fret){
  if(fx.slideIn)marks+=14
  if(fx.toNext||fx.slide!=null)marks+=fx.toNext?25:12
  if(fx.bend&&fx.arm)marks+=15
- if(fx.ring)marks+=42
  if(fx.short)marks+=6
  if(fx.accent)marks+=9
  const wide=fx.ghost||fret>=10
@@ -142,12 +141,12 @@ function pitchRows(track,first,count,weights){
    if(connections?.[s]?.slur){
     decorated=true
     marked.add(s)
-    if(fx&&(fx.velocity||fx.harmonic||fx.repeat||fx.vibrato||fx.ring||fx.short||fx.accent||fx.kind==='T'||fx.bend||fx.arm))stacked.add(s)
+    if(fx&&(fx.velocity||fx.harmonic||fx.repeat||fx.vibrato||fx.short||fx.accent||fx.kind==='T'||fx.bend||fx.arm))stacked.add(s)
    }
    if(!fx)continue
    if(fx.bend||fx.arm)raised.add(s)
    if(fx.velocity||fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
-      fx.vibrato||fx.ring||fx.short||fx.accent){decorated=true;marked.add(s)}
+      fx.vibrato||fx.short||fx.accent){decorated=true;marked.add(s)}
   }
  }
  const attrs=decorated?'" data-decorated':'"'
@@ -258,7 +257,7 @@ function noteMark(fx,fret,row,slots,j,connection){
  const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?tremoloMark(fx.rate):previous?'':fx.kind||''
  const fallback=fx.toNext&&!next?(fx.slide==null?'&#8605;':(fx.slide===0?'&rarr;':fx.slide<0?'&#8600;':'&#8599;')+(fret+fx.slide)):''
  const parts=[fx.harmonic&&harmonicShort[fx.harmonic.type],label,fx.bend&&fx.arm&&'TB',fallback,
-  vibratoMark(fx.vibrato),fx.ring&&'<b class="ringText">let ring</b>',fx.short&&'&bull;',fx.accent&&'&gt;']
+  vibratoMark(fx.vibrato),fx.short&&'&bull;',fx.accent&&'&gt;']
  const dynamic=fx.velocity?dynamicNames[(fx.velocity-25)/12]:''
  if(dynamic)parts.push('<em>'+dynamic+'</em>')
  const text=parts.filter(Boolean).join('')

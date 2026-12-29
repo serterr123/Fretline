@@ -122,11 +122,13 @@ function measureLayout(track,index){
     if(track.palm?.[noteId(b,c,s)])slot.room=Math.max(slot.room||0,24)
     if(track.fx){
      const id=noteId(b,c,s),fx=track.fx[id]
+     if(fx?.ring)slot.ring=true
      if(fx?.links)writtenLinks.push({slot,b,s,fret,fx,dyn:track.dynamics?.[id]})
      if(fx?.grace)large=true
      if(fx)slot.room=Math.max(slot.room||0,techniqueRoom(fx,fret))
     }
    }else occupied=track.events[blockStart(b)+c]?.length
+   if(!occupied&&track.rests?.[index]&&restAt(track,b,slot.at))slot.writtenRest=true
    slot.ink=occupied?(large?1.35:1):0
    slot.room=Math.max(slot.room||0,large?26:occupied?18:2)
    slot.absolute=blockStart(b)+slot.at
@@ -135,6 +137,7 @@ function measureLayout(track,index){
   printedSlots[b]=group
   blocks.push({b,bar,group})
  }
+ const rings=ringRuns(slots)
  // Give a longer interval more space without making long rests as wide
  // as a run of individual notes. Retain every empty tap target and onset.
  for(let i=0;i<slots.length;){
@@ -170,7 +173,7 @@ function measureLayout(track,index){
  const edgeSpace=(start?16:0)+(finish?22:0)
  const min=Math.max(editing?185:112,weight*(editing?23:11))
  const ideal=editing?Math.max(220,min):Math.max(134,min,55+weight*10)
- return {first,end,blocks,min:min+edgeSpace,ideal:ideal+edgeSpace,weight:Math.max(7,weight)}
+ return {first,end,blocks,rings,min:min+edgeSpace,ideal:ideal+edgeSpace,weight:Math.max(7,weight)}
 }
 function drawBlock(track,{b,bar,group:slots}){
  const w=gridWidth(b)
@@ -203,13 +206,14 @@ function lineFrame(track,line,i){
  const weights=line.map(m=>'minmax('+Math.round(m.min)+'px,'+m.ideal+'fr)').join(' ')
  const count=line.at(-1).end-line[0].first
  let html='<div class="line'+(track.events?'':line.some(m=>m.blocks.some(k=>k.group.some(x=>x.count===3)))?' hasRhythm hasTuplet':' hasRhythm')+'" data-start="'+line[0].first+'"'+pitchRows(track,line[0].first,count,weights)+'><div class="strings">'+(track.events?[]:stringNames(track)).map(s=>'<span>'+s+'</span>').join('')+'</div>'
- for(const m of line){
+ const lanes=ringLanes(line)
+ for(const [position,m] of line.entries()){
   const number=i+1
   const edges=(m.blocks[0].repeatStart?' startsRepeat':'')+(m.blocks.at(-1).repeatEnd?' endsRepeat':'')
   const columns=m.blocks.map(block=>'minmax(0,'+block.weight+'fr)').join(' ')
   const duplicate=editing&&!track.events?'<button class="duplicateBar" aria-label="Duplicate bar '+number+' on all tracks" title="Duplicate bar on all tracks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2M11 14.5h7m-3.5-3.5v7"/></svg></button>':''
   const warning=m.warning?'<span class="shortfall">'+m.warning+'</span>':''
-  html+='<div class="measure'+edges+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+duplicate+warning+repeatBadge(m.first)+'</div>'+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
+  html+='<div class="measure'+edges+(warning?' incomplete':'')+'" data-first="'+m.first+'"><div class="barHead"><button class="number" title="Bar '+number+'">'+number+'</button>'+duplicate+warning+repeatBadge(m.first)+'</div>'+(lanes?.[position]||'')+palmLane(track,m)+'<div class="staff" style="grid-template-columns:'+columns+'">'
   for(const block of m.blocks)html+=drawBlock(track,block)
   html+='</div></div>'
   i++
