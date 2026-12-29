@@ -29,16 +29,16 @@ with sync_playwright() as pw:
    assert p.is_hidden('#tour')
    tap('#logo');tap('#layoutTab');tap('#theme');tap('#appTab');tap('#replayTour')
   start=p.evaluate('JSON.stringify(song)')
-  for n in range(6):
-   assert p.inner_text('#tourCount').endswith(str(n+1)+' of 6')
+  for n in range(12):
+   assert p.inner_text('#tourCount').endswith(str(n+1)+' of 12')
    for w,h in [(780,338),(320,610),(360,750)]:
-    p.set_viewport_size(dict(width=w,height=h));p.wait_for_timeout(120)
+    p.set_viewport_size(dict(width=w,height=h));p.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))')
     assert p.evaluate("""()=>{
      const r=$('#tourTarget').getBoundingClientRect(),c=$('#tourCard').getBoundingClientRect()
      const t=$(tourStops()[tourIndex][0]).getBoundingClientRect()
      return t.width&&r.left<=t.left+2&&r.right>=t.right-2&&r.top<=t.top+2&&r.bottom>=t.bottom-2&&
      c.left>=0&&c.right<=innerWidth&&c.top>=0&&c.bottom<=innerHeight&&
-     (c.top>=r.bottom||c.bottom<=r.top||c.left>=r.right)&&$('#tourCard').scrollWidth<=$('#tourCard').clientWidth
+     (c.top>=r.bottom||c.bottom<=r.top||c.left>=r.right||c.right<=r.left)&&$('#tourCard').scrollWidth<=$('#tourCard').clientWidth
     }"""),(n,w,errors,p.locator('#tourCard').bounding_box(),p.locator('#tourTarget').bounding_box())
     if (w==360 and n in (0,3,5)) or (w==780 and n==2):
      p.screenshot(path=base/('tour-%s-%s-%s.png'%(hosted,n,w)))
@@ -59,7 +59,7 @@ with sync_playwright() as pw:
    tap('.trackRow:nth-child(2) .pickTrack');tap('.trackRow:nth-child(2) .solo')
    assert p.evaluate('activeTrack().solo&&rows()===4')
    tap('.trackRow:nth-child(1) .pickTrack')
-   tap('#editMode');tap('.cell >> nth=1');tap('[data-key="4"]')
+   tap('#inkHandle');p.wait_for_timeout(260);tap('#editMode');p.wait_for_function('!playback.open');tap('.cell >> nth=1');tap('[data-key="4"]')
    p.reload();p.tap('#resumeTab');assert p.locator('.cell').nth(1).inner_text()=='4'
    p.evaluate('navigator.share=async data=>window.shared=data')
   tap('#logo');tap('#appTab');tap('#shareApp')
