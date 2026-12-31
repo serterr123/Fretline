@@ -384,17 +384,32 @@ function prepareMetalKit(entry){
   kit.set(pitch,buffer)
  }
 }
+// Playback only. Keep the written velocity, timing and MIDI exports intact.
+const kitLevels=new Map([
+ [35,1.26],[36,1.26],[38,1.2],[40,1.2],
+ ...[49,51,52,53,55,57,59].map(key=>[key,.68])
+])
+// Independent cycles avoid repeating the same attack every bar.
+const hatLevels=[1,.87,.96,.91,1.03,.86,.98,.89,.94,.88,1.01,.92,.97]
+const hatCents=[0,-23,14,-10,21,-16,8]
+function drumStrike(ch,pitch){
+ if(pitch!==42&&pitch!==44&&pitch!==46)return {gain:kitLevels.get(pitch)??1,rate:1}
+ const i=ch.hatIndex||0
+ ch.hatIndex=i+1
+ return {gain:.78*hatLevels[i%hatLevels.length],rate:2**(hatCents[i%hatCents.length]/1200),hat:true}
+}
 function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const program=programOf(track),buffer=presets.get(program)?.buffer
  if(!buffer)return false
  const [keys,span]=gmInfo[program]
  const index=keys.reduce((best,k,i)=>Math.abs(pitch-k)<Math.abs(pitch-keys[best])?i:best,0)
  const source=context.createBufferSource(),g=context.createGain()
- const rate=2**((track.percussion?(track.kitPitch||0):pitch-keys[index])/12)
+ const strike=track.percussion?drumStrike(ch,pitch):null
+ const rate=(strike?.rate??1)*2**((track.percussion?(track.kitPitch||0):pitch-keys[index])/12)
  source.playbackRate.value=rate
  route(ch,source,g,pm,t,fx)
  // Choke notes on the same string, and open hats when a closed hat follows.
- const slot=track.percussion&&[42,44,46].includes(pitch)?'hat':string
+ const slot=strike?.hat?'hat':string
  if(slot!=null){
   damp(ch.voices[slot],t)
   ch.voices[slot]={p:source,g,sample:true}
@@ -406,7 +421,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  if(sustain)loopSample(source,program,index,span,keys[index])
  else source.buffer=(track.percussion&&track.metal&&presets.get(program).metal?.get(pitch))||buffer
  const end=t+(track.percussion?available:sustain?duration+release:Math.min(available,(duration??2.8)+release))
- const gain=(track.percussion ? .99 : .83)*(velocity/100)**1.35
+ const gain=(strike ? .99*strike.gain : .83)*(velocity/100)**1.35
  g.gain.setValueAtTime(gain,t)
  if(sustain)g.gain.linearRampToValueAtTime(gain*Math.max(program>=26&&program<=31 ? .61 : .28,Math.exp(-duration*.085)),end-release)
  else g.gain.setValueAtTime(gain,Math.max(t,end-release))
@@ -472,7 +487,14 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  const g=context.createGain(),v=velocity/127
  if(track.percussion){
   const hit=context.createBufferSource()
-  hit.buffer=drumBuffer(pitch);route(ch,hit,g);g.gain.value=v;hit.start(t);return
+  const strike=drumStrike(ch,pitch)
+  hit.buffer=drumBuffer(pitch)
+  hit.playbackRate.value=strike.rate*2**((track.kitPitch||0)/12)
+  if(strike.hat){
+   damp(ch.voices.hat,t)
+   ch.voices.hat={p:hit,g,sample:true}
+  }
+  route(ch,hit,g);g.gain.value=v*strike.gain;hit.start(t);return
  }
  const osc=context.createOscillator(),prog=track.program??0
  const bass=prog>=32&&prog<40,keys=prog<16,soft=prog>=40&&prog<56

@@ -288,15 +288,13 @@ body:not(.editing) .beat{display:none}
  #clearMix{padding:0 5px}
 }
 
-.line{--rise:40px}
-.pitchMark{position:absolute;z-index:2;pointer-events:none;bottom:calc(50% + 1px);left:calc(50% + 9px);height:28px;color:var(--link)}
-.pitchMark.compact{width:88%;left:6%;bottom:calc(50% + 9px)}
-.cell:has(.articulation) .pitchMark{bottom:calc(50% + 14px);height:23px}
+.pitchMark{position:absolute;z-index:2;pointer-events:none;bottom:calc(50% + 1px);left:calc(50% + 9px);height:min(18px,calc(var(--height) - 5px));color:var(--link)}
+.pitchMark.compact{width:min(16px,32%);left:64%;bottom:calc(50% + 7px);height:11px}
 .pitchMark svg{width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
 .pitchTip{position:absolute;transform:translate(-50%,-52%);background:currentColor;width:8px;height:8px;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%)}
 .pitchTip.down{transform:translate(-50%,-48%) rotate(180deg)}
-.pitchMark strong{position:absolute;bottom:calc(100% + 1px);transform:translateX(-50%);background:var(--surface);font:750 12px/13px DM,sans-serif;letter-spacing:-.3px;padding:0 1px;border-radius:4px}
-.pitchMark.compact strong{left:50%!important;font-size:11px}
+.pitchMark strong{position:absolute;bottom:calc(100% + 1px);transform:translateX(-50%);background:var(--surface);font:750 11px/12px DM,sans-serif;letter-spacing:-.3px;padding:0 1px;border-radius:4px}
+.pitchMark.compact strong{left:50%!important;font-size:10px;line-height:11px}
 .pitchMark.compact .pitchTip{width:6px;height:7px}
 
 .editing .cell .pitchMark{pointer-events:auto}
@@ -434,7 +432,7 @@ body:not(.editing) .beat{display:none}
    Compact decorated strings too, so the low strings stay above the mixer. */
 @media(orientation:landscape) and (max-height:500px){
  .score .line,.score .line[data-decorated]{
-  --height:clamp(19px,calc((100dvh - 180px - var(--raised,0) * var(--rise)) / var(--rows,6)),26px)
+  --height:clamp(19px,calc((100dvh - 180px) / var(--rows,6)),26px)
  }
  .line[data-decorated] .cell span{line-height:16px;transform:translateY(1px);font-size:min(17px,calc(77cqi / var(--cols)))}
  .cell .articulation{top:-4px;height:10px;line-height:10px;font-size:min(10px,calc(39cqi / var(--cols)))}
@@ -745,17 +743,13 @@ html:has(#tour[open]){overflow:hidden}
 .editing .barHead:has(.shortfall,.repeatBadge,.volta){flex-wrap:wrap;height:auto;min-height:44px;row-gap:1px}
 .editing .barHead:has(.shortfall) .shortfall{order:1;width:100%;text-align:right}
 .cell .articulation{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:1px;top:-2px}
-.cell:has(.articulation) .pitchMark{bottom:calc(50% + 21px)}
-.line[data-decorated]{--rise:46px}
 .cell .grace{top:calc(50% - 6px);left:0}
 .cell .glide{width:20%;top:58%}
 .cell:has(.grace) .glide.from{top:80%}
 .pitchMark:not(.compact) strong{max-width:100%;white-space:nowrap}
 @media(orientation:landscape) and (max-height:500px){
- .score .line[data-decorated]{--markGap:10px;--height:clamp(18px,calc((100dvh - 211px - var(--marked,0) * 10px - var(--raised,0) * var(--rise)) / var(--rows,6)),24px)}
+ .score .line[data-decorated]{--markGap:10px;--height:clamp(18px,calc((100dvh - 211px - var(--marked,0) * 10px) / var(--rows,6)),24px)}
  .score .line[data-decorated] .articulation{top:auto;bottom:calc(50% + 8px)}
- .score .line[data-decorated] .cell .pitchMark{bottom:calc(50% + 10px)}
- .score .line[data-decorated] .cell:has(.articulation) .pitchMark{bottom:calc(50% + 20px)}
  .fullSheet .score .line[data-decorated]{--height:25px}
  .cell .articulation{top:-3px}
 }
@@ -1219,8 +1213,6 @@ body:not(.mixOpen) #trackCount.otherSolo{font-size:12px}
 .pmRun b{letter-spacing:0}
 
 #score .cell.hasSlur .articulation{top:auto;bottom:calc(50% + 23px)}
-#score .cell.hasSlur .pitchMark{bottom:calc(50% + 23px)}
-#score .cell.hasSlur:has(.articulation) .pitchMark{bottom:calc(50% + 36px)}
 
 /* Side handles and the annotation drawer share the playback gesture. */
 #inkHandle{left:auto;right:0;justify-content:flex-end;cursor:w-resize}

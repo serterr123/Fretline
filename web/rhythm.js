@@ -120,17 +120,16 @@ function techniqueRoom(fx,fret){
  if(fx.harmonic)marks+=23
  if(fx.slideIn)marks+=14
  if(fx.toNext||fx.slide!=null)marks+=fx.toNext?25:12
- if(fx.bend&&fx.arm)marks+=15
  if(fx.short)marks+=6
  if(fx.accent)marks+=9
  const wide=fx.ghost||fret>=10
- const space=(wide?29:19)+(fx.grace?25:0)+(fx.slideIn||fx.toNext||fx.slide!=null?17:0)
- return Math.max(space,marks+6,fx.bend||fx.arm?36:0,fx.kind?30:0)
+ const space=(fx.ghost?29:wide?26:18)+(fx.grace?25:0)+(fx.slideIn||fx.toNext||fx.slide!=null?17:0)
+ return Math.max(space,marks+6,fx.kind?30:0)
 }
 function pitchRows(track,first,count,weights){
  const style=' style="--measures:'+weights+';'
  if(track.events||!track.fx)return style+'"'
- const raised=new Set(),marked=new Set(),belowTie=new Set(),stacked=new Set()
+ const marked=new Set(),belowTie=new Set(),stacked=new Set()
  let decorated=false
  for(let b=first;b<first+count&&b<track.bars.length;b++){
   const bar=track.bars[b]
@@ -141,19 +140,18 @@ function pitchRows(track,first,count,weights){
    if(connections?.[s]?.slur){
     decorated=true
     marked.add(s)
-    if(fx&&(fx.velocity||fx.harmonic||fx.repeat||fx.vibrato||fx.short||fx.accent||fx.kind==='T'||fx.bend||fx.arm))stacked.add(s)
+    if(fx&&(fx.velocity||fx.harmonic||fx.repeat||fx.vibrato||fx.short||fx.accent||fx.kind==='T'))stacked.add(s)
    }
    if(!fx)continue
-   if(fx.bend||fx.arm)raised.add(s)
-   if(fx.velocity||fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.bend&&fx.arm||fx.slideIn||fx.slide!=null||fx.toNext||
+   if(fx.velocity||fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.slideIn||fx.slide!=null||fx.toNext||
       fx.vibrato||fx.short||fx.accent){decorated=true;marked.add(s)}
   }
  }
  const attrs=decorated?'" data-decorated':'"'
- if(!raised.size&&!marked.size&&!belowTie.size)return style+attrs
- const extra=s=>(raised.has(s)?' + var(--rise)':'')+(marked.has(s)?' + var(--markGap,0px)':'')+(belowTie.has(s)?' + var(--tieGap,0px)':'')+(stacked.has(s)?' + 13px':'')
+ if(!marked.size&&!belowTie.size)return style+attrs
+ const extra=s=>(marked.has(s)?' + var(--markGap,0px)':'')+(belowTie.has(s)?' + var(--tieGap,0px)':'')+(stacked.has(s)?' + 13px':'')
  const heights=Array.from({length:rows()},(_,s)=>'calc(var(--height)'+extra(s)+')')
- return style+'--raised:'+raised.size+';--marked:'+marked.size+';--rowSizes:'+heights.join(' ')+';--firstRise:calc(0px'+extra(0)+')'+attrs
+ return style+'--marked:'+marked.size+';--rowSizes:'+heights.join(' ')+';--firstRise:calc(0px'+extra(0)+')'+attrs
 }
 // Keep pitch reversals, skip redundant points and show the held part of a
 // pre-bend with a dashed line. Playback still uses the complete source curve.
@@ -195,7 +193,7 @@ function pitchMark(curve,row,slots,j){
  while(end<slots.length&&row[slots[end].c]==null&&end<j+3)end++
  const width=(slots[end-1].left+slots[end-1].width-slots[j].left)/slots[j].width
  const compact=end===j+1
- const style=compact?'':'width:min(72px,calc('+(width-.5)*100+'% - 13px))'
+ const style=compact?(j===slots.length-1?'left:12%':''):'width:clamp(12px,calc('+(width-.5)*100+'% - 16px),48px)'
  return '<i class="pitchMark'+(compact?' compact':'')+'" style="'+style+'" aria-hidden="true">'+
   '<svg viewBox="0 0 100 28" preserveAspectRatio="none"><path d="'+path+'" vector-effect="non-scaling-stroke"/>'+hold+'</svg>'+
   tips+'<strong style="left:'+x(peak)+'%">'+label+'</strong></i>'
