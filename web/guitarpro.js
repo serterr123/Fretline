@@ -137,6 +137,8 @@ function readGuitarPro(bytes){
       if(vibrato)fx.vibrato=vibrato===2?'wide':true
       if(n.isDead)fx.dead=true
       if(n.isGhost)fx.ghost=true
+      if(beat.fade&1)fx.fadeIn=true
+      if(beat.fade&2)fx.fadeOut=true
       if(n.isLetRing)fx.ring=true
       if(n.isStaccato)fx.short=true
       if(n.accentuated===1||n.accentuated===2)fx.accent=true

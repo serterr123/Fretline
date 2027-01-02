@@ -93,7 +93,7 @@ function changeBeat(count){
  closePad();save();draw(false)
  openPad(b,s,next[index].c,upper,bar?.[s][next[index].c]==null?draft:null)
 }
-const techniques={H:'Hammer-on',P:'Pull-off',T:'Tapping',short:'Staccato',accent:'Accent',vibrato:'Vibrato',dead:'Dead note',ghost:'Ghost',ring:'Let ring',dotted:'Dotted'}
+const techniques={H:'Hammer-on',P:'Pull-off',T:'Tapping',short:'Staccato',accent:'Accent',fadeIn:'Fade in',fadeOut:'Fade out',vibrato:'Vibrato',dead:'Dead note',ghost:'Ghost',ring:'Let ring',dotted:'Dotted'}
 const lengths=[0,1,2,4,8,16,32]
 const lengthLabel=n=>n===0?'Auto':n===1?'1/1':'1/'+n
 const bendHeights={50:'¼',100:'½',200:'Full',300:'1½',400:'2'}
@@ -107,7 +107,7 @@ function fxLabel(fx,fret){
  if(!fx)return ''
  return [fx.velocity&&dynamicNames[(fx.velocity-25)/12],fx.harmonic&&harmonicNames[fx.harmonic.type]+' harmonic',fx.grace&&'Grace fret '+fx.grace.fret,fx.tied&&'Tied',fx.arm&&'Tremolo bar',fx.bend&&'Bend '+bendPeak(fx.bend)+' cents',fx.slideIn&&(fx.slideIn<0?'Slide in from below':'Slide in from above'),slideLabel(fx,fret),
   fx.repeat==='trill'&&'Trill to fret '+fx.target,fx.repeat==='tremolo'&&'Tremolo picking',
-  fx.repeat&&'1/'+fx.rate,fx.vibrato&&(fx.vibrato==='wide'?'Hard vibrato':'Light vibrato'),fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
+  fx.repeat&&'1/'+fx.rate,fx.vibrato&&(fx.vibrato==='wide'?'Hard vibrato':'Light vibrato'),fx.dead&&'Dead note',fx.ghost&&'Ghost note',fx.ring&&'Let ring',fx.dotted&&'Dotted',techniques[fx.kind],fx.short&&'Staccato',fx.accent&&'Accent',fx.fadeIn&&'Fade in',fx.fadeOut&&'Fade out',fx.len&&lengthLabel(fx.len)].filter(Boolean).join(', ')
 }
 // Only the strings with a pitch arrow need extra clearance. All bars on
 // the same line share these row sizes, including the tuning at the left.
@@ -122,6 +122,7 @@ function techniqueRoom(fx,fret){
  if(fx.toNext||fx.slide!=null)marks+=fx.toNext?25:12
  if(fx.short)marks+=6
  if(fx.accent)marks+=9
+ if(fx.fadeIn||fx.fadeOut)marks+=20
  const wide=fx.ghost||fret>=10
  const space=(fx.ghost?29:wide?26:18)+(fx.grace?25:0)+(fx.slideIn||fx.toNext||fx.slide!=null?17:0)
  return Math.max(space,marks+6,fx.kind?30:0)
@@ -140,11 +141,11 @@ function pitchRows(track,first,count,weights){
    if(connections?.[s]?.slur){
     decorated=true
     marked.add(s)
-    if(fx&&(fx.velocity||fx.harmonic||fx.repeat||fx.vibrato||fx.short||fx.accent||fx.kind==='T'))stacked.add(s)
+    if(fx&&(fx.velocity||fx.harmonic||fx.repeat||fx.vibrato||fx.short||fx.accent||fx.fadeIn||fx.fadeOut||fx.kind==='T'))stacked.add(s)
    }
    if(!fx)continue
    if(fx.velocity||fx.grace||fx.harmonic||fx.tied||fx.repeat||fx.kind||fx.slideIn||fx.slide!=null||fx.toNext||
-      fx.vibrato||fx.short||fx.accent){decorated=true;marked.add(s)}
+      fx.vibrato||fx.short||fx.accent||fx.fadeIn||fx.fadeOut){decorated=true;marked.add(s)}
   }
  }
  const attrs=decorated?'" data-decorated':'"'
@@ -254,7 +255,9 @@ function noteMark(fx,fret,row,slots,j,connection){
  }
  const label=fx.repeat==='trill'?'tr'+fx.target:fx.repeat==='tremolo'?tremoloMark(fx.rate):previous?'':fx.kind||''
  const fallback=fx.toNext&&!next?(fx.slide==null?'&#8605;':(fx.slide===0?'&rarr;':fx.slide<0?'&#8600;':'&#8599;')+(fret+fx.slide)):''
- const parts=[fx.harmonic&&harmonicShort[fx.harmonic.type],label,fx.bend&&fx.arm&&'TB',fallback,
+ const fade=fx.fadeIn||fx.fadeOut?'<svg class="fadeMark" viewBox="0 0 24 10"><path d="'+
+  (fx.fadeIn&&fx.fadeOut?'M1 5L11 1M1 5L11 9M13 1L23 5L13 9':fx.fadeIn?'M23 1L1 5L23 9':'M1 1L23 5L1 9')+'"/></svg>':''
+ const parts=[fade,fx.harmonic&&harmonicShort[fx.harmonic.type],label,fx.bend&&fx.arm&&'TB',fallback,
   vibratoMark(fx.vibrato),fx.short&&'&bull;',fx.accent&&'&gt;']
  const dynamic=fx.velocity?dynamicNames[(fx.velocity-25)/12]:''
  if(dynamic)parts.push('<em>'+dynamic+'</em>')

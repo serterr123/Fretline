@@ -195,10 +195,24 @@ function connectTracks(){
  channels=tracks().map(connectTrack)
  mix()
 }
-function route(ch,p,g,pm=false,t=0,fx){
+// The envelope belongs to one voice. Repeated strokes share its progress.
+function fadeLevel(fx,progress){
+ const u=Math.max(0,Math.min(1,(fx.fadeStart??0)+progress*(fx.fadeSpan??1)))
+ return fx.fadeIn&&fx.fadeOut?1-Math.abs(2*u-1):fx.fadeIn?u:1-u
+}
+function route(ch,p,g,pm=false,t=0,fx,duration){
  p.connect(g)
  let last=g
  function chain(node){last.connect(node);last=node}
+ if(fx?.fadeIn||fx?.fadeOut){
+  const level=context.createGain()
+  const seconds=Math.max(.001,Math.min(duration??.5,pm ? .2:Infinity))
+  level.gain.setValueAtTime(fadeLevel(fx,0),t)
+  const peak=(.5-(fx.fadeStart??0))/(fx.fadeSpan??1)
+  if(fx.fadeIn&&fx.fadeOut&&peak>0&&peak<1)level.gain.linearRampToValueAtTime(1,t+seconds*peak)
+  level.gain.linearRampToValueAtTime(fadeLevel(fx,1),t+seconds)
+  chain(level)
+ }
  if(fx?.kind){
   // Ease in the fretting-hand attack. A tap has a brighter percussive onset.
   const strike=context.createGain(),tap=fx.kind==='T',hammer=fx.kind==='H'
@@ -407,7 +421,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  const strike=track.percussion?drumStrike(ch,pitch):null
  const rate=(strike?.rate??1)*2**((track.percussion?(track.kitPitch||0):pitch-keys[index])/12)
  source.playbackRate.value=rate
- route(ch,source,g,pm,t,fx)
+ route(ch,source,g,pm,t,fx,duration)
  // Choke notes on the same string, and open hats when a closed hat follows.
  const slot=strike?.hat?'hat':string
  if(slot!=null){
@@ -432,7 +446,7 @@ function sampleNote(track,ch,pitch,t,duration,velocity,string,pm=false,fx){
  return true
 }
 // A dead string makes a short contact noise without a sustained pitch.
-function deadString(ch,s,t,velocity){
+function deadString(ch,s,t,velocity,fx){
  const p=context.createBufferSource(),g=context.createGain()
  const sr=context.sampleRate,buffer=context.createBuffer(1,Math.floor(sr*.075),sr)
  const data=buffer.getChannelData(0)
@@ -444,14 +458,14 @@ function deadString(ch,s,t,velocity){
  }
  p.buffer=buffer
  if(s!=null){damp(ch.voices[s],t);ch.voices[s]={p,g}}
- route(ch,p,g);g.gain.setValueAtTime(velocity/100,t);p.start(t)
+ route(ch,p,g,false,t,fx,.075);g.gain.setValueAtTime(velocity/100,t);p.start(t)
 }
 function pluck(s,f,t,duration=null,velocity=100,track=activeTrack(),ch=null,pm=false,fx){
  if(!ch){connectTracks();ch=channels[song.selected||0]}
- if(fx?.dead)return deadString(ch,s,t,velocity)
+ if(fx?.dead)return deadString(ch,s,t,velocity,fx)
  if(sampleNote(track,ch,playbackPitch(track,(track.tuning||tuning)[s]+(track.capo||0)+f),t,duration,velocity,s,pm,fx))return
  const p=context.createBufferSource(),g=context.createGain()
- p.buffer=sound(s,f,track);applyExpression(p,t,duration,fx,pm);route(ch,p,g,pm,t,fx)
+ p.buffer=sound(s,f,track);applyExpression(p,t,duration,fx,pm);route(ch,p,g,pm,t,fx,duration)
  damp(ch.voices[s],t);ch.voices[s]={p,g}
  g.gain.setValueAtTime(Math.sqrt(velocity/100),t)
  p.start(t)
@@ -480,7 +494,7 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  pitch=playbackPitch(track,pitch)
  if(fx?.short)duration=Math.max(.025,Math.min(.095,duration*.32))
  if(fx?.ghost)velocity*=.56
- if(fx?.dead)return deadString(ch,null,t,velocity)
+ if(fx?.dead)return deadString(ch,null,t,velocity,fx)
  if(fx?.ring&&!fx.repeat)duration=Math.max(duration,2.8)
  if(fx?.accent)velocity=Math.min(150,velocity*1.28)
  if(sampleNote(track,ch,pitch,t,duration,velocity,null,pm,fx))return
@@ -505,7 +519,7 @@ function playPitch(track,ch,pitch,t,duration,velocity,pm=false,fx){
  g.gain.linearRampToValueAtTime(peak,t+attack)
  g.gain.exponentialRampToValueAtTime(peak*(keys ? .18 : .72),t+duration)
  g.gain.exponentialRampToValueAtTime(.0001,t+duration+.08)
- applyExpression(osc,t,duration,fx,pm);route(ch,osc,g,pm,t,fx);osc.start(t);osc.stop(t+duration+.1)
+ applyExpression(osc,t,duration,fx,pm);route(ch,osc,g,pm,t,fx,duration);osc.start(t);osc.stop(t+duration+.1)
 }
 // Repeated notes end when another note takes over the same string.
 function followingNote(track,b,c,s,limit=Infinity){
@@ -582,7 +596,7 @@ function perform(track,ch,b,c,s,fret,when,span,real,preview){
  if(fx?.dotted)duration=(duration??span*step())*1.5
  if(fx?.ring&&!fx.repeat)duration=Math.max(duration||0,2.8)
  if(fx?.slideSteps!=null)duration=Math.min(duration??Infinity,fx.slideSteps*step())
- if(fx?.slide||fx?.slideIn||fx?.bend||fx?.arm)duration??=span*step()
+ if(fx?.slide||fx?.slideIn||fx?.bend||fx?.arm||fx?.fadeIn||fx?.fadeOut)duration??=span*step()
  if(fx?.short)duration=Math.max(.025,Math.min(.095,(duration??span*step())*.32))
  if(tie&&tie.id===id)duration=(tie.end-tie.at)*step()
  if(track.rests&&!tie&&!fx?.ring&&!dyn){
@@ -618,6 +632,7 @@ function perform(track,ch,b,c,s,fret,when,span,real,preview){
   let effect=trill?{...fx,kind}:fx
   if(fx?.repeat&&(fx.bend||fx.arm))effect={...effect,repeatOffset:delay,repeatDuration:duration}
   const pitchFret=soundingFret(target,fx?.harmonic)
+  if(fx?.repeat&&(fx.fadeIn||fx.fadeOut))effect={...effect,fadeStart:delay/duration,fadeSpan:hold/duration}
   if(ch?.emit)ch.emit((track.tuning||tuning)[s]+(track.capo||0)+pitchFret,when+delay,hold??span*step(),velocity,track.palm?.[id],effect,s,target)
   else{
    const onset=real?real(when+delay):when+delay

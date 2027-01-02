@@ -1376,3 +1376,8 @@ button.beatCounter{cursor:pointer}
 .editing .incomplete .beatCounter{color:var(--danger);background:color-mix(in srgb,var(--danger) 11%,var(--surface))}
 .editing .incomplete .string{background:color-mix(in srgb,var(--danger) 77%,var(--surface))}
 .editing .incomplete .staff{background:color-mix(in srgb,var(--danger) 5%,transparent);border-radius:4px}
+
+.cell .articulation .fadeMark{width:20px;height:10px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+@media(min-width:540px) and (max-height:500px){
+ #editDock #pad [data-panel=dynamics] .velocityTitle{grid-column:1/-1}
+}

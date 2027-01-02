@@ -79,13 +79,23 @@ function exportMidi(){
     strings.set(n.string,n)
    }
   }
-  let busyUntil=0,bendRange=2
+  let busyUntil=0,bendRange=2,fadeEvents=0
   for(let i=0;i<notes.length;i++){
    const {start,end,pitch,v,fx,pm}=notes[i]
    if(start>=end)continue
    events.push([start,4,[144+channel,pitch,v]],[end,1,[128+channel,pitch,0]])
    // Pitch wheels affect the entire channel. Leave chords in tune.
    if(!track.percussion&&fx&&busyUntil<=start&&!(notes[i+1]?.start<end)){
+    // CC11 is channel-wide, so use it only on isolated notes.
+    if(fx.fadeIn||fx.fadeOut){
+     const n=Math.min(48,end-start,Math.max(2,Math.ceil((end-start)/perSecond*40)))
+     if((fadeEvents+=n+1)>300000)throw Error('Too many volume changes for one MIDI export.')
+     for(let j=0;j<n;j++){
+      const level=Math.round(127*fadeLevel(fx,j/n))
+      events.push([start+Math.floor(j*(end-start)/n),3,[176+channel,11,level]])
+     }
+     events.push([end,2,[176+channel,11,127]])
+    }
     const detune={setValueCurveAtTime(points){
      const peak=points.reduce((p,x)=>Math.max(p,Math.abs(x)),0)
      if(!peak)return

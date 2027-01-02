@@ -19,7 +19,8 @@ function notePages(track,b,s,c,slot,cur,fx,pm,upper){
  let keys='<div class="keys">'
  for(let i=start;i<=start+12;i++)keys+='<button class="'+(cur===i?'pressed':'')+'" data-key="'+i+'">'+i+'</button>'
  keys+='<button class="alt" data-key="more">'+(upper?'0–12':'12–24')+'</button><button class="alt" aria-label="Clear fret" data-key="erase">'+icon('erase')+'</button></div>'
- const dynamics=velocityRow(selection?track:{},selection?noteId(b,c,s):0,fx)+group(['accent','ghost'].map(k=>choice(k,techniques[k],fx[k])))
+ const dynamics=velocityRow(selection?track:{},selection?noteId(b,c,s):0,fx)+group(['accent','ghost'].map(k=>choice(k,techniques[k],fx[k])))+
+  group(['fadeIn','fadeOut'].map(k=>choice(k,techniques[k],fx[k])))
  let timing='<div class="padOptions lengths" role="group" aria-label="Note length"><b>Length</b>'+lengths.map(n=>choice('len'+n,lengthLabel(n),n===(fx.len||0))).join('')+'</div>'
  let advanced=''
  if(slot.whole)advanced+='<div class="padOptions" role="group" aria-label="Beat subdivision"><b>Grid</b>'+[2,3,4,8].map((n,i)=>choice('beat'+n,['8ths','Triplet','16ths','32nds'][i],slot.count===n)).join('')+'</div>'

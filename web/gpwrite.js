@@ -96,6 +96,8 @@ function writeGP(data){
      note.vibrato=fx.vibrato==='wide'?2:fx.vibrato?1:0
      note.dynamics=beat.dynamics=Math.max(0,Math.min(7,Math.round((n.velocity-25)/12)))
      if(at===n.start&&!part.kit){
+      // Guitar Pro stores the fade on the entire beat.
+      beat.fade|=(fx.fadeIn?1:0)|(fx.fadeOut?2:0)
       if(fx.kind==='T')beat.tap=true
       if(prev&&(fx.kind==='H'||fx.kind==='P'))prev.isHammerPullOrigin=true
       if(fx.slideIn)note.slideInType=fx.slideIn<0?1:2

@@ -1,4 +1,5 @@
-Fretline Gold 0.4.36 (build 61)
+Fretline Gold 0.4.37 (build 62)
 
-- Kick and snare sit forward in both drum kits. Cymbals sit lower, and successive hi-hats vary slightly in strength and pitch without shifting the beat.
-- Bend and tremolo bar symbols overlay the tab without pushing strings apart or widening the note column.
+- Select a note in Edit mode and open Dynamics. Choose Fade in, Fade out or both for a swell. Marks above the fret show the effect.
+- Guitar Pro applies fades across a beat. MIDI export applies expression to isolated notes only to avoid changing other notes on the channel.
+- The Library menu now says Import and Export. The same formats remain available.
