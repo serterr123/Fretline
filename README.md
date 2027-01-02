@@ -1,8 +1,8 @@
 # Fretline
 
-## Fretline 0.4.37 (build 62) - Gold pick
+## Fretline 0.4.38 (build 63) - Gold pick
 
-[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.37/Fretline-0.4.37.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.37/Fretline-0.4.37.html)
+[Download the Android APK](https://github.com/serterr123/Fretline/releases/download/v0.4.38/Fretline-0.4.38.apk) · [Download the offline PC player](https://github.com/serterr123/Fretline/releases/download/v0.4.38/Fretline-0.4.38.html)
 
 Open the APK on Android and choose **Update** if you have an earlier gold pick version. Keep it installed to preserve your tabs. The older purple pick app uses separate storage. Use **Settings > Import from purple pick** in the new app for transfer instructions.
 
@@ -59,7 +59,7 @@ Home shows your current section and bar. Tap the title to read or the play butto
 
 Choose Open a tab for the file picker. On Android you can also use Open with or Share for one supported attachment, depending on how the source app identifies the file. The import preview lets you reopen saved copies or keep both versions. File fingerprints stay on the device. In a connected Android folder choose Include subfolders to search up to 256 directories and 5,000 files. Refresh to see changes. Existing local edits stay separate.
 
-The hosted preview below may run an older version. The download links above are for 0.4.37.
+The hosted preview below may run an older version. The download links above are for 0.4.38.
 
 [Try Fretline in your browser](https://fretline-tabs.alightmorningglory19.chatgpt.site/). Play Sunset Drive with guitar, bass and drums or import a file. The first visit saves the player and about 13 MB of instrument samples for offline use. Open **Pick logo → App → Install Fretline** or use **Add to Home Screen** in the browser menu. Open the installed app online once and wait for **Ready offline** in the pick menu before disconnecting. Browser storage can be cleared or evicted, so export important tabs. Your library stays in that browser on that device. Use **Pick logo → App → Share app** to send the same public link without including your songs.
 
@@ -181,7 +181,7 @@ New Guitar Pro imports read these techniques and common eighth-note triplets. Re
 
 ## Import MIDI or Guitar Pro
 
-Tap **Pick logo → Import**, pick a file up to 8 MB, leave **All instruments** selected and tap **Import as new tab**. Fretline reads the file on the device. You can still select just one part. Tabs imported before 0.3.3 contain only the notes you previously selected. Reimport the original file to recover all parts as a new song. Your existing tabs stay in My tabs.
+Tap **Pick logo → Import Tab**, pick a file up to 8 MB, leave **All instruments** selected and tap **Import as new tab**. Fretline reads the file on the device. You can still select just one part. Tabs imported before 0.3.3 contain only the notes you previously selected. Reimport the original file to recover all parts as a new song. Your existing tabs stay in My tabs.
 
 ### Tracks panel
 
@@ -252,8 +252,8 @@ Run `python3 tests/repeats.py` after building to test repeat counts, seeking, dr
 
 - Open **Pick logo → Connect folder → Choose folder**. On Android, select a personal tab folder in the system picker and grant access. Fretline remembers read access to that tree. Use **Tab folder** to browse subfolders, search the current list and import a copy. Use **Disconnect** to release the permission. Previously imported tabs remain in My tabs. Providers must support Android folder access. The browser version keeps the selection only until reload.
 - Edits stay in the local library. Fretline leaves your originals alone. Folder access is read-only and does not synchronize changes. Each directory can list up to 5,000 tabs and folders on Android.
-- Choose **Pick logo → Export → Save Guitar Pro file** for an editable .gp file for Guitar Pro 7 and later. Fretline writes all tracks, frets, tuning, meter changes, section names and repeats. It uses one voice per part, rounds to 1/48 of a quarter note and fills gaps with rests. Some effects and complex voices may change. Keep the original file. If a part contains pitches that cannot fit on the strings, use MIDI.
-- Choose **Pick logo → Export → Save MIDI file** to create a separate .mid file. Android asks where to save it. The standalone browser downloads it.
+- Choose **Pick logo → Export Tab → Save Guitar Pro file** for an editable .gp file for Guitar Pro 7 and later. Fretline writes all tracks, frets, tuning, meter changes, section names and repeats. It uses one voice per part, rounds to 1/48 of a quarter note and fills gaps with rests. Some effects and complex voices may change. Keep the original file. If a part contains pitches that cannot fit on the strings, use MIDI.
+- Choose **Pick logo → Export Tab → Save MIDI file** to create a separate .mid file. Android asks where to save it. The standalone browser downloads it.
 - Type 1 MIDI at 960 ticks per quarter note includes all tracks, even muted ones, with tempo, meter, section markers, programs, levels and played repetitions. Tremolos and trills become notes. Slides, bends and vibrato use pitch wheels on isolated notes only, since a wheel affects an entire MIDI channel. Drum tone and drum tuning are playback settings. Players that ignore MIDI port events may share sounds across parts in large scores.
 - MIDI cannot restore exact string positions, fret numbers or technique markings. Keep the original Guitar Pro file and the editable tab. GP5.2 export is not included.
 

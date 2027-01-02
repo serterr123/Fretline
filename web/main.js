@@ -96,7 +96,7 @@ function setEditing(on){
  const anchor=visibleBar()?.dataset.bar
  editing=on
  if(on)padPage='frets'
- draw(false)
+ draw(false,false,false,true)
  if(anchor&&scrollY){
   const el=score.querySelector('[data-bar="'+anchor+'"]').closest('.measure')
   window.scrollBy(0,el.getBoundingClientRect().top-$('.player').offsetHeight-6)
@@ -157,6 +157,10 @@ function measureLayout(track,index){
   printedSlots[b]=group
   blocks.push({b,bar,group})
  }
+ return spaceMeasure(track,index,first,end,blocks,slots)
+}
+function spaceMeasure(track,index,first,end,blocks,slots){
+ const base=song.div||2
  const rings=ringRuns(slots)
  // Give a longer interval more space without making long rests as wide
  // as a run of individual notes. Retain every empty tap target and onset.
@@ -244,6 +248,10 @@ function lineFrame(track,line,i){
  }
  const blocks=line.flatMap(m=>m.blocks)
  const cells=blocks.reduce((sum,block)=>sum+block.group.length*rows(),0)
+ if(editing&&!track.events&&measures(song)>24&&layoutWidth>=300&&line.length===1&&line[0].count&&
+    !/data-decorated|--rowSizes|pmLane|ringLane|repeatBadge|volta|shortfall/.test(html)){
+  html=html.replace('class="line ','class="line uniformEdit ')
+ }
  return {html:html+'</div>',blocks,cells}
 }
 let measureCache=[]
@@ -271,7 +279,11 @@ function arrangeMeasures(track,all,available){
  }
  return lines
 }
-function draw(refreshMixer=true,keepRange=false,switching=false){
+function draw(refreshMixer=true,keepRange=false,switching=false,modeChange=false){
+ // Reuse the current beat grid for a pure mode switch. Technique geometry
+ // (ties, legato, etc.) is width-dependent and requires a fresh pass.
+ const current=activeTrack()
+ const reuse=modeChange&&!current.events&&!current.fx&&recentLayouts.get(current)?.all
  if(playing&&channels.length&&switching&&length()>8192)schedule(1.15)
  else if(playing)bufferPlayback()
  if(!switching){
@@ -295,8 +307,14 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
   printedSlots=snapshot.slots
   measureCache=snapshot.all
  }else{
-  printedSlots=[];writtenLinks=[]
-  measureCache=Array.from({length:measures(song)},(_,i)=>measureLayout(track,i))
+  writtenLinks=[]
+  if(reuse&&reuse===measureCache){
+   measureCache=reuse.map(({first,end,blocks},i)=>
+    spaceMeasure(track,i,first,end,blocks,blocks.flatMap(k=>k.group)))
+  }else{
+   printedSlots=[]
+   measureCache=Array.from({length:measures(song)},(_,i)=>measureLayout(track,i))
+  }
   prepareTies(track)
   barWarnings(track,measureCache)
   for(const m of measureCache)if(m.warning)m.ideal=Math.max(m.ideal,editing?305:224)
@@ -304,6 +322,8 @@ function draw(refreshMixer=true,keepRange=false,switching=false){
  }
  recentLayouts.set(track,snapshot)
  if(recentLayouts.size>3)recentLayouts.delete(recentLayouts.keys().next().value)
+ // Apply the target row heights before the first viewport measurement.
+ document.body.classList.toggle('editing',editing)
  renderSheet(snapshot.lines);sectionHeaders();headline();showCursor(cursor);markLoop()
  // Refill before the browser paints the new track or delivers observers.
  if(switching&&playing&&length()>8192)bufferPlayback()
@@ -331,13 +351,14 @@ function place(fret){
   if(fx.target==null)fx.target=Math.min(36,fret+2)
   if(fx.target===fret){message('Choose a different second fret for the trill.');repeatPanel('trill');return}
  }
+ const wasEmpty=track.bars[b]?.[s][c]==null
  const linked=track.fx?.[id]?.tied||fx?.tied||track.fx?.[id]?.links||fx?.links
  const changed=(track.bars[b]?.[s][c]??null)!==fret
  if(changed||muted!==!!track.palm?.[id]||JSON.stringify(fx)!==JSON.stringify(track.fx?.[id])){
-  remember()
-  if(proposed&&fret!==null){
-   const slot=printedSlots[b].find(x=>x.c===c)
-   ;(track.grids??={})[slot.step]=proposed
+  const step=proposed&&fret!==null?printedSlots[b].find(x=>x.c===c).step:null
+  recordChange(fretState({b,id,step,bar:barOfBlock(b)}))
+  if(step!=null){
+   ;(track.grids??={})[step]=proposed
    playGrids.delete(track)
   }
   while(track.bars.length<=b)track.bars.push(blank(gridWidth(track.bars.length),rows()))
@@ -357,12 +378,19 @@ function place(fret){
  if(!keep)closePad()
  else{stopPreview();selection=null;score.querySelector('.chosen')?.classList.remove('chosen')}
  if(linked||!refreshFret(track,b,s))draw(false)
- // A fret edit can only change activity in this track and measure.
  const bar=barOfBlock(b)
- const hit=track.bars.slice(firstBlock(bar),firstBlock(bar+1)).some(staff=>staff.some(row=>row.some(v=>v!=null)))
- const chart=$('#trackList').children[song.selected||0].querySelector('.overview')
- if(measures(song)>54)chart.innerHTML=activity(track)
- else chart.children[bar].classList.toggle('hit',hit)
+ // Only insertion or removal can change a bar's activity marker.
+ if(wasEmpty!==(fret===null)){
+  const chart=$('#trackList').children[song.selected||0].querySelector('.overview')
+  const hit=fret!==null||track.bars.slice(firstBlock(bar),firstBlock(bar+1)).some(staff=>staff.some(row=>row.some(v=>v!=null)))
+  if(measures(song)>54){
+   const hits=activityHits.get(track)
+   if(!hits||hits.has(bar)!==hit){
+    if(hits){if(hit)hits.add(bar);else hits.delete(bar)}
+    chart.innerHTML=hits?activityStrip(hits):activity(track)
+   }
+  }else chart.children[bar].classList.toggle('hit',hit)
+ }
  if(keep&&printedSlots[b]?.some(slot=>slot.c===c)){
   openPad(b,s,c,upper,null,true)
  }else{

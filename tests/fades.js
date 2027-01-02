@@ -12,8 +12,8 @@ await p.addInitScript({content:"(()=>{"+fs.readFileSync('web/tabs.js','utf8')+"\
 await p.route('**/*',r=>r.request().url().endsWith('Fretline.html')?r.fulfill({path:process.argv[2]||'build/Fretline.html',contentType:'text/html'}):r.abort())
 await p.goto('https://appassets.androidplatform.net/Fretline.html')
 await p.waitForFunction('!!song')
-assert.equal(await p.textContent('#import'),'Import')
-assert.equal(await p.textContent('#exportMidi'),'Export')
+assert.equal(await p.textContent('#import'),'Import Tab')
+assert.equal(await p.textContent('#exportMidi'),'Export Tab')
 await p.evaluate(()=>{
  library.songs.unshift({name:'Fade test',bpm:120,bars:[blank()]})
  selectSong(0);setEditing(true)

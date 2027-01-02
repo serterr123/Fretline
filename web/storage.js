@@ -104,13 +104,15 @@ function storageError(error){
 // Keep full score serialization out of rapid control taps. Commit a burst
 // together, with a bounded delay during continuous use and a flush on stop.
 let controlTimer=0,controlStart=0,pendingControl=null
-function saveControls(){
- if(!playing)return save()
+function saveControls(selectionOnly=false){
+ // Rapid track changes only need the final selected part. stop(), page
+ // hide and any immediate song edit also commit the pending selection.
+ if(!playing&&!selectionOnly)return save()
  if(pendingControl&&pendingControl!==song)flushControls()
  if(!pendingControl)controlStart=performance.now()
  pendingControl=song
  clearTimeout(controlTimer)
- controlTimer=setTimeout(flushControls,Math.min(800,Math.max(0,controlStart+(length()>8192?8000:4000)-performance.now())))
+ controlTimer=setTimeout(flushControls,Math.min(playing?800:180,Math.max(0,controlStart+(length()>8192?8000:4000)-performance.now())))
 }
 function flushControls(){
  if(!pendingControl)return

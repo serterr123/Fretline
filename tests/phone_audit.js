@@ -32,9 +32,26 @@ for(const count of [69,512]){
    setEditing(false);await frame()
   }
   const median=v=>v.sort((a,b)=>a-b)[2]
-  return {bars:measures(song),tracks:tracks().length,part:median(part),edit:median(mode),fret:median(note),mounted:score.querySelectorAll('.cell').length}
+  return {bars:measures(song),tracks:tracks().length,part:median(part),edit:median(mode),fret:median(note),undoChars:historyStack.at(-1)?.data.length,fullTrackChars:trackState().data.length,mounted:score.querySelectorAll('.cell').length}
  },count))
 }
+await p.evaluate(()=>{switchPart(1);switchPart(2);switchPart(3)})
+await p.waitForTimeout(300)
+assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('fretline-v1')).songs[0].selected),3)
+// Jump to a distant bar, then compare the reused layout with a fresh one.
+await p.evaluate(()=>{
+ setEditing(true)
+ const last=barNodes.at(-1)
+ last.scrollIntoView({block:'center'})
+})
+await p.waitForSelector('[data-bar="511"] .cell')
+await p.evaluate(()=>{
+ const frames=sheetLines.map(line=>line.frame)
+ draw(false)
+ if(sheetLines.some((line,i)=>line.frame!==frames[i]))throw Error('Layout mismatch')
+ window.scrollTo(0,0)
+ setEditing(false)
+})
 for(const [width,height] of [[360,800],[320,568],[740,360]]){
  await p.setViewportSize({width,height});await p.waitForTimeout(300)
  await p.tap('#logo')
@@ -51,6 +68,28 @@ for(const [width,height] of [[360,800],[320,568],[740,360]]){
  if(process.env.SHOTS)await p.screenshot({path:'build/dynamics'+width+'.png'})
  await p.tap('#viewMode')
 }
+// A single note can change the beat grid, explicit rests and playback data.
+await p.evaluate(()=>{
+ const data={name:'Undo',bpm:110,bars:Array.from({length:64},()=>blank()),rests:{0:[[0,4]]}}
+ library.songs.unshift(data)
+ selectSong(0);setEditing(true)
+ const state=()=>JSON.parse(trackState().data)
+ const initial=state()
+ openPad(0,5,0)
+ selection.proposed=4
+ selection.pm=true
+ selection.fx={len:4,fadeIn:true}
+ place(7)
+ const added=state()
+ if(!activityHits.get(data).has(0)||!added.grids[0]||added.rests[0][0][0]!==1)throw Error('Insert failed')
+ place(null)
+ if(activityHits.get(data).has(0))throw Error('Activity not cleared')
+ const erased=state()
+ for(const [button,expected] of [['undo',added],['undo',initial],['redo',added],['redo',erased]]){
+  document.getElementById(button).click()
+  if(JSON.stringify(state())!==JSON.stringify(expected))throw Error(button+' failed')
+ }
+})
 assert.deepEqual(errors,[])
 }finally{await b.close()}
 })()

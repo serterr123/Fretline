@@ -30,6 +30,7 @@ function fillLine(line,refresh=false){
  }
  paintInkLine(line)
  line.ready=true
+ line.toggleAttribute('data-mounted',true)
  if(currentBar&&line.contains(currentBar))paintCursor(currentBar.firstElementChild,cursorMark.slotRef)
  if(picked?.note)paintSelection()
  if(rangeStart&&line.contains(barNodes[rangeStart.b]))markRangeStart()
@@ -43,6 +44,7 @@ function releaseLine(line){
  }
  line.querySelectorAll('.inkLayer').forEach(el=>el.remove())
  line.ready=false
+ line.removeAttribute('data-mounted')
 }
 const lineObserver=new IntersectionObserver(entries=>{
  for(const {target:line,isIntersecting} of entries){

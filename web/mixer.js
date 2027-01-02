@@ -10,6 +10,7 @@ function eventCells(track,b,slots){
  }
  return html
 }
+const activityHits=new WeakMap()
 function activity(track){
  const hits=new Set()
  if(track.events){
@@ -17,6 +18,10 @@ function activity(track){
  }else track.bars.forEach((bar,i)=>{
   if(bar.some(row=>row.some(v=>v!=null)))hits.add(barOfBlock(i))
  })
+ activityHits.set(track,hits)
+ return activityStrip(hits)
+}
+function activityStrip(hits){
  // The strip is often only 50px wide. Collapse consecutive occupied
  // bars into one path instead of restyling thousands of children per tick.
  const count=measures(song)
@@ -574,7 +579,7 @@ function switchPart(i){
  if(inkMode)finishInk(false)
  song.selected=i
  if(inkMode)refreshInkTools()
- draw(false,false,true);refreshMix();showCursor(cursor,true);saveControls()
+ draw(false,false,true);refreshMix();showCursor(cursor,true);saveControls(true)
 }
 function initTrackPicker(){
  rowVolume($('#focusName'))
